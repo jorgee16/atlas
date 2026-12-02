@@ -210,7 +210,7 @@ coverage merely from joining A29.
 ## A1 station block
 
 The A1 stage now binds 44 directed collection nodes at 13 reviewed stations
-between Grijó PV and Torres Novas. Its 1,931 graph edges include all legal
+between Grijó PV and Torres Novas. Its 1,935 graph edges include all legal
 captured branches between each gate and the main carriageways, rather than
 only the first branch found. Directed source traversal stops at other gates.
 Pombal's local turn-arounds require explicitly reviewed entry/exit signage;
@@ -218,9 +218,9 @@ reachability alone is ambiguous there. The Leiria exit's outgoing IC36 source
 way owns its booth under the existing half-open interval rule. Paid membership
 ends at the booth and does not extend along the free side of the exit.
 
-All 156 directed station pairs were attempted in class 1: 138 confirmed, 18
+All 156 directed station pairs were attempted in class 1: 149 confirmed, 7
 incomplete. Adjacent and end-to-end pairs also exercise classes 2–4, producing
-234 cases: 207 confirmed and 27 with known source/graph gaps. These gaps remain
+234 cases: 224 confirmed and 10 with unreviewed return-loop traversal. These cases remain
 regression cases requiring incomplete evidence, never exact or a fictional zero.
 The Grijó–Torres Novas journeys cover 191–192 km in both directions and all
 classes: 17.95/31.40/40.50/44.85 EUR. This is measured partial A1 coverage,
@@ -232,3 +232,14 @@ these points. Every station now explicitly lists its reviewed collection IDs;
 the complete capture census still blocks travel through all other unreviewed
 booths/gantries, including nearby A25 facilities. No virtual collection point,
 new monetary fare or increased geometry tolerance is introduced.
+
+
+Historical source snapshots are optional, explicit reviewed inputs, not an
+automatic nearest-geometry fallback. `geometryOverrides` binds a local snapshot
+SHA-256 and exact OSM way versions. The preparer rejects foreign/unreviewed
+snapshots, duplicate elements, incomplete node sets, post-cutoff versions and
+collection nodes. The independent graph compiler still applies the existing
+continuous geometric proof to every resulting edge. This recovers four Coimbra
+edges from OSM versions predating the October 15 edits without changing a graph
+byte or increasing tolerance. The deleted A14 way 915196784/v4 and original nodes
+246781892/185839392 explain why current OSM geometry alone was insufficient.

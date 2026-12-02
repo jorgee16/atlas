@@ -1,10 +1,10 @@
 {
   "scope": "13 explicitly reviewed A1 stations, 156 directed pairs; class 1 for every pair and classes 1–4 on adjacent/end-to-end pairs. Not national coverage.",
   "cases": 234,
-  "exact": 207,
-  "incomplete": 27,
+  "exact": 224,
+  "incomplete": 10,
   "pairs": 156,
-  "graphBindingsSha256": "ef7860e479ac3e32dd4e88e9b103113a98b7bde7a156c9afcf3117bb56e6f572",
+  "graphBindingsSha256": "f1e5678b5e2e093a36b1c59af29e0eb0b20de975701810f08894dd32bb4e5791",
   "results": [
     {
       "id": "a1-network-0134-0112-class-1",
@@ -89,15 +89,11 @@
     {
       "id": "a1-network-0134-0117-class-1",
       "publishedAmount": 8.25,
-      "pricing": "estimate",
-      "amount": 8.03,
-      "reason": "unreviewed_edge",
+      "pricing": "exact",
+      "amount": 8.25,
+      "reason": "",
       "distanceMeters": 88911.4,
-      "blockingEdges": [
-        23122,
-        23123,
-        5930453
-      ],
+      "blockingEdges": [],
       "navigationUnchanged": true
     },
     {
@@ -303,15 +299,11 @@
     {
       "id": "a1-network-0112-0117-class-1",
       "publishedAmount": 6.6,
-      "pricing": "estimate",
-      "amount": 7.18,
-      "reason": "unreviewed_edge",
+      "pricing": "exact",
+      "amount": 6.6,
+      "reason": "",
       "distanceMeters": 79397.7,
-      "blockingEdges": [
-        23122,
-        23123,
-        5930453
-      ],
+      "blockingEdges": [],
       "navigationUnchanged": true
     },
     {
@@ -487,15 +479,11 @@
     {
       "id": "a1-network-0113-0117-class-1",
       "publishedAmount": 5.15,
-      "pricing": "estimate",
-      "amount": 5.6,
-      "reason": "unreviewed_edge",
+      "pricing": "exact",
+      "amount": 5.15,
+      "reason": "",
       "distanceMeters": 61941.4,
-      "blockingEdges": [
-        23122,
-        23123,
-        5930453
-      ],
+      "blockingEdges": [],
       "navigationUnchanged": true
     },
     {
@@ -671,15 +659,11 @@
     {
       "id": "a1-network-0114-0117-class-1",
       "publishedAmount": 4.2,
-      "pricing": "estimate",
-      "amount": 4.66,
-      "reason": "unreviewed_edge",
+      "pricing": "exact",
+      "amount": 4.2,
+      "reason": "",
       "distanceMeters": 51524.9,
-      "blockingEdges": [
-        23122,
-        23123,
-        5930453
-      ],
+      "blockingEdges": [],
       "navigationUnchanged": true
     },
     {
@@ -855,15 +839,11 @@
     {
       "id": "a1-network-0115-0117-class-1",
       "publishedAmount": 2.95,
-      "pricing": "estimate",
-      "amount": 3.33,
-      "reason": "unreviewed_edge",
+      "pricing": "exact",
+      "amount": 2.95,
+      "reason": "",
       "distanceMeters": 36804.6,
-      "blockingEdges": [
-        23122,
-        23123,
-        5930453
-      ],
+      "blockingEdges": [],
       "navigationUnchanged": true
     },
     {
@@ -1009,57 +989,41 @@
     {
       "id": "a1-network-0116-0117-class-1",
       "publishedAmount": 0.85,
-      "pricing": "estimate",
-      "amount": 1.26,
-      "reason": "unreviewed_edge",
+      "pricing": "exact",
+      "amount": 0.85,
+      "reason": "",
       "distanceMeters": 13831.6,
-      "blockingEdges": [
-        23122,
-        23123,
-        5930453
-      ],
+      "blockingEdges": [],
       "navigationUnchanged": true
     },
     {
       "id": "a1-network-0116-0117-class-2",
       "publishedAmount": 1.45,
-      "pricing": "estimate",
-      "amount": 2.21,
-      "reason": "unreviewed_edge",
+      "pricing": "exact",
+      "amount": 1.45,
+      "reason": "",
       "distanceMeters": 13831.6,
-      "blockingEdges": [
-        23122,
-        23123,
-        5930453
-      ],
+      "blockingEdges": [],
       "navigationUnchanged": true
     },
     {
       "id": "a1-network-0116-0117-class-3",
       "publishedAmount": 1.9,
-      "pricing": "estimate",
-      "amount": 2.84,
-      "reason": "unreviewed_edge",
+      "pricing": "exact",
+      "amount": 1.9,
+      "reason": "",
       "distanceMeters": 13831.6,
-      "blockingEdges": [
-        23122,
-        23123,
-        5930453
-      ],
+      "blockingEdges": [],
       "navigationUnchanged": true
     },
     {
       "id": "a1-network-0116-0117-class-4",
       "publishedAmount": 2.1,
-      "pricing": "estimate",
-      "amount": 3.16,
-      "reason": "unreviewed_edge",
+      "pricing": "exact",
+      "amount": 2.1,
+      "reason": "",
       "distanceMeters": 13831.6,
-      "blockingEdges": [
-        23122,
-        23123,
-        5930453
-      ],
+      "blockingEdges": [],
       "navigationUnchanged": true
     },
     {
@@ -1310,24 +1274,23 @@
       "reason": "unreviewed_edge",
       "distanceMeters": 114882.4,
       "blockingEdges": [
-        176099,
-        542449,
-        542450,
-        542452,
-        542453,
+        5813793,
         542457,
         542458,
         542459,
+        2322405,
+        5806776,
+        542449,
+        542450,
         998951,
         998953,
-        1715205,
-        2322405,
-        2322408,
         2322413,
         2322414,
-        5806776,
-        5813793,
-        5813794
+        2322408,
+        5813794,
+        1715205,
+        542452,
+        542453
       ],
       "navigationUnchanged": true
     },
@@ -1339,24 +1302,23 @@
       "reason": "unreviewed_edge",
       "distanceMeters": 104656.7,
       "blockingEdges": [
-        176099,
-        542449,
-        542450,
-        542452,
-        542453,
+        5813793,
         542457,
         542458,
         542459,
+        2322405,
+        5806776,
+        542449,
+        542450,
         998951,
         998953,
-        1715205,
-        2322405,
-        2322408,
         2322413,
         2322414,
-        5806776,
-        5813793,
-        5813794
+        2322408,
+        5813794,
+        1715205,
+        542452,
+        542453
       ],
       "navigationUnchanged": true
     },
@@ -1368,24 +1330,23 @@
       "reason": "unreviewed_edge",
       "distanceMeters": 88008.3,
       "blockingEdges": [
-        176099,
-        542449,
-        542450,
-        542452,
-        542453,
+        5813793,
         542457,
         542458,
         542459,
+        2322405,
+        5806776,
+        542449,
+        542450,
         998951,
         998953,
-        1715205,
-        2322405,
-        2322408,
         2322413,
         2322414,
-        5806776,
-        5813793,
-        5813794
+        2322408,
+        5813794,
+        1715205,
+        542452,
+        542453
       ],
       "navigationUnchanged": true
     },
@@ -1397,24 +1358,23 @@
       "reason": "unreviewed_edge",
       "distanceMeters": 77968.8,
       "blockingEdges": [
-        176099,
-        542449,
-        542450,
-        542452,
-        542453,
+        5813793,
         542457,
         542458,
         542459,
+        2322405,
+        5806776,
+        542449,
+        542450,
         998951,
         998953,
-        1715205,
-        2322405,
-        2322408,
         2322413,
         2322414,
-        5806776,
-        5813793,
-        5813794
+        2322408,
+        5813794,
+        1715205,
+        542452,
+        542453
       ],
       "navigationUnchanged": true
     },
@@ -1426,24 +1386,23 @@
       "reason": "unreviewed_edge",
       "distanceMeters": 62834.9,
       "blockingEdges": [
-        176099,
-        542449,
-        542450,
-        542452,
-        542453,
+        5813793,
         542457,
         542458,
         542459,
+        2322405,
+        5806776,
+        542449,
+        542450,
         998951,
         998953,
-        1715205,
-        2322405,
-        2322408,
         2322413,
         2322414,
-        5806776,
-        5813793,
-        5813794
+        2322408,
+        5813794,
+        1715205,
+        542452,
+        542453
       ],
       "navigationUnchanged": true
     },
@@ -1455,24 +1414,23 @@
       "reason": "unreviewed_edge",
       "distanceMeters": 39133.5,
       "blockingEdges": [
-        176099,
-        542449,
-        542450,
-        542452,
-        542453,
+        5813793,
         542457,
         542458,
         542459,
+        2322405,
+        5806776,
+        542449,
+        542450,
         998951,
         998953,
-        1715205,
-        2322405,
-        2322408,
         2322413,
         2322414,
-        5806776,
-        5813793,
-        5813794
+        2322408,
+        5813794,
+        1715205,
+        542452,
+        542453
       ],
       "navigationUnchanged": true
     },
@@ -1484,24 +1442,23 @@
       "reason": "unreviewed_edge",
       "distanceMeters": 27759.2,
       "blockingEdges": [
-        176099,
-        542449,
-        542450,
-        542452,
-        542453,
+        5813793,
         542457,
         542458,
         542459,
+        2322405,
+        5806776,
+        542449,
+        542450,
         998951,
         998953,
-        1715205,
-        2322405,
-        2322408,
         2322413,
         2322414,
-        5806776,
-        5813793,
-        5813794
+        2322408,
+        5813794,
+        1715205,
+        542452,
+        542453
       ],
       "navigationUnchanged": true
     },
@@ -1513,24 +1470,23 @@
       "reason": "unreviewed_edge",
       "distanceMeters": 27759.2,
       "blockingEdges": [
-        176099,
-        542449,
-        542450,
-        542452,
-        542453,
+        5813793,
         542457,
         542458,
         542459,
+        2322405,
+        5806776,
+        542449,
+        542450,
         998951,
         998953,
-        1715205,
-        2322405,
-        2322408,
         2322413,
         2322414,
-        5806776,
-        5813793,
-        5813794
+        2322408,
+        5813794,
+        1715205,
+        542452,
+        542453
       ],
       "navigationUnchanged": true
     },
@@ -1542,24 +1498,23 @@
       "reason": "unreviewed_edge",
       "distanceMeters": 27759.2,
       "blockingEdges": [
-        176099,
-        542449,
-        542450,
-        542452,
-        542453,
+        5813793,
         542457,
         542458,
         542459,
+        2322405,
+        5806776,
+        542449,
+        542450,
         998951,
         998953,
-        1715205,
-        2322405,
-        2322408,
         2322413,
         2322414,
-        5806776,
-        5813793,
-        5813794
+        2322408,
+        5813794,
+        1715205,
+        542452,
+        542453
       ],
       "navigationUnchanged": true
     },
@@ -1571,121 +1526,104 @@
       "reason": "unreviewed_edge",
       "distanceMeters": 27759.2,
       "blockingEdges": [
-        176099,
-        542449,
-        542450,
-        542452,
-        542453,
+        5813793,
         542457,
         542458,
         542459,
+        2322405,
+        5806776,
+        542449,
+        542450,
         998951,
         998953,
-        1715205,
-        2322405,
-        2322408,
         2322413,
         2322414,
-        5806776,
-        5813793,
-        5813794
+        2322408,
+        5813794,
+        1715205,
+        542452,
+        542453
       ],
       "navigationUnchanged": true
     },
     {
       "id": "a1-network-0118-0119-class-1",
       "publishedAmount": 0.5,
-      "pricing": "estimate",
-      "amount": 0.78,
-      "reason": "unreviewed_edge",
+      "pricing": "exact",
+      "amount": 0.5,
+      "reason": "",
       "distanceMeters": 8610.7,
-      "blockingEdges": [
-        176099
-      ],
+      "blockingEdges": [],
       "navigationUnchanged": true
     },
     {
       "id": "a1-network-0118-0119-class-2",
       "publishedAmount": 0.85,
-      "pricing": "estimate",
-      "amount": 1.37,
-      "reason": "unreviewed_edge",
+      "pricing": "exact",
+      "amount": 0.85,
+      "reason": "",
       "distanceMeters": 8610.7,
-      "blockingEdges": [
-        176099
-      ],
+      "blockingEdges": [],
       "navigationUnchanged": true
     },
     {
       "id": "a1-network-0118-0119-class-3",
       "publishedAmount": 1.1,
-      "pricing": "estimate",
-      "amount": 1.77,
-      "reason": "unreviewed_edge",
+      "pricing": "exact",
+      "amount": 1.1,
+      "reason": "",
       "distanceMeters": 8610.7,
-      "blockingEdges": [
-        176099
-      ],
+      "blockingEdges": [],
       "navigationUnchanged": true
     },
     {
       "id": "a1-network-0118-0119-class-4",
       "publishedAmount": 1.2,
-      "pricing": "estimate",
-      "amount": 1.96,
-      "reason": "unreviewed_edge",
+      "pricing": "exact",
+      "amount": 1.2,
+      "reason": "",
       "distanceMeters": 8610.7,
-      "blockingEdges": [
-        176099
-      ],
+      "blockingEdges": [],
       "navigationUnchanged": true
     },
     {
       "id": "a1-network-0118-0120-class-1",
       "publishedAmount": 3.2,
-      "pricing": "estimate",
-      "amount": 3.3,
-      "reason": "unreviewed_edge",
+      "pricing": "exact",
+      "amount": 3.2,
+      "reason": "",
       "distanceMeters": 36390.9,
-      "blockingEdges": [
-        176099
-      ],
+      "blockingEdges": [],
       "navigationUnchanged": true
     },
     {
       "id": "a1-network-0118-0121-class-1",
       "publishedAmount": 5.65,
-      "pricing": "estimate",
-      "amount": 5.43,
-      "reason": "unreviewed_edge",
+      "pricing": "exact",
+      "amount": 5.65,
+      "reason": "",
       "distanceMeters": 60047,
-      "blockingEdges": [
-        176099
-      ],
+      "blockingEdges": [],
       "navigationUnchanged": true
     },
     {
       "id": "a1-network-0118-0122-class-1",
       "publishedAmount": 7.1,
-      "pricing": "estimate",
-      "amount": 6.86,
-      "reason": "unreviewed_edge",
+      "pricing": "exact",
+      "amount": 7.1,
+      "reason": "",
       "distanceMeters": 75860.2,
-      "blockingEdges": [
-        176099
-      ],
+      "blockingEdges": [],
       "navigationUnchanged": true
     },
     {
       "id": "a1-network-0118-0123-class-1",
       "publishedAmount": 9.15,
-      "pricing": "estimate",
-      "amount": 8.6,
-      "reason": "unreviewed_edge",
+      "pricing": "exact",
+      "amount": 9.15,
+      "reason": "",
       "distanceMeters": 96240.4,
-      "blockingEdges": [
-        176099
-      ],
+      "blockingEdges": [],
       "navigationUnchanged": true
     },
     {
@@ -2589,6 +2527,6 @@
       "navigationUnchanged": true
     }
   ],
-  "finalBindingsSha256": "22f43c0899f78a20fa2397658045e581cfd52e8b4bde4c4a5d7d0501dcb1af04",
+  "finalBindingsSha256": "a143f9ca68dd1d71d4168af0b4f9d8153b1b0145acab11b6b8a30fb696abc8a5",
   "catalogSha256": "f459c3bb22edd942b457df4cfb3dc3b69b7db607b2b10315bf30f9212a154449"
 }

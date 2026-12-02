@@ -9,7 +9,7 @@
     "motorway_link",
     "trunk"
   ],
-  "sourceSha256": "5eb5c8b0b54197bf8d5484ab2c2245132c5a7cf427e51ba755fa53e586ab8adf",
+  "sourceSha256": "f30da8199c94ba75f959ffe1ec1856daa010a6b3c403d739f658bc806ed38b7c",
   "seedSha256": "2b33646e3f23dd006e0c398c14e96c4f75ef809fac784351f0cdfa7c13de3bcc",
   "wayIds": [
     4257055,
@@ -502,6 +502,7 @@
     915196781,
     915196782,
     915196783,
+    915196784,
     915196793,
     915196794,
     915196796,
@@ -1466,7 +1467,8 @@
     "207124455": {},
     "207124461": {},
     "207124464": {},
-    "chain:392905851+392905864": {}
+    "chain:392905851+392905864": {},
+    "915196784": {}
   },
   "scope": "A1 Grijo to Torres Novas main carriageways and explicitly reviewed station approaches. Northern terminal is station 0134 Grijo PV. Alverca/A9 shared boundary and unreviewed southern continuations are excluded. Prices remain the independently published directed Brisa matrix.",
   "stationEvidence": [
@@ -1990,5 +1992,15 @@
       ]
     }
   ],
-  "stationReviewSha256": "c5ad573219a97929bc206b3c0673c39a9bf63058af8ba5cc0d7baf874ac1175c"
+  "stationReviewSha256": "ac8f1d194dfbd89897e959faf18cd5a934284fa3c9d5ea1db4d360ee9d3a5f04",
+  "historicalGeometryEvidence": {
+    "file": "portugal-a1-coimbra-history.source.json",
+    "sha256": "36d98ea44f9dd665cb1601ac461a8be073bce1e7a32fe46d218e1d6577c93acf",
+    "wayVersions": {
+      "19794890": 27,
+      "915196783": 4,
+      "1383814518": 1,
+      "915196784": 4
+    }
+  }
 }

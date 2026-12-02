@@ -22,6 +22,49 @@ ticket_review = module('prepare-reviewed-a1-network')
 
 
 class FixedCorridorTests(unittest.TestCase):
+    def test_historical_coimbra_geometry_uses_original_osm_versions_not_nearby_roads(self):
+        cfg = ROOT / 'tools/toll-binding-config'
+        review = json.loads((cfg / 'portugal-a1-station-review.json').read_text())
+        elements, capture = ticket_review.geometry_overrides(review, cfg)
+        ways = {e['id']: e for e in elements if e['type'] == 'way'}
+        self.assertEqual({19794890: 27, 915196783: 4, 915196784: 4, 1383814518: 1},
+                         {wid: way['version'] for wid, way in ways.items()})
+        self.assertEqual([246781892, 8501324155], ways[915196784]['nodes'])
+        # A deleted OSM connector remains independently witnessed in graph v6.
+        source = json.loads((cfg / 'portugal-a1-coimbra-fatima.source.json').read_text())
+        self.assertIn(capture, source['captures'])
+        actual = {w['id']: w for w in source['ways']}
+        for wid, way in ways.items():
+            self.assertEqual(way['nodes'], actual[wid]['nodes'])
+            self.assertEqual(way['version'], actual[wid]['version'])
+        self.assertEqual(44, len(source['chargeCandidates']))
+
+    def test_historical_geometry_cannot_bypass_identity_integrity_or_event_review(self):
+        import hashlib
+        cfg = ROOT / 'tools/toll-binding-config'
+        original = json.loads((cfg / 'portugal-a1-station-review.json').read_text())
+        snapshot = json.loads((cfg / original['geometryOverrides']['file']).read_text())
+        for failure in ('hash', 'country', 'unreviewed', 'version', 'duplicate',
+                        'missing_node', 'collection', 'cutoff', 'path'):
+            with self.subTest(failure=failure), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                review, data = copy.deepcopy(original), copy.deepcopy(snapshot)
+                if failure == 'country': data['country'] = 'Otherland'
+                if failure == 'unreviewed': data['reviewed'] = False
+                if failure == 'version': data['elements'][0]['version'] += 1
+                if failure == 'duplicate': data['elements'].append(copy.deepcopy(data['elements'][0]))
+                if failure == 'missing_node': data['elements'][0]['nodes'].append(999999999999)
+                if failure == 'collection':
+                    next(e for e in data['elements'] if e['type'] == 'node')['tags'] = {'highway': 'toll_gantry'}
+                if failure == 'cutoff': data['elements'][0]['timestamp'] = '2026-10-15T00:00:00Z'
+                path = root / review['geometryOverrides']['file']
+                path.write_text(json.dumps(data))
+                review['geometryOverrides']['sha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
+                if failure == 'hash': path.write_text(path.read_text() + '\n')
+                if failure == 'path': review['geometryOverrides']['file'] = '../' + path.name
+                with self.assertRaises(ValueError):
+                    ticket_review.geometry_overrides(review, root)
+
     def test_review_includes_electronic_gantries_and_keeps_foreign_facilities_as_barriers(self):
         nodes=[{'type':'node','id':1,'tags':{'barrier':'toll_booth'}},
                {'type':'node','id':2,'tags':{'highway':'toll_gantry'}},

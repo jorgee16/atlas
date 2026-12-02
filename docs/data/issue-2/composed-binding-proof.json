@@ -3,8 +3,8 @@
   "catalogSha256": "ec956bb652af59a59fb1f5ff88fbe95d920619cb910f802a4038777cdda8f1c4",
   "seedSha256": "9dcdc3f76c94632b1d955dc2c701963ceb13d99b70f65c280e68d2c2565478a3",
   "seedCoveredEdges": 529,
-  "additionalCoveredEdges": 5406,
-  "bindingsSha256": "22f43c0899f78a20fa2397658045e581cfd52e8b4bde4c4a5d7d0501dcb1af04",
+  "additionalCoveredEdges": 5410,
+  "bindingsSha256": "a143f9ca68dd1d71d4168af0b4f9d8153b1b0145acab11b6b8a30fb696abc8a5",
   "stages": [
     {
       "country": "Portugal",
@@ -18667,11 +18667,11 @@
         "restrictions.bin": "a19d718fe405319d95a9330518a8217a2b89940c1b3bcecd357f92155bbb19c1",
         "spatial-index.bin": "dd79c45eee7f259c6e31ec42f5e1c6becb0b07a75679503bb6143f92bdf78daf"
       },
-      "sourceSha256": "5eb5c8b0b54197bf8d5484ab2c2245132c5a7cf427e51ba755fa53e586ab8adf",
-      "reviewSha256": "da2442b44787598fe050fc5779d040505dfda8839ffa108f0a8d8f88f069ffbc",
+      "sourceSha256": "f30da8199c94ba75f959ffe1ec1856daa010a6b3c403d739f658bc806ed38b7c",
+      "reviewSha256": "b4aeb48b0063f4405d3a2aba8f88d8e4004a17e970f7cc5d59f73b54419f9604",
       "seedSha256": "2b33646e3f23dd006e0c398c14e96c4f75ef809fac784351f0cdfa7c13de3bcc",
       "seedCoveredEdges": 1762,
-      "additionalCoveredEdges": 1931,
+      "additionalCoveredEdges": 1935,
       "chargedCrossingsUnchanged": [
         "crossing;4067701;1578878;2509265;123.501807598;236.1;brisa:0501",
         "crossing;4067702;1578879;1640459;0.000000000;68.7;brisa:0501",
@@ -18688,7 +18688,7 @@
         "crossing;4220733;1642572;85918;0.000000000;108.7;ascendi:grande-lisboa:01",
         "crossing;4220744;1642582;1642577;0.000000000;142.8;ascendi:grande-lisboa:01"
       ],
-      "bindingsSha256": "ef7860e479ac3e32dd4e88e9b103113a98b7bde7a156c9afcf3117bb56e6f572",
+      "bindingsSha256": "f1e5678b5e2e093a36b1c59af29e0eb0b20de975701810f08894dd32bb4e5791",
       "crossings": [
         {
           "edge": 10364,
@@ -19438,6 +19438,22 @@
           "toNode": 8332,
           "beginMeters": 0.0,
           "endMeters": 217.5,
+          "network": "brisa-published"
+        },
+        {
+          "edge": 23122,
+          "fromNode": 8332,
+          "toNode": 8333,
+          "beginMeters": 0.0,
+          "endMeters": 83.4,
+          "network": "brisa-published"
+        },
+        {
+          "edge": 23123,
+          "fromNode": 8333,
+          "toNode": 2387589,
+          "beginMeters": 0.0,
+          "endMeters": 29.9,
           "network": "brisa-published"
         },
         {
@@ -22030,6 +22046,14 @@
           "toNode": 63790,
           "beginMeters": 0.0,
           "endMeters": 159.1,
+          "network": "brisa-published"
+        },
+        {
+          "edge": 176099,
+          "fromNode": 63790,
+          "toNode": 1581754,
+          "beginMeters": 0.0,
+          "endMeters": 117.8,
           "network": "brisa-published"
         },
         {
@@ -32681,6 +32705,14 @@
           "network": "brisa-published"
         },
         {
+          "edge": 5930453,
+          "fromNode": 2387589,
+          "toNode": 1119819,
+          "beginMeters": 0.0,
+          "endMeters": 39.0,
+          "network": "brisa-published"
+        },
+        {
           "edge": 5930455,
           "fromNode": 2387590,
           "toNode": 2387591,
@@ -34996,6 +35028,36 @@
             }
           ]
         },
+        "23122": {
+          "fromNode": 8332,
+          "toNode": 8333,
+          "lengthMeters": 83.4,
+          "witnesses": [
+            {
+              "wayId": 19794890,
+              "beginMeters": 420.4681488045296,
+              "endMeters": 503.94103933710187,
+              "reversed": false,
+              "continuousBoundMeters": 2.4323082629155865,
+              "maxVertexDeviationMeters": 0.9668983743027669
+            }
+          ]
+        },
+        "23123": {
+          "fromNode": 8333,
+          "toNode": 2387589,
+          "lengthMeters": 29.9,
+          "witnesses": [
+            {
+              "wayId": 915196784,
+              "beginMeters": 0.0,
+              "endMeters": 29.99744568453593,
+              "reversed": false,
+              "continuousBoundMeters": 2.4323082517863996,
+              "maxVertexDeviationMeters": 0.0
+            }
+          ]
+        },
         "24197": {
           "fromNode": 8747,
           "toNode": 8748,
@@ -36129,18 +36191,18 @@
             {
               "wayId": 392905851,
               "beginMeters": 0.0,
-              "endMeters": 197.41808622570778,
+              "endMeters": 197.41900524890454,
               "reversed": false,
               "continuousBoundMeters": 2.43232503659976,
-              "maxVertexDeviationMeters": 0.6023823088566959
+              "maxVertexDeviationMeters": 0.0
             },
             {
               "wayId": "chain:392905851+392905864",
               "beginMeters": 0.0,
-              "endMeters": 197.41808622570778,
+              "endMeters": 197.41900524890454,
               "reversed": false,
               "continuousBoundMeters": 2.43232503659976,
-              "maxVertexDeviationMeters": 0.6023823088566959
+              "maxVertexDeviationMeters": 0.0
             }
           ]
         },
@@ -39891,6 +39953,21 @@
               "reversed": false,
               "continuousBoundMeters": 2.432324832946617,
               "maxVertexDeviationMeters": 1.121889216479896
+            }
+          ]
+        },
+        "176099": {
+          "fromNode": 63790,
+          "toNode": 1581754,
+          "lengthMeters": 117.8,
+          "witnesses": [
+            {
+              "wayId": 1383814518,
+              "beginMeters": 0.0,
+              "endMeters": 118.04022194633464,
+              "reversed": false,
+              "continuousBoundMeters": 2.43232503659976,
+              "maxVertexDeviationMeters": 1.6477957651822286
             }
           ]
         },
@@ -57210,12 +57287,20 @@
           "lengthMeters": 241.1,
           "witnesses": [
             {
-              "wayId": "chain:392905851+392905864",
-              "beginMeters": 197.41827816211918,
-              "endMeters": 438.8444474500636,
+              "wayId": 392905864,
+              "beginMeters": 0.0,
+              "endMeters": 241.37004180393757,
               "reversed": false,
               "continuousBoundMeters": 2.432325519201625,
-              "maxVertexDeviationMeters": 1.8102885169813898
+              "maxVertexDeviationMeters": 1.0137295148213614
+            },
+            {
+              "wayId": "chain:392905851+392905864",
+              "beginMeters": 197.41919722973563,
+              "endMeters": 438.7892390336732,
+              "reversed": false,
+              "continuousBoundMeters": 2.432325519201625,
+              "maxVertexDeviationMeters": 1.0137295148213614
             }
           ]
         },
@@ -60140,6 +60225,21 @@
               "endMeters": 64.06888142751886,
               "reversed": false,
               "continuousBoundMeters": 2.432309304763201,
+              "maxVertexDeviationMeters": 0.0
+            }
+          ]
+        },
+        "5930453": {
+          "fromNode": 2387589,
+          "toNode": 1119819,
+          "lengthMeters": 39.0,
+          "witnesses": [
+            {
+              "wayId": 915196783,
+              "beginMeters": 0.0,
+              "endMeters": 39.0188555969377,
+              "reversed": false,
+              "continuousBoundMeters": 2.432308246649851,
               "maxVertexDeviationMeters": 0.0
             }
           ]
@@ -63301,8 +63401,8 @@
       "country": "Portugal",
       "reviewedSourceWays": 114,
       "sourceSha256": "720c89ba17944888775d4da6ab9bbb88410fdeb03e0f11a1264b06ff0bc5585b",
-      "reviewSha256": "a90d5202347cfa38f17c51d5b795345bef65ae919960cbd4c661577257a76933",
-      "seedSha256": "ef7860e479ac3e32dd4e88e9b103113a98b7bde7a156c9afcf3117bb56e6f572",
+      "reviewSha256": "936a118542e525e196177d9b50d6d42b23e3efa6440ce7600820ec2cb79044f3",
+      "seedSha256": "f1e5678b5e2e093a36b1c59af29e0eb0b20de975701810f08894dd32bb4e5791",
       "graphDigests": {
         "nodes.bin": "a7daf7279381128c4f9304a5d27982850f80db0218dfb7978070182ee0f2a294",
         "edges.bin": "237d893d8358c539a8ad28b656e928137acd07f674d86b6734b1b4158051ea9a",
@@ -63312,7 +63412,7 @@
         "restrictions.bin": "a19d718fe405319d95a9330518a8217a2b89940c1b3bcecd357f92155bbb19c1",
         "spatial-index.bin": "dd79c45eee7f259c6e31ec42f5e1c6becb0b07a75679503bb6143f92bdf78daf"
       },
-      "seedCoveredEdges": 3693,
+      "seedCoveredEdges": 3697,
       "additionalFreeEdges": 284,
       "chargedCrossingsUnchanged": [
         "crossing;4067701;1578878;2509265;123.501807598;236.1;brisa:0501",
@@ -63374,7 +63474,7 @@
         "crossing;6998303;2871258;1611021;0.000000000;53.3;entry:brisa-published:0118",
         "crossing;6998305;2871260;2871261;0.000000000;33.5;entry:brisa-published:0119"
       ],
-      "bindingsSha256": "b4295237bf836f8d68cc31627dcad9594ee2c1cf370b097c5c91cd14cfe44587",
+      "bindingsSha256": "17e1f83e57d9f2f96a74b015c1fad0763f52b60ff35753afd73b45a05923bb4b",
       "scope": "Selected public municipal streets and EN9/EN6-7/EN249-3 approach geometries in Cascais, Manique, Oeiras and Carcavelos, outside motorway collection lanes. Physical toll approaches are explicitly excluded and remain unpriced unless independently reviewed. No route, whole-road or country exemption.",
       "freeEdgeWitnesses": {
         "16937": {
@@ -67660,9 +67760,9 @@
         "spatial-index.bin": "dd79c45eee7f259c6e31ec42f5e1c6becb0b07a75679503bb6143f92bdf78daf"
       },
       "sourceSha256": "a00ced82b581e8fdc1974082ea16fce1ff81dcef9d51fc6e6cc9792cf7ab31ce",
-      "reviewSha256": "2f7347c0005a45ad961a5f64a2f42171bcf327a2bb56a5ea15693e808c8609cd",
-      "seedSha256": "b4295237bf836f8d68cc31627dcad9594ee2c1cf370b097c5c91cd14cfe44587",
-      "seedCoveredEdges": 3977,
+      "reviewSha256": "d7d1368711baabb6ec8a7f865aae08277112d05662d448f41f68d05f1d0f0c81",
+      "seedSha256": "17e1f83e57d9f2f96a74b015c1fad0763f52b60ff35753afd73b45a05923bb4b",
+      "seedCoveredEdges": 3981,
       "additionalCoveredEdges": 25,
       "chargedCrossingsUnchanged": [
         "crossing;4067701;1578878;2509265;123.501807598;236.1;brisa:0501",
@@ -67724,7 +67824,7 @@
         "crossing;6998303;2871258;1611021;0.000000000;53.3;entry:brisa-published:0118",
         "crossing;6998305;2871260;2871261;0.000000000;33.5;entry:brisa-published:0119"
       ],
-      "bindingsSha256": "71623b131d2028245220911739a845c16c09c086aac1812d26697dfd989f3434",
+      "bindingsSha256": "4708e82f7202828c6c64d30406dbec049b36215deaa7a3b6ed4ee9c920fd4442",
       "crossings": [
         {
           "edge": 59945,
@@ -68155,9 +68255,9 @@
         "spatial-index.bin": "dd79c45eee7f259c6e31ec42f5e1c6becb0b07a75679503bb6143f92bdf78daf"
       },
       "sourceSha256": "f59267d3e7347aee59b74884a8249905737e0cef333cccbeab434ebb69f9c4de",
-      "reviewSha256": "b71ede848978d98831f63343e857dd7332df8dd40d49f2034644e3346ea7fd10",
-      "seedSha256": "71623b131d2028245220911739a845c16c09c086aac1812d26697dfd989f3434",
-      "seedCoveredEdges": 4002,
+      "reviewSha256": "0fbb9ef8b73a2a2d58b0378e6d30a0798cc76d767bb224b330106e0b06b396d2",
+      "seedSha256": "4708e82f7202828c6c64d30406dbec049b36215deaa7a3b6ed4ee9c920fd4442",
+      "seedCoveredEdges": 4006,
       "additionalCoveredEdges": 651,
       "chargedCrossingsUnchanged": [
         "crossing;4067701;1578878;2509265;123.501807598;236.1;brisa:0501",
@@ -68223,7 +68323,7 @@
         "crossing;4215682;1640463;1640465;81.779963825;236.3;brisa:0502",
         "crossing;4217482;1641234;1354985;0.000000000;93.0;brisa:0504"
       ],
-      "bindingsSha256": "f40c0a11b99411474d9e84a7f51ba0449ede96efc60f6c8be2e4d2ba78e74b72",
+      "bindingsSha256": "07145b38a0e3b2fb1a8bb7df397906ed6fda38fb15e6f799e7d11115921a7ee2",
       "crossings": [
         {
           "edge": 35565,
@@ -82621,8 +82721,8 @@
       "country": "Portugal",
       "reviewedSourceWays": 191,
       "sourceSha256": "c8c5abb53e6caf4fa5247e50cff5c89646d6a4c9a04d4cf2a815eb998445e107",
-      "reviewSha256": "346f1e8255dae66a39a78a521f80de866f9b3a924b17039676285d3a304cf055",
-      "seedSha256": "f40c0a11b99411474d9e84a7f51ba0449ede96efc60f6c8be2e4d2ba78e74b72",
+      "reviewSha256": "762cf9377a562fb9e89163bfbc08420c46dfd0d918c536f61bce961c97ea251e",
+      "seedSha256": "07145b38a0e3b2fb1a8bb7df397906ed6fda38fb15e6f799e7d11115921a7ee2",
       "graphDigests": {
         "nodes.bin": "a7daf7279381128c4f9304a5d27982850f80db0218dfb7978070182ee0f2a294",
         "edges.bin": "237d893d8358c539a8ad28b656e928137acd07f674d86b6734b1b4158051ea9a",
@@ -82632,7 +82732,7 @@
         "restrictions.bin": "a19d718fe405319d95a9330518a8217a2b89940c1b3bcecd357f92155bbb19c1",
         "spatial-index.bin": "dd79c45eee7f259c6e31ec42f5e1c6becb0b07a75679503bb6143f92bdf78daf"
       },
-      "seedCoveredEdges": 4653,
+      "seedCoveredEdges": 4657,
       "additionalFreeEdges": 490,
       "chargedCrossingsUnchanged": [
         "crossing;4067701;1578878;2509265;123.501807598;236.1;brisa:0501",
@@ -82735,7 +82835,7 @@
         "crossing;6303209;2554763;2554765;0.000000000;80.5;entry:pt-a9-linear:alverca",
         "crossing;6303212;2554766;642720;0.000000000;144.1;exit:pt-a9-linear:alverca"
       ],
-      "bindingsSha256": "d3f008bbf859500d71e69ddcca70235e7d9ba27f220c37ea8ea841889abdf44c",
+      "bindingsSha256": "bf6778db8506377b0ccd166779525f9aa333361a92846b081a65bb4168c67de1",
       "scope": "Specific public access streets, IC19 and post-Loures A8 approach geometry for A9 alternatives. Physical collection approaches and paid-network membership are handled by the preceding fixed/network proof, not waived by this stage. No whole-road or country exemption.",
       "freeEdgeWitnesses": {
         "2412": {
@@ -90103,9 +90203,9 @@
         "spatial-index.bin": "dd79c45eee7f259c6e31ec42f5e1c6becb0b07a75679503bb6143f92bdf78daf"
       },
       "sourceSha256": "3052bfd35471acff2a4aed91fdfbf4f8a1c63a0d48d057683bdee27ee8462041",
-      "reviewSha256": "762ca87a8f345408fa1a6ac62ea39c6fe9fac9c2093733f4fc73be21e5c214ff",
-      "seedSha256": "d3f008bbf859500d71e69ddcca70235e7d9ba27f220c37ea8ea841889abdf44c",
-      "seedCoveredEdges": 5143,
+      "reviewSha256": "d9e055ce7d541d5247b5e2309da3402ab5379e1d32cf55433f1522e9ee2de0d2",
+      "seedSha256": "bf6778db8506377b0ccd166779525f9aa333361a92846b081a65bb4168c67de1",
+      "seedCoveredEdges": 5147,
       "additionalCoveredEdges": 34,
       "chargedCrossingsUnchanged": [
         "crossing;4067701;1578878;2509265;123.501807598;236.1;brisa:0501",
@@ -90208,7 +90308,7 @@
         "crossing;6303209;2554763;2554765;0.000000000;80.5;entry:pt-a9-linear:alverca",
         "crossing;6303212;2554766;642720;0.000000000;144.1;exit:pt-a9-linear:alverca"
       ],
-      "bindingsSha256": "e3dddb2c6c108d7421acdee5601e115f1013c09d4807e023d9cb915a6f94d3c4",
+      "bindingsSha256": "fe58592ae26a02d1f8f42a38d4fabc8848ef48c151eae086ee03035d83b019f1",
       "crossings": [
         {
           "edge": 87640,
@@ -90774,9 +90874,9 @@
         "spatial-index.bin": "dd79c45eee7f259c6e31ec42f5e1c6becb0b07a75679503bb6143f92bdf78daf"
       },
       "sourceSha256": "2dd835647fed2dbae959564529410a629ebfc9eb00d553f89cc752ef1a21594d",
-      "reviewSha256": "289cd9782fa4107530ad2dca17f5a5be4b75f2b794e4f5f524442c05689412b1",
-      "seedSha256": "e3dddb2c6c108d7421acdee5601e115f1013c09d4807e023d9cb915a6f94d3c4",
-      "seedCoveredEdges": 5177,
+      "reviewSha256": "2bbe2e0ec696707ed3bac494cb9c2714643877cf5becf576e134503f6a1d603e",
+      "seedSha256": "fe58592ae26a02d1f8f42a38d4fabc8848ef48c151eae086ee03035d83b019f1",
+      "seedCoveredEdges": 5181,
       "additionalCoveredEdges": 114,
       "chargedCrossingsUnchanged": [
         "crossing;4067701;1578878;2509265;123.501807598;236.1;brisa:0501",
@@ -90883,7 +90983,7 @@
         "crossing;1356247;502641;502642;164.602698727;187.9;ascendi:grande-porto:02",
         "crossing;4584944;1794867;52952;136.515403987;176.4;ascendi:grande-porto:02"
       ],
-      "bindingsSha256": "61c811fe31942962f2ea2e2a4c620764f4e31197da659dc840f8f4f2836dde9b",
+      "bindingsSha256": "7a9b2b0ca1ed7d49bea74d93a35a0d5649d3e47630fc8f18518f44ddc68c7632",
       "crossings": [
         {
           "edge": 1722343,
@@ -92667,9 +92767,9 @@
         "spatial-index.bin": "dd79c45eee7f259c6e31ec42f5e1c6becb0b07a75679503bb6143f92bdf78daf"
       },
       "sourceSha256": "7ac8b223b86798db44396d9fe8a84522c09dbb56bddd3c3c4626f84f26c3fde3",
-      "reviewSha256": "29b7e634053c4dacb4b01069265df6a57e5015a8e644573422a3b38a765b43f9",
-      "seedSha256": "61c811fe31942962f2ea2e2a4c620764f4e31197da659dc840f8f4f2836dde9b",
-      "seedCoveredEdges": 5291,
+      "reviewSha256": "34d29e451bd3d971ecc53c90778f194dd09726baf0601c64814c42db7c311035",
+      "seedSha256": "7a9b2b0ca1ed7d49bea74d93a35a0d5649d3e47630fc8f18518f44ddc68c7632",
+      "seedCoveredEdges": 5295,
       "additionalCoveredEdges": 568,
       "chargedCrossingsUnchanged": [
         "crossing;4067701;1578878;2509265;123.501807598;236.1;brisa:0501",
@@ -92782,7 +92882,7 @@
         "crossing;4474551;1748140;1748141;0.000000000;206.2;ascendi:costa-de-prata:02",
         "crossing;4474554;1748143;1748142;174.604354648;612.2;ascendi:costa-de-prata:02"
       ],
-      "bindingsSha256": "687a7c38b69b6170f3db4a49e6f783bdc0a8919fa6f82e97582fab83b0790681",
+      "bindingsSha256": "fe662ccf766d37513e10a8544a83ba3548797b96612fcbc5706a83d7db0cdf67",
       "crossings": [
         {
           "edge": 332989,
@@ -101394,9 +101494,9 @@
         "spatial-index.bin": "dd79c45eee7f259c6e31ec42f5e1c6becb0b07a75679503bb6143f92bdf78daf"
       },
       "sourceSha256": "b69f97f4f0fe15d14201806fa60d5f8339eeb39191ac559134e1d82230a4c64a",
-      "reviewSha256": "39ef4aa1c8555ac84822864e054233a2f60cc37223d72801d86085b929bdb5cc",
-      "seedSha256": "687a7c38b69b6170f3db4a49e6f783bdc0a8919fa6f82e97582fab83b0790681",
-      "seedCoveredEdges": 5859,
+      "reviewSha256": "d4ea78e8fa503d52caf9b98ea6a6cc448a371a2d5864158b63aadab9387d1ba5",
+      "seedSha256": "fe662ccf766d37513e10a8544a83ba3548797b96612fcbc5706a83d7db0cdf67",
+      "seedCoveredEdges": 5863,
       "additionalCoveredEdges": 76,
       "chargedCrossingsUnchanged": [
         "crossing;4067701;1578878;2509265;123.501807598;236.1;brisa:0501",
@@ -101517,7 +101617,7 @@
         "crossing;4576965;1791319;1791320;22.480019248;693.6;ascendi:costa-de-prata:06",
         "crossing;4639896;1818655;1818656;0.000000000;226.8;ascendi:costa-de-prata:05"
       ],
-      "bindingsSha256": "22f43c0899f78a20fa2397658045e581cfd52e8b4bde4c4a5d7d0501dcb1af04",
+      "bindingsSha256": "a143f9ca68dd1d71d4168af0b4f9d8153b1b0145acab11b6b8a30fb696abc8a5",
       "crossings": [
         {
           "edge": 556759,

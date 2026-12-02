@@ -168,5 +168,15 @@
       ]
     }
   ],
-  "electronicLaneEvidence": "Electronic gantries are physical OSM collection points, not virtual accesses. Explicit node lists distinguish A1/Brisa station lanes from nearby A25 gantries, including abolished charges. The complete capture census still blocks traversal through any unreviewed collection point."
+  "electronicLaneEvidence": "Electronic gantries are physical OSM collection points, not virtual accesses. Explicit node lists distinguish A1/Brisa station lanes from nearby A25 gantries, including abolished charges. The complete capture census still blocks traversal through any unreviewed collection point.",
+  "geometryOverrides": {
+    "file": "portugal-a1-coimbra-history.source.json",
+    "sha256": "36d98ea44f9dd665cb1601ac461a8be073bce1e7a32fe46d218e1d6577c93acf",
+    "wayVersions": {
+      "19794890": 27,
+      "915196783": 4,
+      "1383814518": 1,
+      "915196784": 4
+    }
+  }
 }
