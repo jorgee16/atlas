@@ -1,0 +1,456 @@
+{
+  "baselineCommit": "9ccc318e4168ab3759a87e9ff41853ea11e741df",
+  "includedEarlierWork": "1dca4fd5a4d54f4db18da42ee01972ef13da658d",
+  "scope": "Same 560 actual native graph route/class cases; not a nationwide coverage percentage or Android execution.",
+  "total": 560,
+  "before": {
+    "confirmed": 475,
+    "estimated": 58,
+    "unavailable": 9,
+    "verifiedFree": 18
+  },
+  "after": {
+    "confirmed": 522,
+    "estimated": 11,
+    "unavailable": 9,
+    "verifiedFree": 18
+  },
+  "navigationUnchangedFromRelease": true,
+  "improved": [
+    {
+      "id": "a1-network-0134-0114-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 4.05,
+      "actualCharges": [
+        "brisa-published:0134:0114"
+      ]
+    },
+    {
+      "id": "a1-network-0134-0117-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 8.25,
+      "actualCharges": [
+        "brisa-published:0134:0117"
+      ]
+    },
+    {
+      "id": "a1-network-0112-0114-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 2.4,
+      "actualCharges": [
+        "brisa-published:0112:0114"
+      ]
+    },
+    {
+      "id": "a1-network-0112-0117-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 6.6,
+      "actualCharges": [
+        "brisa-published:0112:0117"
+      ]
+    },
+    {
+      "id": "a1-network-0113-0114-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 0.95,
+      "actualCharges": [
+        "brisa-published:0113:0114"
+      ]
+    },
+    {
+      "id": "a1-network-0113-0114-class-2",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 1.7,
+      "actualCharges": [
+        "brisa-published:0113:0114"
+      ]
+    },
+    {
+      "id": "a1-network-0113-0114-class-3",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 2.15,
+      "actualCharges": [
+        "brisa-published:0113:0114"
+      ]
+    },
+    {
+      "id": "a1-network-0113-0114-class-4",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 2.4,
+      "actualCharges": [
+        "brisa-published:0113:0114"
+      ]
+    },
+    {
+      "id": "a1-network-0113-0117-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 5.15,
+      "actualCharges": [
+        "brisa-published:0113:0117"
+      ]
+    },
+    {
+      "id": "a1-network-0114-0117-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 4.2,
+      "actualCharges": [
+        "brisa-published:0114:0117"
+      ]
+    },
+    {
+      "id": "a1-network-0115-0134-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 5.3,
+      "actualCharges": [
+        "brisa-published:0115:0134"
+      ]
+    },
+    {
+      "id": "a1-network-0115-0112-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 3.65,
+      "actualCharges": [
+        "brisa-published:0115:0112"
+      ]
+    },
+    {
+      "id": "a1-network-0115-0113-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 2.2,
+      "actualCharges": [
+        "brisa-published:0115:0113"
+      ]
+    },
+    {
+      "id": "a1-network-0115-0114-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 1.25,
+      "actualCharges": [
+        "brisa-published:0115:0114"
+      ]
+    },
+    {
+      "id": "a1-network-0115-0114-class-2",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 2.2,
+      "actualCharges": [
+        "brisa-published:0115:0114"
+      ]
+    },
+    {
+      "id": "a1-network-0115-0114-class-3",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 2.85,
+      "actualCharges": [
+        "brisa-published:0115:0114"
+      ]
+    },
+    {
+      "id": "a1-network-0115-0114-class-4",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 3.15,
+      "actualCharges": [
+        "brisa-published:0115:0114"
+      ]
+    },
+    {
+      "id": "a1-network-0115-0116-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 2.1,
+      "actualCharges": [
+        "brisa-published:0115:0116"
+      ]
+    },
+    {
+      "id": "a1-network-0115-0116-class-2",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 3.7,
+      "actualCharges": [
+        "brisa-published:0115:0116"
+      ]
+    },
+    {
+      "id": "a1-network-0115-0116-class-3",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 4.75,
+      "actualCharges": [
+        "brisa-published:0115:0116"
+      ]
+    },
+    {
+      "id": "a1-network-0115-0116-class-4",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 5.25,
+      "actualCharges": [
+        "brisa-published:0115:0116"
+      ]
+    },
+    {
+      "id": "a1-network-0115-0117-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 2.95,
+      "actualCharges": [
+        "brisa-published:0115:0117"
+      ]
+    },
+    {
+      "id": "a1-network-0115-0118-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 3.5,
+      "actualCharges": [
+        "brisa-published:0115:0118"
+      ]
+    },
+    {
+      "id": "a1-network-0115-0119-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 4,
+      "actualCharges": [
+        "brisa-published:0115:0119"
+      ]
+    },
+    {
+      "id": "a1-network-0115-0120-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 6.7,
+      "actualCharges": [
+        "brisa-published:0115:0120"
+      ]
+    },
+    {
+      "id": "a1-network-0115-0121-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 9.15,
+      "actualCharges": [
+        "brisa-published:0115:0121"
+      ]
+    },
+    {
+      "id": "a1-network-0115-0122-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 10.6,
+      "actualCharges": [
+        "brisa-published:0115:0122"
+      ]
+    },
+    {
+      "id": "a1-network-0115-0123-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 12.65,
+      "actualCharges": [
+        "brisa-published:0115:0123"
+      ]
+    },
+    {
+      "id": "a1-network-0116-0114-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 3.35,
+      "actualCharges": [
+        "brisa-published:0116:0114"
+      ]
+    },
+    {
+      "id": "a1-network-0116-0117-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 0.85,
+      "actualCharges": [
+        "brisa-published:0116:0117"
+      ]
+    },
+    {
+      "id": "a1-network-0116-0117-class-2",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 1.45,
+      "actualCharges": [
+        "brisa-published:0116:0117"
+      ]
+    },
+    {
+      "id": "a1-network-0116-0117-class-3",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 1.9,
+      "actualCharges": [
+        "brisa-published:0116:0117"
+      ]
+    },
+    {
+      "id": "a1-network-0116-0117-class-4",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 2.1,
+      "actualCharges": [
+        "brisa-published:0116:0117"
+      ]
+    },
+    {
+      "id": "a1-network-0117-0114-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 4.2,
+      "actualCharges": [
+        "brisa-published:0117:0114"
+      ]
+    },
+    {
+      "id": "a1-network-0118-0119-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 0.5,
+      "actualCharges": [
+        "brisa-published:0118:0119"
+      ]
+    },
+    {
+      "id": "a1-network-0118-0119-class-2",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 0.85,
+      "actualCharges": [
+        "brisa-published:0118:0119"
+      ]
+    },
+    {
+      "id": "a1-network-0118-0119-class-3",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 1.1,
+      "actualCharges": [
+        "brisa-published:0118:0119"
+      ]
+    },
+    {
+      "id": "a1-network-0118-0119-class-4",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 1.2,
+      "actualCharges": [
+        "brisa-published:0118:0119"
+      ]
+    },
+    {
+      "id": "a1-network-0118-0120-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 3.2,
+      "actualCharges": [
+        "brisa-published:0118:0120"
+      ]
+    },
+    {
+      "id": "a1-network-0118-0121-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 5.65,
+      "actualCharges": [
+        "brisa-published:0118:0121"
+      ]
+    },
+    {
+      "id": "a1-network-0118-0122-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 7.1,
+      "actualCharges": [
+        "brisa-published:0118:0122"
+      ]
+    },
+    {
+      "id": "a1-network-0118-0123-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 9.15,
+      "actualCharges": [
+        "brisa-published:0118:0123"
+      ]
+    },
+    {
+      "id": "a1-network-0119-0114-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 5.25,
+      "actualCharges": [
+        "brisa-published:0119:0114"
+      ]
+    },
+    {
+      "id": "a1-network-0120-0114-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 7.95,
+      "actualCharges": [
+        "brisa-published:0120:0114"
+      ]
+    },
+    {
+      "id": "a1-network-0121-0114-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 10.4,
+      "actualCharges": [
+        "brisa-published:0121:0114"
+      ]
+    },
+    {
+      "id": "a1-network-0122-0114-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 11.85,
+      "actualCharges": [
+        "brisa-published:0122:0114"
+      ]
+    },
+    {
+      "id": "a1-network-0123-0114-class-1",
+      "before": "estimate",
+      "after": "exact",
+      "amount": 13.9,
+      "actualCharges": [
+        "brisa-published:0123:0114"
+      ]
+    }
+  ],
+  "remainingIncompleteA1": [
+    "a1-network-0118-0134-class-1",
+    "a1-network-0118-0112-class-1",
+    "a1-network-0118-0113-class-1",
+    "a1-network-0118-0114-class-1",
+    "a1-network-0118-0115-class-1",
+    "a1-network-0118-0116-class-1",
+    "a1-network-0118-0117-class-1",
+    "a1-network-0118-0117-class-2",
+    "a1-network-0118-0117-class-3",
+    "a1-network-0118-0117-class-4"
+  ]
+}

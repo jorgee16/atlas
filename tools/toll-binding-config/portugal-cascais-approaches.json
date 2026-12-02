@@ -5,7 +5,7 @@
   "reviewedOn": "2026-11-07",
   "geometrySimplificationMeters": 2.0,
   "sourceSha256": "720c89ba17944888775d4da6ab9bbb88410fdeb03e0f11a1264b06ff0bc5585b",
-  "seedSha256": "e586ada5ae9b62b74378a3a41d65649cc3e3087da05cb78ed04db486126a13b2",
+  "seedSha256": "f1e5678b5e2e093a36b1c59af29e0eb0b20de975701810f08894dd32bb4e5791",
   "scope": "Selected public municipal streets and EN9/EN6-7/EN249-3 approach geometries in Cascais, Manique, Oeiras and Carcavelos, outside motorway collection lanes. Physical toll approaches are explicitly excluded and remain unpriced unless independently reviewed. No route, whole-road or country exemption.",
   "sources": [
     "https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/",

@@ -60,7 +60,7 @@ def audit(binary, graph, output):
             evidenceStatus=after['tollEvidenceStatus'],pricingReason=after['tollPricingReason'],
             proofComplete=row['complete'],unreviewedEdges=len(unknown),firstBlockers=unknown[:5],
             verifiedEvents=row['events'],rejectionReason=row['rejectionReason'],
-            androidPrefilterWouldReject=row['androidPrefilterWouldReject'],
+            legacyAndroidPrefilterWouldReject=row['legacyAndroidPrefilterWouldReject'],
             freeConfidence='verified' if after.get('tollFreeVerified') else 'unverified'))
     report=dict(scope='Eight PUBLIC origins and forty real C++ search candidates; not all are accepted Android alternatives. Not the reporter GPS origin.',
         graphDigests=hashes,bindingSha256=digest(bindings),catalogs=catalogs,
