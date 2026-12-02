@@ -1,0 +1,46 @@
+{
+  "baseCommit": "9ccc318e4168ab3759a87e9ff41853ea11e741df",
+  "scope": "Read-only Release C++ benchmark on cloud x86_64, not Android or live GPS. First route can include mmap/page-cache startup. Alternative search attempts are not a claim that all become UI alternatives. Legacy-flag avoidance here is timing only, not a verified free route.",
+  "command": "g++ -O2 -std=c++17 -I native/include tools/bench-native-navigation.cpp BUILD/libatlas_core.a -o bench && ./bench GRAPH",
+  "graphDigests": {
+    "nodes.bin": "a7daf7279381128c4f9304a5d27982850f80db0218dfb7978070182ee0f2a294",
+    "edges.bin": "237d893d8358c539a8ad28b656e928137acd07f674d86b6734b1b4158051ea9a",
+    "geometry.bin": "12bc479f95b0add7a32dcc9067b6c7b18caa08ed4c89105993c8666cbf85354f",
+    "roads.bin": "7d9014e15f2ccdbfeefb3586c57c6990567aac23f1d7127de6eba5862427ccbf",
+    "strings.bin": "e8e664f709a48d98d56cb816a098ac6b9e7ece9d0d0a597d3c91415bce0e757b",
+    "restrictions.bin": "a19d718fe405319d95a9330518a8217a2b89940c1b3bcecd357f92155bbb19c1",
+    "spatial-index.bin": "dd79c45eee7f259c6e31ec42f5e1c6becb0b07a75679503bb6143f92bdf78daf"
+  },
+  "results": [
+    {
+      "case": "lisbon",
+      "meters": 1452.9,
+      "points": 45,
+      "primaryMs": 409.52,
+      "candidateMs": [
+        97.7827,
+        43.1328,
+        41.4726
+      ],
+      "legacyFlagAvoidanceMs": 40.0983,
+      "projectionP50Ms": 0.002404,
+      "projectionP95Ms": 0.003285,
+      "checksum": 144134
+    },
+    {
+      "case": "a1-grijo-torres-novas",
+      "meters": 192085,
+      "points": 1374,
+      "primaryMs": 137.25,
+      "candidateMs": [
+        358.849,
+        392.181,
+        353.905
+      ],
+      "legacyFlagAvoidanceMs": 148.159,
+      "projectionP50Ms": 0.070606,
+      "projectionP95Ms": 0.084777,
+      "checksum": 19975500.0
+    }
+  ]
+}

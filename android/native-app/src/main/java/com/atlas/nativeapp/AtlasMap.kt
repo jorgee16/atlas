@@ -287,10 +287,13 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
                 center.latitude+(position.lat-center.latitude)*centerEase,
                 center.longitude+(position.lon-center.longitude)*centerEase
             )
-            if (distanceMeters(centerCoordinate,position)>0.12 ||
-                AtlasHeading.angleDifference(camera.bearing,angle)>0.25 ||
-                kotlin.math.abs(camera.zoom-zoom)>0.01 ||
-                kotlin.math.abs(camera.tilt-tilt)>0.1) {
+            // Compare against the final target, just as the frame scheduler
+            // does. Comparing only the eased step leaves a dead zone where
+            // frames run forever without moving the camera to its target.
+            if (NavigationCameraBehavior.cameraNeedsUpdate(
+                    distanceMeters(centerCoordinate,position),
+                    AtlasHeading.signedDelta(camera.bearing,desiredHeading),
+                    camera.zoom-framing.zoom,camera.tilt-framing.tilt)) {
                 ready.moveCamera(CameraUpdateFactory.newCameraPosition(
                     CameraPosition.Builder().target(LatLng(cameraPos.lat,cameraPos.lon))
                         .bearing(angle).zoom(zoom).tilt(tilt).padding(followPadding(s)).build()

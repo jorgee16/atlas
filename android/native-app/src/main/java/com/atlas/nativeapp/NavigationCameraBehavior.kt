@@ -82,12 +82,16 @@ internal object NavigationCameraBehavior {
         return damped.coerceIn(-budget,budget)
     }
 
+    fun cameraNeedsUpdate(centerErrorMeters: Double, angularError: Double,
+                          zoomError: Double, tiltError: Double): Boolean =
+        centerErrorMeters > 0.12 || abs(angularError) > 0.25 ||
+            abs(zoomError) > 0.01 || abs(tiltError) > 0.1
+
     fun shouldContinueFrame(follow: Boolean, markerActive: Boolean,
                             centerErrorMeters: Double, angularError: Double,
                             zoomError: Double, tiltError: Double): Boolean =
-        markerActive || (follow && (centerErrorMeters > 0.15 ||
-            abs(angularError) > 0.25 || abs(zoomError) > 0.01 ||
-            abs(tiltError) > 0.1))
+        markerActive || (follow && cameraNeedsUpdate(centerErrorMeters,
+            angularError, zoomError, tiltError))
 
     /** Keep inertia for a short time while route-matching checks/rerouting are underway. */
     fun useHeldRouteFix(navigating: Boolean, trustedGuidance: Boolean,
