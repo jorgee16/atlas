@@ -438,9 +438,16 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
         if(geometry.size<2)return emptyList()
         val s=current
         if(s?.navigating!=true)return geometry
-        val segment=s.guidance?.optInt("segment",0)?.coerceIn(0,geometry.size-2) ?: 0
+        val g=s.guidance
+        val confirmed=g?.optDouble("predictionBaseAlong",g.optDouble("along",Double.NaN))
+            ?: Double.NaN
+        // Gap prediction can place the displayed cursor hundreds of metres
+        // ahead. It must not remove unconfirmed road from detached Overview:
+        // GPS recovery would then put that road behind the fitted UI bounds.
+        val segment=s.route?.let { preparedRoute(it,s.walking).originalSegmentAtProgress(
+            confirmed,it.optDouble("distanceMeters",Double.NaN)) } ?: 0
         val cursor=lastRenderedMarker?.let { LatLng(it.lat,it.lon) }
-        return listOf(cursor ?: geometry[segment])+geometry.drop(segment+1)
+        return listOf(cursor ?: geometry[segment])+geometry.drop(segment)
     }
     private fun applyCameraMode() {
         if(!cameraState.pending || styleLoading || view.width==0 || view.height==0)return

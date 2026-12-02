@@ -13,6 +13,23 @@ class RouteVisualSmoothingTest {
             p(radius*kotlin.math.cos(a),radius*kotlin.math.sin(a))
         }
 
+    @Test fun overviewKeepsUnconfirmedRoadWhenGapPredictionRunsAhead() {
+        val raw=(0..10).map { p(0.0,it*100.0) }
+        val prepared=RouteVisualSmoothing.prepare(raw)
+        // Emulator regression: prediction reached 516m, then fresh GPS
+        // restored confirmed progress near 40m. Fit from confirmed progress.
+        val confirmed=prepared.originalSegmentAtProgress(39.98,1000.0)
+        val predicted=prepared.originalSegmentAtProgress(516.89,1000.0)
+        assertEquals(0,confirmed)
+        assertEquals(5,predicted)
+        val remaining=raw.drop(confirmed)
+        assertTrue(remaining.contains(raw.first()))
+        assertTrue(remaining.contains(raw.last()))
+        assertEquals(9,prepared.originalSegmentAtProgress(1000.0,1000.0))
+        assertEquals(0,prepared.originalSegmentAtProgress(Double.NaN,1000.0))
+        assertEquals(0,prepared.originalSegmentAtProgress(40.0,0.0))
+    }
+
     @Test fun continuousBendsStayInsideTheMeasuredRoadCorridor() {
         val examples=listOf(arc(80.0),arc(12.0,0.0,210.0,70.0),
             arc(45.0)+arc(45.0).reversed().map { p(100.0+(it.longitude+9.1)*111320*.78,40.0+(it.latitude-38.7)*111320) })

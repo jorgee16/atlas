@@ -41,6 +41,23 @@ the old dead zone and verifies convergence and a stopped idle schedule. It also
 checks that detached modes remain detached. Active moving/GPS prediction frames
 are still rendered; this does not forcibly stop animations or GPS processing.
 
+### P1: Overview can exclude unconfirmed road after GPS-gap prediction — corrected here
+
+Focused emulator run #344 failed the existing Overview framing assertion, with
+13 remaining vertices under the controls. The captured frames show prediction
+at 516.89 m, followed by confirmed progress at 39.98 m with an unchanged detached
+camera. Fitting from the predicted segment had omitted the unconfirmed prefix;
+GPS recovery then brought that part of the remaining route back into view.
+
+Overview now bounds the original route from the segment containing confirmed
+progress (`predictionBaseAlong` when prediction is active), including its start
+vertex and the displayed cursor. It reuses the prepared geometry's cached prefix
+lengths with binary search. Invalid progress conservatively includes the whole
+route. This changes neither guidance nor prediction, and does not refit the
+camera on every GPS update. The existing screen-bound assertion stays unchanged;
+a unit regression covers the captured 516/40 m discrepancy. A new emulator run
+must verify this correction before the PR is accepted.
+
 ### P1 risk: routing/search and GPS share a serial execution path — measure next
 
 `AtlasModel.worker` is one executor. Search, native routing, catalog/proof loading,
@@ -130,7 +147,7 @@ by the application's observed fluidity.
 ## Evidence and validation
 
 `2026-12-02-native-performance.json` records graph hashes, command, scope and
-two read-only microbenchmarks. It excludes JNI, Android scheduling, tariffs,+shader/frame costs, disk exhaustion and battery. The first call may include
+two read-only microbenchmarks. It excludes JNI, Android scheduling, tariffs, shader/frame costs, disk exhaustion and battery. The first call may include
 mmap/page-cache startup. No national search files were installed for this probe.
 The benchmark does not certify free routes or route-choice diversity.
 
