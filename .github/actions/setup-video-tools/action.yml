@@ -6,21 +6,31 @@ runs:
     - name: Restore cached FFmpeg binaries
       uses: actions/cache@v4
       with:
-        path: ~/.cache/atlas-video-tools/v9.0.2
-        key: ${{ runner.os }}-${{ runner.arch }}-atlas-ffmpeg-static-v9.0.2-c68c36b3
+        path: ~/.cache/atlas-video-tools/v9.0.2-713907554
+        key: ${{ runner.os }}-${{ runner.arch }}-atlas-ffmpeg-static-713907554-d7a22611
     - name: Verify or fetch pinned Linux static FFmpeg and FFprobe
       shell: bash
       env:
-        FFMPEG_URL: https://github.com/binmgr/ffmpeg/releases/download/v9.0.2/ffmpeg-linux-amd64.tar.gz
-        FFMPEG_SHA256: c68c36b3af4acaefc24f5098fbd8f63127e46dbb3b1e32dffd79bf81f73a6e8e
+        # Exact upstream asset ID, not a replaceable filename under a tag.
+        # Archive digest corroborated by the publisher's SHA256SUMS.txt and
+        # GitHub's release-asset digest; binary hashes are from that archive.
+        FFMPEG_URL: https://api.github.com/repos/binmgr/ffmpeg/releases/assets/713907554
+        FFMPEG_SHA256: d7a22611c3d6793d2939ff992db8feecfdb9c206a583aa31d9a887e0992502c8
+        FFMPEG_BINARY_SHA256: 5356fe3303e7b3692b03e0870a71d7e5bf8be620efa32d9c6787634ed23aef36
+        FFPROBE_BINARY_SHA256: c8e67f15f9d728674075cfa31e65ee1f647906c03bce14963362be257112bf98
+        GH_TOKEN: ${{ github.token }}
       run: |
         set -euo pipefail
         [[ "$(uname -s)" == Linux && "$(uname -m)" == x86_64 ]] || {
           echo "::error::Atlas video tooling is pinned for Linux x86_64 runners only."
           exit 1
         }
-        bin="$HOME/.cache/atlas-video-tools/v9.0.2"
-        if [[ ! -x "$bin/ffmpeg" || ! -x "$bin/ffprobe" ]]; then
+        bin="$HOME/.cache/atlas-video-tools/v9.0.2-713907554"
+        verify_binaries() {
+          printf '%s  %s\n%s  %s\n' "$FFMPEG_BINARY_SHA256" "$1/ffmpeg" \
+            "$FFPROBE_BINARY_SHA256" "$1/ffprobe" | sha256sum --check --status
+        }
+        if [[ ! -x "$bin/ffmpeg" || ! -x "$bin/ffprobe" ]] || ! verify_binaries "$bin"; then
           mkdir -p "$bin"
           temp="$(mktemp -d)"
           trap 'rm -rf "$temp"' EXIT
@@ -28,6 +38,8 @@ runs:
           # Fail fast if GitHub's CDN is unavailable; never hang for 30 minutes.
           timeout 210 curl --fail --silent --show-error --location \
             --connect-timeout 10 --max-time 180 --retry 2 --retry-delay 2 \
+            --header 'Accept: application/octet-stream' \
+            --header "Authorization: Bearer $GH_TOKEN" \
             --retry-all-errors "$FFMPEG_URL" -o "$temp/ffmpeg.tar.gz"
           printf '%s  %s\n' "$FFMPEG_SHA256" "$temp/ffmpeg.tar.gz" | sha256sum --check --status || {
             echo "::error::Pinned FFmpeg archive digest mismatch"
@@ -38,9 +50,13 @@ runs:
             echo "::error::Pinned FFmpeg archive lacks ffmpeg/ffprobe"
             exit 1
           }
+          verify_binaries "$temp"
           install -m 0755 "$temp/ffmpeg" "$bin/ffmpeg"
           install -m 0755 "$temp/ffprobe" "$bin/ffprobe"
         fi
+        verify_binaries "$bin"
         echo "$bin" >> "$GITHUB_PATH"
-        "$bin/ffmpeg" -version | head -1
-        "$bin/ffprobe" -version | head -1
+        # Consume all output: head can close early and fail under pipefail
+        # with SIGPIPE (141), despite a valid executable.
+        "$bin/ffmpeg" -version | sed -n '1p'
+        "$bin/ffprobe" -version | sed -n '1p'

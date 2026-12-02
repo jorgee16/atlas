@@ -415,3 +415,29 @@ The remaining unreviewed paths and nationwide gaps are explicit limitations;
 this report does not claim complete nationwide pricing or justify closing the
 issue on that basis. No GPS, camera, matching, route search, map style or ETA
 production source is modified.
+
+
+### CI infrastructure failures found during the fresh validation
+
+Run #341 reached a successful Android build/unit-test/lint stage, then failed
+before the emulator: the FFmpeg archive did not match the previous configured
+SHA-256. The full-replay worker separately hit Maven Central HTTP 429 before
+compiling. These are not navigation assertion results. No test threshold is
+changed and no successful emulator result is claimed for that run.
+
+The video action now pins upstream GitHub asset **713907554**, rather than a
+replaceable release filename. Its SHA-256
+`d7a22611c3d6793d2939ff992db8feecfdb9c206a583aa31d9a887e0992502c8`
+agrees with GitHub's asset metadata, the publisher's `SHA256SUMS.txt` (asset
+713907354) and an independently downloaded archive. FFmpeg and FFprobe binary
+hashes are checked both before installation and on every cache hit. The cache
+namespace includes the asset ID. A changed archive still fails explicitly;
+there is no unchecked fallback or apt dependency tree.
+
+Cold download, offline warm-cache use, corrupt-cache rejection and rejection of
+a wrong archive were exercised locally. The check also reproduced a pre-existing
+shell failure: `-version | head -1` can return SIGPIPE/141 under `pipefail`.
+Using `sed -n '1p'` consumes the complete version output without that race.
+The Maven repositories, dependency versions and application source stay unchanged:
+the companion worker successfully resolved and compiled them. Fresh Android
+and complete replay validation must pass after the tooling correction.
