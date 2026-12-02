@@ -1423,6 +1423,8 @@ class NavigationGpsReplayTest {
                     val freshCurveRoute=plan(s,Coordinate(38.7215,-9.147),
                         Coordinate(38.728,-9.152),false)
                     curveHeadingStudy(s,freshCurveRoute)
+                    s.onActivity { model!!.endNavigation() }
+                    cruiseCameraVisualReview(s)
                     val walk=plan(s,Coordinate(38.7215,-9.147),Coordinate(38.7224,-9.1475),true)
                     verifyStationaryWalker(s,walk)
                     repeat(5) { i ->
@@ -1433,7 +1435,6 @@ class NavigationGpsReplayTest {
                     capture(s,"camera-walking-resumed")
                     assertTrue("walking must resume after stationary filtering",snapshot(s).getDouble("along")>1.0)
                     s.onActivity { map(it).onDebugFrame=null;model!!.endNavigation() }
-                    cruiseCameraVisualReview(s)
                     return@use
                 }
                 replay(s,drive,8.0,true)

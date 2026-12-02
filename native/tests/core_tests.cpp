@@ -527,6 +527,28 @@ int main(int argc, char **argv) {
         check(motion.moving && motion.speed > .45,
               "walking resumes after confirmed accurate displacement");
     }
+    // Dwell duration must not dilute the speed of a genuine departure.
+    // Emulator: a 5m anchor survived 20m stationary fixes for ~12 seconds,
+    // so 1.5m/s walking looked <0.55m/s until the 15s anchor reset.
+    for (int dwell : {0, 3, 7, 10, 12, 14, 16, 30}) {
+      MotionFilter departure;
+      departure.update({footStart, 5, 1., 0., 0.});
+      for (int i = 1; i <= dwell; ++i) {
+        const Point jitter{40 + std::sin(i * 1.3) * 2.5 / 111320., -8};
+        const auto still = departure.update({jitter, 20, 1. + i, 0., 0.});
+        check(!still.moving && still.speed == 0,
+              "stationary dwell and changing accuracy cannot create motion");
+      }
+      Motion resumed;
+      for (int i = 1; i <= 5; ++i) {
+        const Point next{40 + i * 1.5 / 111320., -8};
+        resumed = departure.update({next, 5, 1. + dwell + i, 1.5, 0.});
+        if (i <= 2)
+          check(!resumed.moving, "departure still needs multiple accurate positions");
+      }
+      check(resumed.moving && resumed.speed > .45,
+            "walking departure must not depend on stationary dwell duration");
+    }
     MotionFilter stationaryNoMovement;
     stationaryNoMovement.update({footStart, 20, 10, 0., 0.});
     for (int i = 1; i <= 30; ++i) {

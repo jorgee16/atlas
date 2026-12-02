@@ -58,6 +58,25 @@ camera on every GPS update. The existing screen-bound assertion stays unchanged;
 a unit regression covers the captured 516/40 m discrepancy. A new emulator run
 must verify this correction before the PR is accepted.
 
+### P1: stationary dwell delays genuine walking departure — corrected here
+
+Emulator #346 passed the Overview/camera transitions, then failed the unchanged
+walking-resume assertion: five 1.5 m/s fixes still produced filtered speed 0.
+The native motion anchor retained its first parked timestamp while later zero-
+speed fixes arrived. New departure displacement was divided by the entire dwell;
+the 15-second anchor expiry could then reset it in the middle of departure.
+This is a real time-dependent defect, not merely a camera screenshot failure.
+
+A controlled-clock C++ regression reproduced the failure before the correction.
+It varies dwell through 0/3/7/10/12/14/16/30 seconds, verifies no stationary drift
+becomes motion, requires multiple moving fixes and checks departure within five
+accurate 1.5 m/s fixes. Only a stopped filter with explicit finite provider speed
+below the existing 0.35 m/s stop threshold refreshes its observation anchor.
+The anchor is not the visual cursor. The existing >=4 m displacement, accuracy,
+plausibility and speed-confirmation requirements stay intact. Moving/no-speed
+filter paths, prediction, geometry, matching and heading fusion are unchanged.
+All five C++ suites pass locally; emulator confirmation is still required.
+
 ### P1 risk: routing/search and GPS share a serial execution path — measure next
 
 `AtlasModel.worker` is one executor. Search, native routing, catalog/proof loading,
