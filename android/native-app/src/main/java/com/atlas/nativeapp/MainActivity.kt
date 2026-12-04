@@ -5,6 +5,8 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.content.res.Configuration
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.util.LruCache
 import android.graphics.Color
 import android.widget.ImageView
 import android.text.TextUtils
@@ -46,6 +48,10 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -62,7 +68,15 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
     private lateinit var atlasMap: AtlasMap
     private lateinit var pages: AtlasPages
     private val trails by lazy { TrailStore(this) }
-    private var trailList: List<Trail> = emptyList()
+    private var trailList: List<TrailSummary> = emptyList()
+    private var selectedTrail: Trail? = null
+    private var trailLibraryJob: Job? = null
+    private var trailSelectionJob: Job? = null
+    private val trailThumbnailPermits=Semaphore(2)
+    private val trailCoverVersions=mutableMapOf<String,Int>()
+    private val trailThumbnailCache=object:LruCache<String,Bitmap>(4*1024*1024) {
+        override fun sizeOf(key:String,value:Bitmap)=value.allocationByteCount
+    }
     private var selectedTrailId: String? = null
     private var trailExpanded = false
     private var trailCoverTargetId: String? = null
@@ -322,8 +336,9 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
                     withContext(Dispatchers.IO) { trails.save(trail) }
                     saved = true
                     pendingTrail = null
-                    trailList = trails.all()
+                    selectedTrail = trail
                     selectedTrailId = trail.id
+                    reloadTrailLibrary()
                     trailExpanded = false
                     dialog.dismiss()
                     model.status("Imported ${trail.name}")
@@ -337,7 +352,7 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         dialog.setOnDismissListener {
             if (!saved) {
                 pendingTrail = null
-                atlasMap.previewTrail(trailList.firstOrNull { it.id == selectedTrailId })
+                atlasMap.previewTrail(selectedTrail)
                 rebuildChrome()
             }
         }
@@ -349,6 +364,7 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         if(uri!=null && id!=null)lifecycleScope.launch{
             try {
                 withContext(Dispatchers.IO){contentResolver.openInputStream(uri)!!.use{trails.setCover(id,it)}}
+                trailCoverVersions[id]=(trailCoverVersions[id]?:0)+1
                 rebuildChrome()
             }catch(e:Exception){model.status(e.message?:"Could not save cover")}
         }
@@ -441,7 +457,6 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
             FrameLayout.LayoutParams(ui.dp(258),-2,Gravity.TOP or Gravity.START))
         snackbar = ui.text("",13f,Color.WHITE).apply { background=ui.shape(Color.rgb(24,32,47),16);setPadding(ui.dp(16),ui.dp(13),ui.dp(16),ui.dp(13));elevation=ui.dp(24).toFloat();visibility=View.GONE }
         root.addView(snackbar,FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM))
-        trailList=trails.all()
         pages = AtlasPages(this,ui,model,::selectDestination,::openPage,{importTrip.launch(arrayOf("application/json","text/*"))}, { theme -> model.theme=theme; recreate() },::confirm,{atlasMap.center(it)},
             { importBackup.launch(arrayOf("application/json","text/*")) },
             { exportBackup.launch("atlas-backup.json") })
@@ -483,6 +498,7 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         atlasMap.onPlace = { selectedPlace=it;rebuildChrome() }
         atlasMap.onRoute = { model.chooseRoute(it) }
         setContentView(root)
+        reloadTrailLibrary()
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
             val system=insets.getInsets(WindowInsetsCompat.Type.systemBars());topInset=system.top;bottomInset=system.bottom;leftInset=system.left;rightInset=system.right
             layoutChrome();insets
@@ -629,7 +645,7 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         atlasMap.diagnosticsEnabled = model.diagnosticsEnabled
         atlasMap.render(state)
         updateDiagnostics(state)
-        atlasMap.previewTrail(if(state.tab=="Trail") pendingTrail ?: trailList.firstOrNull{it.id==selectedTrailId} else null)
+        atlasMap.previewTrail(if(state.tab=="Trail") pendingTrail ?: selectedTrail else null)
         mapSourceBadge.visibility=if(page==null&&(state.navigating||fullMap))View.VISIBLE else View.GONE
         updateMapSourceIndicators()
         val chrome=listOf(state.tab,state.destination,state.route,state.guidance,state.mode,state.arrived,state.busy,state.navigating,state.routeOptions,state.journeys,state.journeyLeg,state.revision,state.downloading,state.downloadPercent,state.exploreResults,state.searching,state.searchError,selectedPlace,previewCollapsed,trailExpanded,selectedTrailId,pendingTrail?.id,model.mapVisualStyle,fullMap,hasLocation(),atlasMap.follow,atlasMap.headingUp)
@@ -874,16 +890,72 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         return panel
     }
 
-    private fun trailCard(trail: Trail): View = ui.row().apply {
+    private fun reloadTrailLibrary() {
+        trailLibraryJob?.cancel()
+        trailLibraryJob=lifecycleScope.launch {
+            try {
+                val library=withContext(Dispatchers.IO) { trails.summaries() }
+                trailList=library
+                rebuildChrome()
+            } catch(e:CancellationException) { throw e }
+              catch(e:Exception) { model.status(e.message ?: "Could not load trail library") }
+        }
+    }
+
+    private fun selectSavedTrail(id:String) {
+        trailSelectionJob?.cancel()
+        selectedTrailId=id
+        selectedTrail=null
+        trailExpanded=false
+        rebuildChrome()
+        trailSelectionJob=lifecycleScope.launch {
+            try {
+                val loaded=withContext(Dispatchers.IO) { trails.load(id) }
+                if(selectedTrailId==id) { selectedTrail=loaded;rebuildChrome() }
+            } catch(e:CancellationException) { throw e }
+              catch(e:Exception) {
+                if(selectedTrailId==id) { selectedTrailId=null;selectedTrail=null;rebuildChrome() }
+                model.status(e.message ?: "Could not open trail")
+            }
+        }
+    }
+
+    private fun bindTrailThumbnail(photo:ImageView,trail:TrailSummary) {
+        var request:Job?=null
+        photo.addOnAttachStateChangeListener(object:View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(view:View) {
+                val key="${trail.id}:${trailCoverVersions[trail.id]?:0}"
+                request=lifecycleScope.launch {
+                    try {
+                        val bitmap=withContext(Dispatchers.IO) {
+                            trailThumbnailPermits.withPermit {
+                                trailThumbnailCache.get(key) ?: trails.thumbnail(trail).also {
+                                    trailThumbnailCache.put(key,it)
+                                }
+                            }
+                        }
+                        photo.setImageBitmap(bitmap)
+                    } catch(e:CancellationException) { throw e }
+                      catch(_:Exception) { /* Keep the same bounded placeholder. */ }
+                }
+            }
+            override fun onViewDetachedFromWindow(view:View) {
+                request?.cancel();request=null
+                photo.setImageDrawable(null)
+            }
+        })
+    }
+
+    private fun trailCard(trail: TrailSummary): View = ui.row().apply {
         ui.ripple(this, if (selectedTrailId == trail.id) ui.soft else ui.surface, 17)
         setPadding(ui.dp(9), ui.dp(9), ui.dp(9), ui.dp(9))
         val photo = ImageView(this@MainActivity).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
-            setImageBitmap(trails.thumbnail(trail))
             background = ui.shape(ui.soft, 13)
             clipToOutline = true
             contentDescription = "Trail photo or route thumbnail"
         }
+        bindTrailThumbnail(photo,trail)
         addView(photo, LinearLayout.LayoutParams(ui.dp(92), ui.dp(78)))
         addView(ui.column().apply {
             addView(ui.text(trail.name, 15f, ui.ink, true).apply {
@@ -909,14 +981,11 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         addView(ui.icon("chevron", ui.muted, 16))
         contentDescription = "Preview trail ${trail.name}"
         setOnClickListener {
-            selectedTrailId = trail.id
-            trailExpanded = false
-            atlasMap.previewTrail(trail)
-            rebuildChrome()
+            selectSavedTrail(trail.id)
         }
     }
 
-    private fun showTrailDetails(trail: Trail) {
+    private fun showTrailDetails(trail: TrailSummary) {
         val panel = trailSheet(trail.name, "${trail.format} · Stored privately on your device")
         panel.addView(ui.row().apply {
             for ((value, label) in listOf(
@@ -945,11 +1014,19 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
                 .setMessage("Remove ${trail.name} from this device? This cannot be undone.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Remove") { _, _ ->
-                    trails.remove(trail.id)
-                    trailList = trails.all()
-                    if (selectedTrailId == trail.id) selectedTrailId = null
-                    atlasMap.previewTrail(trailList.firstOrNull { it.id == selectedTrailId })
-                    rebuildChrome()
+                    lifecycleScope.launch {
+                        try {
+                            withContext(Dispatchers.IO) { trails.remove(trail.id) }
+                            if (selectedTrailId == trail.id) {
+                                trailSelectionJob?.cancel()
+                                selectedTrailId = null
+                                selectedTrail = null
+                            }
+                            reloadTrailLibrary()
+                            rebuildChrome()
+                        } catch(e:CancellationException) { throw e }
+                          catch(e:Exception) { model.status(e.message ?: "Could not remove trail") }
+                    }
                 }
                 .show()
         }

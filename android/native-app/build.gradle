@@ -4,6 +4,7 @@ plugins {
 }
 android {
     namespace 'com.atlas.nativeapp'
+    buildFeatures { buildConfig = true }
     compileSdk 36
     ndkVersion '27.2.12479018'
     defaultConfig {

@@ -1,0 +1,87 @@
+# Priority stability integration, 2026-12-04
+
+Base fetched: `migration/native-core-kotlin` at `9ccc318`.
+Integration branch: `fix/priority-stability`. No Release requested or published.
+Combines PR #5's validated toll work and PR #6's camera/departure corrections.
+
+## Fixes following the adversarial review
+
+### Keep cold proof hashing away from the GPS worker
+
+`TollBindingAssets` hashes seven distributed graph files, 348,535,168 bytes in
+the tested mainland fixture. Previously the first scan ran in the same serial
+worker as GPS filtering. It now warms validated evidence on Dispatchers.IO before
+entering native routing. Inside the worker the live origin/direction is sampled
+again from the latest filtered GPS; the country/directory fingerprint is checked
+again. A cached hit also avoids rereading the immutable APK proof CSV.
+
+There is no weakening of SHA-256, native proof checks, unknown-price handling or
+route ownership. If the region changes between preparation and native setup,
+the existing loader still validates the newly selected graph rather than using
+the wrong country's evidence. That exceptional cold fallback can still occupy
+the worker. Native calls themselves remain synchronous under the JNI mutex.
+
+After accepted graph evidence is installed, JNI already prices new drive routes,
+including incomplete quotes. The Kotlin adapter now retains that result instead
+of reinstalling identical evidence and repricing each incomplete alternative.
+Missing/rejected graph evidence retains the existing fallback path.
+
+Debug builds record monotonic queue/span timings for search, route-options,
+activation, GPS filtering/guidance and proof IO (`ATLAS_NATIVE_WORK`), without
+coordinates. A span including coroutine yields is latency, not CPU time. Release
+BuildConfig disables these logs and clock/JSON collection. These observations
+must precede any proposal to split native ownership or change JNI locking.
+
+### Trail library: bounded metadata, lazy full selection, IO thumbnails
+
+The Activity no longer reads/decodes every saved track on startup, save or delete.
+Disposable `.summary` sidecars hold display metadata and at most 256 thumbnail
+coordinates. Legacy libraries migrate on IO, one full track at a time; original
+JSON and its complete elevation/time/position arrays are never rewritten.
+Corrupt/stale sidecars are regenerated using source size/mtime. A sidecar is
+never authoritative navigation geometry. Selection asynchronously loads the
+original full trail; cancelled old selections cannot replace a newer selection.
+
+Thumbnail drawing/cover decoding run on IO, at most two at once, with a 4 MiB
+bitmap cache. Detached views cancel pending work; cached bitmaps are not recycled
+while another view may still display them. Cover changes invalidate the display
+key. Deletes also run on IO and preserve the original if deletion fails.
+
+Instrumented regressions use a 100,000-point legacy trail: metadata repair keeps
+the original SHA-256 and full point/elevation/time data, and opening/selecting/
+showing the thumbnail is checked with StrictMode for TrailStore IO on the main
+thread. This is not a measured physical-device startup/battery benchmark.
+
+### Remove an unbounded capture wait
+
+GPS replay screenshots already wait for three presented frames with a five-
+second bound. They no longer additionally wait for global UI idle while the
+navigation renderer continuously draws. That wait contributed synthetic GPS
+blackouts because injection shares the instrumentation thread. Presentation and
+trajectory assertions remain intact. Screenshot/compression cost still exists;
+this change alone does not establish independent uninterrupted 1 Hz injection.
+
+## Toll closure boundary
+
+Integrated proof work improves the same 560-case matrix from 475 to 522 confirmed
+quotes, with 18 proven free, 11 estimates and nine unavailable. These are fixture
+results, not a national coverage percentage. The monetary catalogs are unchanged.
+The real-graph matrix is rerun before Android and checks authoritative navigation
+fields. Remaining A1/Condeixa, southern/shared-network and local-approach gaps are
+listed in `docs/validation/issue-2-toll-evidence.md`; issue #2 stays open.
+
+This integration adds no unreviewed road bindings or invented prices. National
+closure still requires physical event/station evidence; importing another copy
+of the same tariff table cannot supply it. The known coverage improvement is
+included in this branch rather than left behind in a separate app build.
+
+## Validation status
+
+Local: five C++ suites, 23 targeted Python tests and actual TrailStore/parser
+Kotlin compilation pass. Android/StrictMode, integrated toll preview and GPS
+regression results must be recorded from the new CI, not inherited from the old
+separate PR runs. Full replay is requested without Release publication.
+
+The JSON backup still excludes private Trail files/covers. Full backup/restore,
+large-library pagination and physical-device profiling remain separate work;
+this patch does not claim to resolve those capability gaps.

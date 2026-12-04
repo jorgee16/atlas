@@ -197,7 +197,9 @@ class NavigationGpsReplayTest {
         }
         assertTrue("Android must present camera frames before capture: $name",
             presented.await(5,java.util.concurrent.TimeUnit.SECONDS))
-        instrumentation.waitForIdleSync()
+        // The three presented frames above are the bounded synchronization.
+        // Waiting for global idle while navigation keeps drawing can stall
+        // this GPS-producing thread for tens of seconds, creating fake gaps.
         var cursor:android.graphics.PointF?=null
         s.onActivity { cursor=map(it).debugCursorScreenCenter() }
         val screenshot=instrumentation.uiAutomation.takeScreenshot()
