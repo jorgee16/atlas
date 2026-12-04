@@ -447,14 +447,30 @@ class NavigationGpsReplayTest {
     /** Actual UI touch; a GPS update can arrive between DOWN and UP. */
     private fun tap(s:ActivityScenario<MainActivity>,label:String,during:()->Unit={}) {
         var x=0f;var y=0f
-        onMain(s) { a ->
-            fun find(v:android.view.View):android.view.View? {
-                if(v.contentDescription==label || v is android.widget.TextView && v.text.toString()==label)return v
-                if(v is android.view.ViewGroup)for(i in 0 until v.childCount)find(v.getChildAt(i))?.let{return it}
-                return null
+        await("Visible laid-out touch target: $label",5) {
+            var found=false
+            onMain(s) { a ->
+                fun find(v:android.view.View):android.view.View? {
+                    val matches=v.contentDescription==label ||
+                        v is android.widget.TextView && v.text.toString()==label
+                    val rect=android.graphics.Rect()
+                    if(matches && v.isShown && v.isEnabled && v.isClickable &&
+                        v.width>0 && v.height>0 && v.getGlobalVisibleRect(rect) && !rect.isEmpty)
+                        return v
+                    if(v is android.view.ViewGroup)for(i in 0 until v.childCount)
+                        find(v.getChildAt(i))?.let{return it}
+                    return null
+                }
+                find(a.window.decorView)?.let { target ->
+                    val rect=android.graphics.Rect()
+                    if(target.getGlobalVisibleRect(rect) && !rect.isEmpty) {
+                        x=rect.exactCenterX();y=rect.exactCenterY();found=true
+                        events.add(JSONObject().put("event","tap-input").put("label",label)
+                            .put("x",x).put("y",y).put("target",target.javaClass.simpleName).toString())
+                    }
+                }
             }
-            val v=checkNotNull(find(a.window.decorView)){"Missing UI action $label"}
-            val at=IntArray(2);v.getLocationOnScreen(at);x=at[0]+v.width*.5f;y=at[1]+v.height*.5f
+            found
         }
         val down=SystemClock.uptimeMillis()
         fun send(action:Int) {
