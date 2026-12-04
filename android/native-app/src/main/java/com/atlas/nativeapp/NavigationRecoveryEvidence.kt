@@ -10,7 +10,9 @@ internal class NavigationRecoveryEvidence {
     private var previousAt=Double.NaN
     private var previousAlong=0.0
     private var previousPosition:Coordinate?=null
-    fun reset() { previousAt=Double.NaN;previousPosition=null }
+    private var consistentIntervals=0
+    private var requiredIntervals=1
+    fun reset() { previousAt=Double.NaN;previousPosition=null;consistentIntervals=0;requiredIntervals=1 }
     fun observe(along:Double,position:Coordinate,speed:Double,accuracy:Double,
                 time:Double,walking:Boolean,bearingAccuracy:Double?,projectionGap:Double):Boolean {
         val reliable=along.isFinite() && time.isFinite() && speed.isFinite() &&
@@ -24,10 +26,17 @@ internal class NavigationRecoveryEvidence {
         val delta=along-previousAlong
         val displacement=previous?.let { hypot((position.lat-it.lat)*111320.0,
             (position.lon-it.lon)*111320.0*cos(Math.toRadians(position.lat))) } ?: 0.0
-        val confirmed=previous!=null && dt in .35..2.5 &&
+        val consistent=previous!=null && dt in .35..2.5 &&
             delta in speed*dt*.2..(speed*dt*2.5+accuracy) &&
             displacement in speed*dt*.2..(speed*dt*2.5+accuracy)
+        if(consistent)consistentIntervals++ else {
+            consistentIntervals=0
+            // A sudden projection jump differs from reacquiring GPS after a
+            // known blackout. Do not let a second point on that wrong segment
+            // make a two-fix GNSS glitch authorize fast correction.
+            requiredIntervals=if(previous!=null && dt in .35..2.5)2 else 1
+        }
         previousAt=time;previousAlong=along;previousPosition=position
-        return confirmed
+        return consistent && consistentIntervals>=requiredIntervals
     }
 }

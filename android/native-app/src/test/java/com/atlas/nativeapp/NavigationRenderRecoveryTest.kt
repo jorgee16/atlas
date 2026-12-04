@@ -73,4 +73,13 @@ class NavigationRenderRecoveryTest {
         val visible=limiter.commit(at(120.0),100.14,8.0,40.0)
         assertTrue("<6m over the entire 140ms interval, not per callback",metres(visible)<=5.601)
     }
+
+    @Test fun twoAccurateLookingProjectionGlitchesDoNotAuthorizeRecovery() {
+        val e=NavigationRecoveryEvidence()
+        assertFalse(e.observe(0.0,at(0.0),8.0,5.0,100.0,false,5.0,0.0))
+        assertTrue(e.observe(8.0,at(8.0),8.0,5.0,101.0,false,5.0,0.0))
+        assertFalse(e.observe(129.0,at(129.0),8.0,5.0,102.0,false,5.0,0.0))
+        assertFalse("A second point on the wrong segment is still only two glitches",
+            e.observe(137.0,at(137.0),8.0,5.0,103.0,false,5.0,0.0))
+    }
 }
