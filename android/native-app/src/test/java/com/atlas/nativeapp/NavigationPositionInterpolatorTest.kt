@@ -4,6 +4,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class NavigationPositionInterpolatorTest {
+    @Test fun checkingInterpolationUsesElapsedTimeAtFourFps() {
+        val origin=Coordinate(38.72,-9.14)
+        val target=Coordinate(origin.lat+20.0/111320.0,origin.lon)
+        val a=NavigationPositionInterpolator()
+        a.accept(target,100.0,5.0,100.0,origin)
+        for(i in 1..4)a.sample(100.0+i*.25)
+        val p=a.sample(101.0)!!.first
+        assertTrue("Checking must not lose 60% of the elapsed clock",(p.lat-origin.lat)*111320.0>18.5)
+    }
     @Test fun handingOffAnOldRouteDoesNotSnapOrRestartOnDuplicateState() {
         val a=NavigationPositionInterpolator()
         val previous=Coordinate(38.72,-9.14)

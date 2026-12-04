@@ -29,6 +29,12 @@ internal object NavigationStartPolicy {
     fun movingHeading(fix: Fix?): Double? {
         if (fix == null || fix.motionConfirmed != true || fix.accuracy > 25 ||
             fix.speed < 2.0 || !fix.speed.isFinite()) return null
+        // The native motion filter intentionally has stop hysteresis. Its
+        // previous speed/course must not constrain a new parked route when
+        // the receiver already reports zero. Negative means telemetry absent.
+        val observedSpeed=fix.providerSpeed
+        if(observedSpeed!=null && (!observedSpeed.isFinite() ||
+            observedSpeed>=0.0 && observedSpeed<2.0))return null
         val accuracy=fix.bearingAccuracy
         if(accuracy!=null && (!accuracy.isFinite() || accuracy>40))return null
         return fix.bearing?.takeIf { it.isFinite() && it>=0.0 }?.let {

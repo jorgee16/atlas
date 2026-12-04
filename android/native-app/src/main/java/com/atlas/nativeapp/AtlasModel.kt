@@ -79,6 +79,29 @@ internal fun AtlasState.afterEndingNavigation(): AtlasState = copy(
 class AtlasModel(application: Application) : AndroidViewModel(application) {
     val regions = RegionStore(application)
     private val worker = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+    /** Debug-only monotonic timings; no coordinates, no release logging.
+     * Span includes suspensions/yields; this is latency, not CPU time.
+     */
+    private suspend fun <T> nativeTask(name:String, requestedFixTime:Double?=null,
+                                      block:suspend ()->T):T {
+        val queued=if(BuildConfig.DEBUG) android.os.SystemClock.elapsedRealtimeNanos() else 0L
+        return withContext(worker) {
+            val started=if(BuildConfig.DEBUG) android.os.SystemClock.elapsedRealtimeNanos() else 0L
+            try { block() } finally {
+                if(BuildConfig.DEBUG) {
+                    val finished=android.os.SystemClock.elapsedRealtimeNanos()
+                    val event=JSONObject().put("operation",name)
+                        .put("startedElapsedNs",started).put("finishedElapsedNs",finished)
+                        .put("queueMs",(started-queued)/1e6)
+                        .put("spanMs",(finished-started)/1e6)
+                    requestedFixTime?.takeIf { it.isFinite() }?.let {
+                        event.put("requestedFixAgeMs",started/1e6-it*1000)
+                    }
+                    android.util.Log.d("ATLAS_NATIVE_WORK",event.toString())
+                }
+            }
+        }
+    }
     private val core = NativeCore()
     private val state = MutableStateFlow(AtlasState())
     val updates = state.asStateFlow()
@@ -279,7 +302,7 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
         searchJob = viewModelScope.launch {
             delay(if (nearby) 0 else 260)
             try {
-                val results = withContext(worker) {
+                val results = nativeTask("search") {
                     core.search(regions.search(anchor).path)
                     JSONArray(core.find(text, anchor, nearby, category)).objects().onEach { place ->
                         // Country comes from the downloaded region covering
@@ -314,10 +337,27 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
                     if (journeys.isEmpty()) status("No public transport journeys found")
                     return@launch
                 }
+                // SHA-256 of seven graph files is disk-heavy on a cold launch.
+                // Do it outside the serial JNI/GPS worker. Its validated result
+                // is cached; route setup still rechecks the graph fingerprint.
+                // The origin below is sampled AGAIN from the latest filtered
+                // fix after IO, never from this preparation-time position.
+                withContext(Dispatchers.IO) {
+                    val preparationOrigin=if(snapshot.origin==null)
+                        state.value.fix?.point ?: from else from
+                    val directory=regions.graph(preparationOrigin,destination.coordinate())
+                    val country=regions.forPosition(preparationOrigin).json.getString("country")
+                    val began=if(BuildConfig.DEBUG) android.os.SystemClock.elapsedRealtimeNanos() else 0L
+                    TollBindingAssets.loadForGraph(getApplication(),country,directory)
+                    if(BuildConfig.DEBUG) android.util.Log.d("ATLAS_NATIVE_WORK",JSONObject()
+                        .put("operation","toll-proof-io")
+                        .put("spanMs",(android.os.SystemClock.elapsedRealtimeNanos()-began)/1e6)
+                        .toString())
+                }
                 // The user can continue driving while the button action waits
                 // for the native worker: sample the latest FILTERED GPS fix
                 // INSIDE the worker before launching graph routing.
-                val (choices,liveOrigin,routingHeading) = withContext(worker) {
+                val (choices,liveOrigin,routingHeading) = nativeTask("route-options") {
                     val routingFix=if(snapshot.origin==null)state.value.fix else null
                     val liveOrigin=if(snapshot.origin==null)routingFix?.point ?: from else from
                     val enforceDirection = directionalReroute && snapshot.origin == null &&
@@ -341,14 +381,19 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
                     core.tariffs(country,TollTableAssets.read(getApplication(),country))
                     core.fixedTariffs(country,TollTableAssets.repository(getApplication(),TollCatalogKind.FIXED_CROSSING).load(country)?.csv)
                     core.entryExitTariffs(country,TollTableAssets.repository(getApplication(),TollCatalogKind.ENTRY_EXIT).load(country)?.csv)
-                    core.tollBindings(country,graphDirectory.path,
+                    val graphProofLoaded=core.tollBindings(country,graphDirectory.path,
                         TollBindingAssets.loadForGraph(getApplication(),country,graphDirectory))
                     val roadLabels=CountryRoadLabels.read(getApplication(),country)
                     fun displayed(route:JSONObject):JSONObject = route.put("displayMainRoads",
                         org.json.JSONArray(roadLabels.resolve(route.optJSONArray("mainRoads"))))
                     fun priced(nativeRoute:String):JSONObject {
                         val baseline=JSONObject(nativeRoute)
-                        if(snapshot.walking||baseline.optString("tollPricing")=="exact")return displayed(baseline)
+                        // JNI already prices every new drive route using the
+                        // accepted graph proof, including incomplete quotes.
+                        // Reinstalling the identical proof cannot fill a gap;
+                        // it only reparses/revalidates it under the JNI mutex.
+                        if(snapshot.walking||graphProofLoaded||baseline.optString("tollPricing")=="exact")
+                            return displayed(baseline)
                         val evidence=TollBindingAssets.loadForRoute(getApplication(),country,graphDirectory,baseline)
                         return displayed(if(evidence!=null && core.tollBindings(country,graphDirectory.path,evidence))
                             JSONObject(core.priceCurrentRoute()) else baseline)
@@ -445,7 +490,7 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
         ++navigationRevision
         viewModelScope.launch {
             try {
-                withContext(worker) {
+                nativeTask("activate-route") {
                     if (generation == routeGeneration) core.activate(choice.getInt("key"))
                 }
                 if (generation == routeGeneration) {
@@ -530,7 +575,7 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun processLocationFix(fix: Fix) {
-        val trusted = withContext(worker) {
+        val trusted = nativeTask("gps-filter",fix.time) {
             // Channel conflation cannot replace the fix already taken by the
             // consumer while it waits behind routing. Re-sample at execution,
             // so an old visual position is never replayed after the wait.
@@ -555,7 +600,7 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
         val route = initial.route ?: return
         if (!initial.navigating || initial.busy) return
         val revision = navigationRevision
-        val result = withContext(worker) { JSONObject(core.update(trusted)) }
+        val result = nativeTask("gps-guidance",trusted.time) { JSONObject(core.update(trusted)) }
         val current = state.value
         if (revision != navigationRevision || !current.navigating ||
             current.busy || current.route !== route) return

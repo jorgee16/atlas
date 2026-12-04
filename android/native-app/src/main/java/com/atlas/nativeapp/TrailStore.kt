@@ -37,6 +37,24 @@ data class Trail(
     }
 }
 
+/** Library metadata and a bounded thumbnail path; never used for navigation. */
+data class TrailSummary(
+    val id:String, val name:String, val distanceMeters:Double,
+    val ascentMeters:Double, val descentMeters:Double, val durationMillis:Long?,
+    val importedAt:Long, val format:String, val preview:List<Coordinate>
+) {
+    companion object {
+        fun from(trail:Trail):TrailSummary {
+            val count=minOf(trail.points.size,256)
+            val preview=(0 until count).map { i ->
+                trail.points[(i.toLong()*(trail.points.size-1)/(count-1).coerceAtLeast(1)).toInt()].point
+            }
+            return TrailSummary(trail.id,trail.name,trail.distanceMeters,trail.ascentMeters,
+                trail.descentMeters,trail.durationMillis,trail.importedAt,trail.format,preview)
+        }
+    }
+}
+
 /** On-device GPX library ported from the legacy tracks-store.js. */
 class TrailStore(context: Context) {
     private val root=File(context.filesDir,"trails").apply{mkdirs()}
@@ -44,6 +62,69 @@ class TrailStore(context: Context) {
         ?.filter { it.extension == "json" }
         ?.mapNotNull { runCatching { deserialize(it.readText()) }.getOrNull() }
         ?.sortedByDescending { it.importedAt }?.toList().orEmpty()
+
+    /** IO thread only. Existing libraries migrate lazily, one full track at a
+     * time; subsequent opens read small sidecars instead of all point arrays.
+     * Sidecars are disposable. The original JSON stays authoritative.
+     */
+    fun summaries():List<TrailSummary> = root.listFiles().orEmpty()
+        .filter { it.extension=="json" && validId(it.nameWithoutExtension) }
+        .mapNotNull { source -> runCatching {
+            val cached=File(root,"${source.nameWithoutExtension}.summary")
+            val metadata=runCatching {
+                require(cached.length() in 1..64*1024)
+                val data=JSONObject(cached.readText())
+                require(data.getInt("version")==1 && data.getLong("bytes")==source.length() &&
+                    data.getLong("modified")==source.lastModified())
+                val value=readSummary(data.getJSONObject("trail"))
+                require(value.id==source.nameWithoutExtension)
+                value
+            }.getOrNull()
+            metadata ?: load(source.nameWithoutExtension).let { trail ->
+                TrailSummary.from(trail).also { writeSummary(source,it) }
+            }
+        }.getOrNull() }.sortedByDescending { it.importedAt }
+
+    fun load(id:String):Trail {
+        require(validId(id))
+        val source=File(root,"$id.json")
+        require(source.length() in 1..32L*1024*1024) { "Invalid stored trail size" }
+        return deserialize(source.readText()).also { require(it.id==id) }
+    }
+
+    private fun validId(id:String)=id.matches(Regex("[0-9a-f-]{36}"))
+    private fun writeSummary(source:File,summary:TrailSummary) {
+        // A cache write failure must never turn a successfully saved trail
+        // into a failed import or delete the user's original track.
+        val temporary=File(root,"${summary.id}.summary.tmp")
+        runCatching {
+            val item=JSONObject().put("id",summary.id).put("name",summary.name)
+                .put("distance",summary.distanceMeters).put("ascent",summary.ascentMeters)
+                .put("descent",summary.descentMeters).put("duration",summary.durationMillis)
+                .put("imported",summary.importedAt).put("format",summary.format)
+                .put("preview",JSONArray().apply { summary.preview.forEach {
+                    put(JSONArray().put(it.lon).put(it.lat))
+                } })
+            temporary.writeText(JSONObject().put("version",1).put("bytes",source.length())
+                .put("modified",source.lastModified()).put("trail",item).toString())
+            check(temporary.renameTo(File(root,"${summary.id}.summary")))
+        }
+        temporary.delete()
+    }
+    private fun readSummary(data:JSONObject):TrailSummary {
+        val id=data.getString("id");require(validId(id))
+        val points=data.getJSONArray("preview");require(points.length() in 2..256)
+        val preview=(0 until points.length()).map { i -> points.getJSONArray(i).let {
+            Coordinate(it.getDouble(1),it.getDouble(0)).also { p ->
+                require(p.lat.isFinite() && p.lon.isFinite() && p.lat in -90.0..90.0 && p.lon in -180.0..180.0)
+            }
+        } }
+        val distance=data.getDouble("distance");val ascent=data.getDouble("ascent");val descent=data.getDouble("descent")
+        require(listOf(distance,ascent,descent).all { it.isFinite() && it>=0 })
+        return TrailSummary(id,data.getString("name"),distance,ascent,descent,
+            if(data.isNull("duration"))null else data.getLong("duration"),
+            data.getLong("imported"),data.getString("format"),preview)
+    }
 
     /** Parsing is deliberately separate from saving: users review a trail first. */
     fun preview(input: InputStream, fileName: String): Trail {
@@ -80,6 +161,7 @@ class TrailStore(context: Context) {
             temporary.writeText(serialize(track))
             check(temporary.renameTo(destination)) { "Unable to save trail" }
         } finally { temporary.delete() }
+        writeSummary(destination,TrailSummary.from(track))
         return track
     }
 
@@ -139,8 +221,10 @@ class TrailStore(context: Context) {
         }finally{image.recycle();temp.delete()}
     }
 
-    fun thumbnail(trail:Trail): Bitmap {
-        val file=File(root,"${trail.id}.jpg")
+    fun thumbnail(trail:Trail): Bitmap = thumbnail(trail.id,trail.polyline)
+    fun thumbnail(trail:TrailSummary): Bitmap = thumbnail(trail.id,trail.preview)
+    private fun thumbnail(id:String,coords:List<Coordinate>):Bitmap {
+        val file=File(root,"$id.jpg")
         if(file.isFile){
             val options=BitmapFactory.Options().apply{inSampleSize=2}
             BitmapFactory.decodeFile(file.absolutePath,options)?.let{return it}
@@ -155,7 +239,6 @@ class TrailStore(context: Context) {
             canvas.drawLine((i*27).toFloat(),0f,(i*18).toFloat(),144f,p)
             canvas.drawLine(0f,(i*20).toFloat(),192f,(i*15).toFloat(),p)
         }
-        val coords=trail.polyline
         val minLat=coords.minOf{it.lat};val maxLat=coords.maxOf{it.lat}
         val minLon=coords.minOf{it.lon};val maxLon=coords.maxOf{it.lon}
         val scale=min(156.0/max(1e-6,maxLon-minLon),108.0/max(1e-6,maxLat-minLat))
@@ -172,7 +255,9 @@ class TrailStore(context: Context) {
     }
     fun remove(id:String){
         require(id.matches(Regex("[0-9a-f-]{36}")))
-        File(root,"$id.json").delete();File(root,"$id.jpg").delete()
+        val source=File(root,"$id.json")
+        check(!source.exists() || source.delete()) { "Could not remove trail" }
+        File(root,"$id.jpg").delete();File(root,"$id.summary").delete()
     }
 
     private fun parse(xml:String, fileName:String): Trail {

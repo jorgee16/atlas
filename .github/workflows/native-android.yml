@@ -113,6 +113,7 @@ jobs:
           python3 -m unittest discover -s tools -p test_toll_free_geometry.py
           python3 tools/import-vialivre-tolls.py --report dist/toll-evidence/vialivre-a28.json
           python3 -m unittest discover -s tools -p test_fixed_toll_corridors.py
+          python3 -m unittest discover -s tools -p test_real_toll_matrix.py
           python3 tools/compose-reviewed-section-fares.py --check
           python3 -m unittest discover -s tools -p test_reviewed_section_fares.py
           node --test tests/toll-aware-routing.test.js tests/country-toll-tariffs.test.js tests/routing.test.js tests/navigation-planner-view.test.js tests/drive-eta.test.js
@@ -230,8 +231,9 @@ jobs:
       - name: Audit issue-2 prices and navigation against the distributed graph
         run: |
           cmake -S native -B /tmp/atlas-toll-audit -DCMAKE_BUILD_TYPE=Release
-          cmake --build /tmp/atlas-toll-audit --target atlas_toll_audit -j2
+          cmake --build /tmp/atlas-toll-audit --target atlas_toll_audit atlas_toll_quote -j2
           python3 tools/diagnose-toll-routes.py --binary /tmp/atlas-toll-audit/atlas_toll_audit --graph .native-gps-routing --output ui-preview/issue-2-audit
+          python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-toll-audit/atlas_toll_quote --graph .native-gps-routing --output ui-preview/issue-2-matrix
       - name: Enable hardware acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

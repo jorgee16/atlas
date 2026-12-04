@@ -17,8 +17,11 @@ internal object NavigationCameraFraming {
         Key(150.0, 18.2, 53.0),
         Key(400.0, 17.7, 56.0),
         Key(1_000.0, 17.15, 58.0),
-        Key(3_000.0, 16.65, 60.0),
-        Key(7_000.0, 16.4, 60.0)
+        // MapLibre tilt=0 is top-down. A distant exit needs a higher view,
+        // not an increasingly low/horizon-facing 60-degree camera.
+        Key(3_000.0, 16.3, 44.0),
+        Key(7_000.0, 15.7, 30.0),
+        Key(12_000.0, 15.3, 22.0)
     )
 
     fun upcomingDistance(
@@ -63,6 +66,6 @@ internal object NavigationCameraFraming {
         // At highway speed show more road ahead; at a nearby exit keep detail.
         val speedBias = ((kmh - 55.0) / 140.0).coerceIn(0.0, 0.45) *
             (distance / 450.0).coerceIn(0.18, 1.0)
-        return Target((key.zoom - speedBias).coerceIn(16.0, 18.7), key.tilt)
+        return Target((key.zoom - speedBias).coerceIn(14.8, 18.7), key.tilt)
     }
 }
