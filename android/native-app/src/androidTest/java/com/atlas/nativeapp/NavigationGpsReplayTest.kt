@@ -335,6 +335,16 @@ class NavigationGpsReplayTest {
             assertNotNull("Recenter control must remain available",control)
             assertTrue(control!!.performClick())
         }
+        // A recreated Activity can expose its controls before getMapAsync /
+        // style loading completes. Recenter queues one request in that case.
+        // Await that transaction, never another GPS fix or a second tap.
+        await("recenter camera transaction must be applied",15) {
+            val frame=snapshot(s)
+            frame.optString("cameraMode")=="FOLLOWING" &&
+                !frame.optBoolean("cameraPending",true) &&
+                !frame.optBoolean("styleLoading",true) &&
+                frame.has("cameraLat") && frame.has("renderLat")
+        }
         val d=snapshot(s)
         assertTrue("recenter must restore follow immediately",d.getBoolean("follow"))
         assertEquals("recenter cannot require a new fix",previousFix,model!!.updates.value.fix!!.time,1e-6)
