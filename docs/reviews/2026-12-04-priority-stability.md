@@ -195,3 +195,27 @@ zoom, tilt, FREE/OVERVIEW, GPS epoch and stationary-position assertions. Android
 lifecycle in the independent study uses real Home/launch and main-thread Lifecycle
 reads; Scenario state/move APIs both contain implicit idle waits and are avoided
 in this study. Legacy full-trip assertions and deliberate GPS gaps remain intact.
+
+
+### Stopped route start and frame capture
+
+The independent study in `c8b60f2` passed with 85 fixes, maximum continuous input
+interval 1.060 s, 5.92 m GPS/render separation after weak-signal recovery and
+0.37 m after the deliberate outage. Both full-cursor/HUD checks passed, including
+real Home/return. The full test then found a distinct route-start defect: after
+an explicit receiver stop, the native speed filter's valid hysteresis could still
+report 5.2 m/s and its old course. `movingHeading` used that old speed to impose
+a driving direction on a parked new calculation, rejecting a legal route.
+
+Route start now respects an explicit current provider speed below its movement
+threshold. Missing/negative telemetry still falls back to native confirmed motion;
+invalid telemetry cannot enforce direction. No native filter or routing legality
+check changes. A regression failed on the old policy; 56 local Kotlin tests pass.
+The real-graph study immediately followed by Stop/replan remains the Android gate.
+
+The cruise screenshot readiness check now uses the SDK's per-frame callback plus
+rendered map features. The map-complete callback did not repeat for a cached zoom
+change; requiring it incorrectly failed an already rendered view. Source/API were
+checked against MapLibre 11.8.4. Presented-frame and visible-feature requirements
+remain, so a blank image cannot serve as visual evidence. Latest full validation
+still needs to complete; intermediate partial successes are not whole-trip proof.

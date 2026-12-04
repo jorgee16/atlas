@@ -1164,12 +1164,12 @@ class NavigationGpsReplayTest {
         val before=NavigationCameraFraming.Target(16.007142857,60.0)
         for((name,target) in listOf("before" to before,"after" to cruise,"exit" to exit)) {
             val rendered=java.util.concurrent.CountDownLatch(1)
-            val listener=org.maplibre.android.maps.MapView.OnDidFinishRenderingMapListener { fully ->
-                if(fully)rendered.countDown()
+            val listener=org.maplibre.android.maps.MapView.OnDidFinishRenderingFrameListener { _,_,_ ->
+                rendered.countDown()
             }
             onMain(s) { activity ->
                 val atlas=map(activity)
-                atlas.view.addOnDidFinishRenderingMapListener(listener)
+                atlas.view.addOnDidFinishRenderingFrameListener(listener)
                 atlas.follow=false
                 val field=AtlasMap::class.java.getDeclaredField("map").apply { isAccessible=true }
                 val ready=field.get(atlas) as org.maplibre.android.maps.MapLibreMap
@@ -1180,7 +1180,7 @@ class NavigationGpsReplayTest {
                         .padding(0.0,0.0,0.0,0.0).build()))
             }
             try {
-                assertTrue("MapLibre must finish the actual cruise map: $name",
+                assertTrue("MapLibre must render a frame for the actual cruise view: $name",
                     rendered.await(25,java.util.concurrent.TimeUnit.SECONDS))
                 await("Offline map tiles must be visible before comparison: $name",20) {
                     var visible=false
@@ -1193,7 +1193,7 @@ class NavigationGpsReplayTest {
                     }
                     visible
                 }
-            } finally { onMain(s) { map(it).view.removeOnDidFinishRenderingMapListener(listener) } }
+            } finally { onMain(s) { map(it).view.removeOnDidFinishRenderingFrameListener(listener) } }
             val actual=snapshot(s)
             assertEquals(target.zoom,actual.getDouble("mapZoom"),0.02)
             assertEquals(target.tilt,actual.getDouble("mapTilt"),0.05)
