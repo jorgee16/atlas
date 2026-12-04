@@ -463,6 +463,11 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         // A map style callback must not rebuild interactive chrome: doing so
         // can detach a search button between Android touch down and click.
         atlasMap.onMapSourceChanged = { updateMapSourceIndicators() }
+        atlasMap.followBottomOcclusion = {
+            if(bottom.visibility==View.VISIBLE && !landscape && bottom.height>0)
+                (root.height-bottom.top).coerceAtLeast(bottomInset)
+            else bottomInset
+        }
         atlasMap.overviewInsets = {
             if(landscape)OverviewLandscapeInsets.compute(
                 root.width,root.height,

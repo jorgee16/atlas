@@ -2,7 +2,10 @@ package com.atlas.nativeapp
 
 import kotlin.math.max
 
-/** Catch up only after an accepted, accurate and CURRENT GPS projection.
+/** Legacy large-error threshold; this is permission, never a command to snap.
+ * The renderer additionally requires consecutive motion evidence and applies
+ * a bounded correction through BOTH visual limiters, without resetting them.
+ * Catch up only after an accepted, accurate and CURRENT GPS projection.
  * A route-guidance prediction and a single noisy raw fix are not evidence
  * that the visual cursor has missed real movement.
  */

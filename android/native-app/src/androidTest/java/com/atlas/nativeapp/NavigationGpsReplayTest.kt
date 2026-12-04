@@ -40,11 +40,11 @@ class NavigationGpsReplayTest {
     private val evidenceDirectory get()=InstrumentationRegistry.getArguments().getString("evidenceDirectory","atlas-gps-replay")!!
     private val output get()=File(context.getExternalFilesDir(null),"gps-replay").apply { mkdirs() }
     private val frames=Collections.synchronizedList(mutableListOf<String>())
-    private val fixes=mutableListOf<String>()
+    private val fixes=Collections.synchronizedList(mutableListOf<String>())
     private val events=Collections.synchronizedList(mutableListOf<String>())
     private var stateObserver:Job?=null
     private var model: AtlasModel?=null
-    private var phase="setup"
+    @Volatile private var phase="setup"
     private var lastLogged=0.0
     private var enforceTrajectory=false
     private var previousFrame:JSONObject?=null
@@ -438,6 +438,87 @@ class NavigationGpsReplayTest {
         if(allowArrival) {
             repeat(7){fix(p.last(),0.0,0.0);SystemClock.sleep(1050)}
             await("native guidance must confirm arrival",15){model!!.updates.value.arrived}
+        }
+    }
+    /** Independent monotonic 1Hz producer: captures, layout and lifecycle work
+     * cannot pause the vehicle or create artificial signal blackouts. Existing
+     * single-tap/no-new-fix recenter tests remain separate and unchanged.
+     */
+    private fun continuousRecoveryStudy(s:ActivityScenario<MainActivity>,route:JSONObject) {
+        val path=points(route)
+        val began=SystemClock.elapsedRealtimeNanos()/1e9
+        val stop=java.util.concurrent.atomic.AtomicBoolean(false)
+        val failure=java.util.concurrent.atomic.AtomicReference<Throwable?>(null)
+        val delivered=Collections.synchronizedList(mutableListOf<Pair<Int,Double>>())
+        val producer=Thread({
+            try {
+                for(tick in 0..96) {
+                    while(!stop.get() && SystemClock.elapsedRealtimeNanos()/1e9<began+tick)
+                        SystemClock.sleep(10)
+                    if(stop.get())break
+                    val now=SystemClock.elapsedRealtimeNanos()/1e9
+                    phase=when(tick) {
+                        in 15..30 -> "independent-weak-gps"
+                        in 60..68 -> "independent-gps-gap-9"
+                        else -> "independent-recovery"
+                    }
+                    if(tick in 60..68)continue
+                    val along=8.0*(now-began)
+                    val point=at(path,along)
+                    val quality=when(tick) { in 15..22 -> 60.0;in 23..30 -> 100.0;else -> 5.0 }
+                    val bearing=bearing(point,at(path,along+3))
+                    val sent=fix(point,8.0,bearing,quality,if(quality>35)60.0 else 5.0)
+                    delivered.add(tick to sent)
+                }
+            } catch(t:Throwable) { failure.set(t) }
+        },"Atlas-independent-GPS")
+        producer.start()
+        try {
+            for(second in listOf(10,25,42,58,75,90)) {
+                while(SystemClock.elapsedRealtimeNanos()/1e9<began+second) {
+                    failure.get()?.let { throw it }
+                    assertNull("Trajectory gate failed: $trajectoryFailure",trajectoryFailure)
+                    SystemClock.sleep(50)
+                }
+                if(second==42 || second==90) {
+                    val state=snapshot(s)
+                    assertTrue("Fresh accurate GPS must recover within 11 seconds: $state",
+                        state.optDouble("accuracy",100.0)<=5.0 &&
+                        state.optDouble("fixAgeSeconds",100.0)<2.5 &&
+                        state.optDouble("visualGpsGapMeters",1000.0)<15.0)
+                }
+                assertCursorClearsHud(s,"independent-$second")
+                capture(s,"independent-$second")
+                if(second==42) {
+                    s.moveToState(Lifecycle.State.CREATED)
+                    SystemClock.sleep(2100)
+                    s.moveToState(Lifecycle.State.RESUMED);attach(s)
+                }
+            }
+        } finally {
+            stop.set(true);producer.join(3000)
+            assertFalse("GPS producer must terminate before another navigation epoch",producer.isAlive)
+        }
+        failure.get()?.let { throw it }
+        val samples=synchronized(delivered){delivered.toList()}
+        val intervals=samples.zipWithNext().filter { (a,b) -> b.first-a.first==1 }
+            .map { (a,b) -> b.second-a.second }
+        assertTrue("Capture/lifecycle must not starve independent 1Hz GPS: $intervals",
+            intervals.isNotEmpty() && intervals.max()<2.0)
+        File(output,"independent-recovery-summary.json").writeText(JSONObject()
+            .put("fixes",samples.size).put("maxContinuousDeliveryIntervalSeconds",intervals.max())
+            .put("scope","Independent monotonic GPS through Android Location, service, JNI and MapLibre; real Portugal route")
+            .toString(2))
+    }
+    private fun assertCursorClearsHud(s:ActivityScenario<MainActivity>,name:String) {
+        onMain(s) { a ->
+            val bottom=MainActivity::class.java.getDeclaredField("bottom").apply { isAccessible=true }.get(a) as android.view.View
+            val rect=android.graphics.Rect()
+            assertTrue("Navigation HUD must be measured",bottom.getGlobalVisibleRect(rect))
+            val cursor=checkNotNull(map(a).debugCursorScreenCenter())
+            val radius=22*a.resources.displayMetrics.density
+            assertTrue("Complete cursor must clear bottom HUD: $name, cursor=$cursor, HUD=$rect",
+                cursor.y+radius+2<=rect.top)
         }
     }
     private fun verifyStationaryWalker(s:ActivityScenario<MainActivity>,walk:JSONObject) {
@@ -1061,8 +1142,13 @@ class NavigationGpsReplayTest {
         val exit=NavigationCameraFraming.target(false,110.0/3.6,150.0)
         val before=NavigationCameraFraming.Target(16.007142857,60.0)
         for((name,target) in listOf("before" to before,"after" to cruise,"exit" to exit)) {
+            val rendered=java.util.concurrent.CountDownLatch(1)
+            val listener=org.maplibre.android.maps.MapView.OnDidFinishRenderingMapListener { fully ->
+                if(fully)rendered.countDown()
+            }
             onMain(s) { activity ->
                 val atlas=map(activity)
+                atlas.view.addOnDidFinishRenderingMapListener(listener)
                 atlas.follow=false
                 val field=AtlasMap::class.java.getDeclaredField("map").apply { isAccessible=true }
                 val ready=field.get(atlas) as org.maplibre.android.maps.MapLibreMap
@@ -1072,7 +1158,21 @@ class NavigationGpsReplayTest {
                         .zoom(target.zoom).tilt(target.tilt).bearing(94.0)
                         .padding(0.0,0.0,0.0,0.0).build()))
             }
-            SystemClock.sleep(900)
+            try {
+                assertTrue("MapLibre must finish the actual cruise map: $name",
+                    rendered.await(25,java.util.concurrent.TimeUnit.SECONDS))
+                await("Offline map tiles must be visible before comparison: $name",20) {
+                    var visible=false
+                    onMain(s) { a ->
+                        val atlas=map(a)
+                        val field=AtlasMap::class.java.getDeclaredField("map").apply{isAccessible=true}
+                        val native=field.get(atlas) as org.maplibre.android.maps.MapLibreMap
+                        visible=native.queryRenderedFeatures(android.graphics.RectF(
+                            0f,0f,atlas.view.width.toFloat(),atlas.view.height.toFloat())).isNotEmpty()
+                    }
+                    visible
+                }
+            } finally { onMain(s) { map(it).view.removeOnDidFinishRenderingMapListener(listener) } }
             val actual=snapshot(s)
             assertEquals(target.zoom,actual.getDouble("mapZoom"),0.02)
             assertEquals(target.tilt,actual.getDouble("mapTilt"),0.05)
@@ -1489,7 +1589,7 @@ class NavigationGpsReplayTest {
                 attach(s)
                 onMain(s) { model!!.mapSourceMode=MapSourcePolicy.OFFLINE }
                 if(cameraOnly) delayedPreviewStart(s)
-                val drive=plan(s,Coordinate(38.7215,-9.147),Coordinate(38.728,-9.152),false)
+                var drive=plan(s,Coordinate(38.7215,-9.147),Coordinate(38.728,-9.152),false)
                 assertTrue("Portugal drive must include a roundabout",drive.getJSONArray("maneuvers").objects()
                     .any{it.optString("type")=="roundabout"})
                 if(cameraOnly) {
@@ -1515,6 +1615,8 @@ class NavigationGpsReplayTest {
                     onMain(s) { map(it).onDebugFrame=null;model!!.endNavigation() }
                     return@use
                 }
+                continuousRecoveryStudy(s,drive)
+                drive=plan(s,Coordinate(38.7215,-9.147),Coordinate(38.728,-9.152),false)
                 replay(s,drive,8.0,true)
                 capture(s,"drive-arrived")
                 // Deliberate deviation follows a second real C++ route, not a
@@ -1559,7 +1661,7 @@ class NavigationGpsReplayTest {
             instrumentation.runOnMainSync { stateObserver?.cancel();model?.endNavigation() }
             locations.removeTestProvider(LocationManager.GPS_PROVIDER)
             File(output,"frames.ndjson").writeText(synchronized(frames){frames.joinToString("\n")})
-            File(output,"fixes.ndjson").writeText(fixes.joinToString("\n"))
+            File(output,"fixes.ndjson").writeText(synchronized(fixes){fixes.joinToString("\n")})
             File(output,"events.ndjson").writeText(events.joinToString("\n"))
             // Public MediaStore downloads survive AGP's APK uninstall. Preserve
             // the functional test's original exception if evidence export fails.

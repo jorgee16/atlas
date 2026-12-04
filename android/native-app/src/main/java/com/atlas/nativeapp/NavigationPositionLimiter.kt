@@ -14,7 +14,7 @@ internal class NavigationPositionLimiter {
     var active=false
         private set
     fun reset() { position=null;lastTime=Double.NaN;active=false }
-    fun commit(target:Coordinate,now:Double,speed:Double):Coordinate {
+    fun commit(target:Coordinate,now:Double,speed:Double,correctionSpeed:Double=0.0):Coordinate {
         val previous=position
         if(previous==null) {position=target;lastTime=now;active=false;return target}
         if(!now.isFinite() || now<=lastTime)return previous
@@ -33,7 +33,9 @@ internal class NavigationPositionLimiter {
         }
         val distance=hypot((target.lat-previous.lat)*111320.0,
             (target.lon-previous.lon)*111320.0*cos(Math.toRadians(target.lat)))
-        val budget=max(4.0,(speed.takeIf { it.isFinite() && it>=0.0 } ?: 0.0)*1.7+3.0)*dt
+        val ordinary=max(4.0,(speed.takeIf { it.isFinite() && it>=0.0 } ?: 0.0)*1.7+3.0)
+        val budget=if(correctionSpeed.isFinite() && correctionSpeed>0.0)
+            minOf(5.5,minOf(40.0,max(ordinary,correctionSpeed))*dt) else ordinary*dt
         val fraction=if(distance>budget && distance>0.0)budget/distance else 1.0
         val next=Coordinate(previous.lat+(target.lat-previous.lat)*fraction,
             previous.lon+(target.lon-previous.lon)*fraction)

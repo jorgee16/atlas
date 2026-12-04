@@ -117,3 +117,43 @@ separate PR runs. Full replay is requested without Release publication.
 The JSON backup still excludes private Trail files/covers. Full backup/restore,
 large-library pagination and physical-device profiling remain separate work;
 this patch does not claim to resolve those capability gaps.
+
+
+## Follow-up: confirmed recovery and visible cursor
+
+The next scoped correction keeps native GPS/matching/progress unchanged. Two
+successive fresh accurate moving fixes, with consistent displacement/progress,
+acceptable bearing accuracy and a projection close to observed GPS, can authorize
+bounded visual correction. An isolated 121 m projection, weak/stationary fixes,
+out-of-order fixes and stale gaps cannot authorize it. The existing tested
+large-error policy supplies the threshold. Neither visual limiter is reset.
+
+Route interpolation and final presentation share the correction rate, capped at
+40 m/s and 5.5 m per update. State emissions and frame callbacks share elapsed
+time, so they cannot each spend a separate budget. Correction expires without
+fresh evidence; native speed/progress and the prediction horizons do not change.
+The old renderer retained a 50.18 m error after ten seconds of restored accurate
+1 Hz motion in the controlled 4 FPS regression. The new two-minute/low-FPS and
+recovery tests retain sub-six-metre frame steps and require recovery within the
+specified window, including overprediction and stationary protection.
+
+Portrait FOLLOWING now bounds its preferred anchor by the measured bottom HUD
+and cursor clearance. The settled bottom measurement is cached after layout;
+GPS banner resizing does not move the anchor. FREE stays detached, OVERVIEW
+retains its fixed guidance envelope, and landscape policy is unchanged. No GPS
+coordinate or navigation epoch depends on this screen-space adjustment.
+
+The full replay adds a 90-second real-Portugal-route study with an independent
+monotonic GPS producer. Capture/compression and real Activity background/resume
+cannot stop injection or freeze the simulated vehicle. It covers 60/100 m
+accuracy, recovery and a 9-update GPS outage. New gates require restored accurate
+position within 15 m, delivery intervals below 2 s outside the deliberate outage,
+and the complete cursor above the actual bottom panel. The existing full trip,
+trajectory, heading and no-new-fix Recenter assertions remain intact. The legacy
+trip itself still shares its own producer with captures; this new study is the
+independent recovery evidence, not a relabeling of every old phase as strict 1 Hz.
+
+Cruise comparison captures now require a fully rendered MapLibre callback and
+rendered map features, preventing an empty tile frame from serving as the
+"before" image. Emulator validation for this follow-up is pending; the prior
+successful run does not validate these app-code changes. No Release requested.

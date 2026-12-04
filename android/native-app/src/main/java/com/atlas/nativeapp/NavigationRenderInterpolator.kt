@@ -1,6 +1,7 @@
 package com.atlas.nativeapp
 
 import kotlin.math.cos
+import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.max
@@ -35,6 +36,10 @@ internal class NavigationRenderInterpolator {
     private var predict = false
     private var predictionQuality = 0.0
     private var lastAcceptedPosition: Coordinate? = null
+    private val recoveryEvidence=NavigationRecoveryEvidence()
+    private var recoveryUntil=Double.NEGATIVE_INFINITY
+    var correctionSpeed=0.0
+        private set
 
     fun reset() {
         vertices = emptyList()
@@ -52,6 +57,7 @@ internal class NavigationRenderInterpolator {
         predict = false
         predictionQuality = 0.0
         lastAcceptedPosition = null
+        recoveryEvidence.reset();recoveryUntil=Double.NEGATIVE_INFINITY;correctionSpeed=0.0
     }
 
     fun setRoute(points: List<Coordinate>, distanceMeters: Double, previousPosition: Coordinate? = null) {
@@ -116,11 +122,18 @@ internal class NavigationRenderInterpolator {
      */
     fun acceptGps(
         along: Double, snapped: Coordinate, speed: Double,
-        gpsAccuracy: Double, fixTime: Double, walking: Boolean, bearingAccuracy: Double? = null
+        gpsAccuracy: Double, fixTime: Double, walking: Boolean, bearingAccuracy: Double? = null,
+        gpsToProjectionMeters:Double=0.0
     ): Boolean {
         if (vertices.isEmpty() || !along.isFinite() || !fixTime.isFinite() ||
             fixTime <= lastGpsAt) return false
         lastGpsAt = fixTime
+        val recovered=recoveryEvidence.observe(along,snapped,speed,gpsAccuracy,fixTime,
+            walking,bearingAccuracy,gpsToProjectionMeters)
+        if(!recovered)recoveryUntil=Double.NEGATIVE_INFINITY
+        if(recovered && renderedAlong!=null && NavigationVisualCatchUp.shouldSnap(
+                abs(along-renderedAlong!!),0.0,gpsToProjectionMeters,gpsAccuracy,speed,walking))
+            recoveryUntil=fixTime+2.5
         if (speed < (if(walking) 0.45 else 1.2) && renderedAlong != null) {
             // No confirmed motion: retain precisely what was last drawn.
             // Route-projection changes are measurement uncertainty, not travel.
@@ -130,6 +143,7 @@ internal class NavigationRenderInterpolator {
             measuredAt = fixTime
             measuredSpeed = 0.0
             predict = false
+            recoveryUntil=Double.NEGATIVE_INFINITY;correctionSpeed=0.0
             return true
         }
         lastAcceptedPosition = snapped
@@ -157,6 +171,7 @@ internal class NavigationRenderInterpolator {
         lastGpsAt = max(lastGpsAt, fixTime)
         lastFrameAt = Double.NaN
         lastAcceptedPosition = snapped
+        recoveryEvidence.reset();recoveryUntil=Double.NEGATIVE_INFINITY;correctionSpeed=0.0
     }
 
     /** Camera-only tangent along the displayed route. Does not affect GPS
@@ -291,7 +306,15 @@ internal class NavigationRenderInterpolator {
         val confidence = (30.0 / max(accuracy, 10.0)).coerceIn(0.12, 1.0)
         val rate = (if (walking) 3.2 else 2.8) * confidence
         val correction = (target - prev) * (1 - exp(-rate * dt))
-        val budget = max(4.0,measuredSpeed*1.7+3.0)*dt
+        // A confirmed recovery is coordinate correction, not extra travel.
+        // Converge to CURRENT guidance, not a replay of missed positions.
+        // Both route interpolation and the final handoff limiter share this
+        // bounded rate; otherwise the second limiter recreates the old lag.
+        correctionSpeed=if(now<=recoveryUntil && age<=2.5)
+            min(40.0,abs(target-prev)/1.2+measuredSpeed) else 0.0
+        val budget = if(correctionSpeed>0)
+            min(5.5,min(40.0,max(max(4.0,measuredSpeed*1.7+3.0),correctionSpeed))*dt)
+            else max(4.0,measuredSpeed*1.7+3.0)*dt
         val next = prev + correction.coerceIn(-budget,budget)
         renderedAlong = next.coerceIn(0.0, routeMeters)
         val continuing = predict && age < limit &&
