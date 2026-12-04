@@ -61,6 +61,14 @@ blackouts because injection shares the instrumentation thread. Presentation and
 trajectory assertions remain intact. Screenshot/compression cost still exists;
 this change alone does not establish independent uninterrupted 1 Hz injection.
 
+The AndroidX Test Core 1.7.0 source also confirms that off-main
+`ActivityScenario.onActivity` internally calls `waitForIdleSync`. Replay actions
+now enter the main queue directly before calling Scenario, preserving its
+lifecycle lock/checks. Remaining explicit idle waits become main-queue barriers;
+visual capture still requires the bounded three frames and all original pixel,
+framing, trajectory and timing assertions. This removes the source of the
+implicit waits rather than just deleting one redundant call.
+
 ## Toll closure boundary
 
 Integrated proof work improves the same 560-case matrix from 475 to 522 confirmed
