@@ -128,6 +128,13 @@ class NavigationGpsReplayTest {
         onMain(s) { result=map(it).debugSnapshot() }
         return result
     }
+    private fun actualLifecycle(s:ActivityScenario<MainActivity>):Lifecycle.State {
+        // Scenario.getState also calls getCurrentActivityState/waitForIdleSync.
+        // Read the real Lifecycle on main, as for the other Scenario actions.
+        var state=Lifecycle.State.INITIALIZED
+        onMain(s) { state=it.lifecycle.currentState }
+        return state
+    }
     private fun await(message:String, seconds:Int=30, condition:()->Boolean) {
         val until=SystemClock.elapsedRealtime()+seconds*1000
         while(SystemClock.elapsedRealtime()<until) {
@@ -497,12 +504,12 @@ class NavigationGpsReplayTest {
                     // without stopping the independent GPS producer for idle.
                     instrumentation.uiAutomation.executeShellCommand("input keyevent KEYCODE_HOME")
                         .let { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).use { stream -> stream.readBytes() } }
-                    await("Home must stop the actual Activity",10) { s.state==Lifecycle.State.CREATED }
+                    await("Home must stop the actual Activity",10) { actualLifecycle(s)==Lifecycle.State.CREATED }
                     SystemClock.sleep(2100)
                     instrumentation.uiAutomation.executeShellCommand(
                         "am start -n com.atlas.nativeapp/.MainActivity --activity-reorder-to-front")
                         .let { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).use { stream -> stream.readBytes() } }
-                    await("Returning from Home must resume the same Activity",10) { s.state==Lifecycle.State.RESUMED }
+                    await("Returning from Home must resume the same Activity",10) { actualLifecycle(s)==Lifecycle.State.RESUMED }
                     attach(s)
                 }
             }
