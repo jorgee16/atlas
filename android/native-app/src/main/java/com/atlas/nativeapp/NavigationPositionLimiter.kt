@@ -18,7 +18,11 @@ internal class NavigationPositionLimiter {
         val previous=position
         if(previous==null) {position=target;lastTime=now;active=false;return target}
         if(!now.isFinite() || now<=lastTime)return previous
-        val dt=(now-lastTime).coerceAtMost(.1)
+        // Account for ordinary slow frames down to 4 FPS. Truncating every
+        // 250ms interval to 100ms caps an 8m/s cursor at 6.64m/s forever.
+        // Long suspensions still have a bounded budget; resume/start epochs
+        // explicitly rebase instead of replaying their elapsed distance.
+        val dt=(now-lastTime).coerceAtMost(.25)
         lastTime=now
         // A position correction is not evidence of travel. Never animate
         // toward a new road projection when there is no confirmed motion.

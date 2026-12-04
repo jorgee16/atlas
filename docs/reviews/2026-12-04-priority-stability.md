@@ -69,6 +69,30 @@ visual capture still requires the bounded three frames and all original pixel,
 framing, trajectory and timing assertions. This removes the source of the
 implicit waits rather than just deleting one redundant call.
 
+## Low-frame-rate visual clock
+
+The full trip passed its existing assertions but checkpoints still showed large
+rendered/native separation. A deterministic regression then reproduced a
+separate clock defect without signal loss, noise or routing changes: at 4 FPS,
+1 Hz accurate GPS and 8 m/s, ground truth reached 80 m after ten seconds while
+the cursor reached only 63.40 m. Both renderer and final position limiter capped
+every frame's elapsed time at 100 ms. At 4 FPS their correction budget therefore
+allowed only 6.64 m/s, permanently below the actual 8 m/s vehicle speed.
+
+Both presentation clocks now account for ordinary frame intervals through 250 ms
+(4 FPS), still bounding long suspensions; explicit start/resume epochs retain
+ownership of rebasing. GPS timestamps/observations, confidence, stationary hold,
+prediction horizons, route geometry, navigation progress and camera yaw limits
+are unchanged. This is not a new GPS extrapolator.
+
+The regression failed before the change. All 27 local renderer/limiter tests pass
+after it. The new two-minute, controlled-clock tests cover 4/5/10/30/60 FPS at
+8 and 12 m/s: error stays below five metres under accurate 1 Hz input, frame
+steps remain below six metres, and a long pause cannot jump to a new 121.5 m
+projection. Existing stationary and handoff assertions are unchanged. The new
+full emulator replay must still validate this additional app-code revision;
+these units alone do not close every degraded-signal recovery case.
+
 ## Toll closure boundary
 
 Integrated proof work improves the same 560-case matrix from 475 to 522 confirmed

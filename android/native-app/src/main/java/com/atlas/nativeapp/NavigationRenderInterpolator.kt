@@ -280,7 +280,11 @@ internal class NavigationRenderInterpolator {
             min(age, limit) * measuredSpeed * predictionQuality else 0.0
         val target = (measuredAlong + prediction).coerceIn(0.0, routeMeters)
         val prev = renderedAlong ?: target
-        val dt = if (lastFrameAt.isFinite()) (now - lastFrameAt).coerceIn(0.0, 0.1) else 0.0
+        // Preserve physical travel time at 4-10 FPS as well as normal rates.
+        // A 100ms cap made the visual cursor permanently slower than 1Hz GPS
+        // on a busy renderer. Keep long pauses bounded and prediction's own
+        // horizon unchanged; explicit lifecycle epochs handle actual resumes.
+        val dt = if (lastFrameAt.isFinite()) (now - lastFrameAt).coerceIn(0.0, 0.25) else 0.0
         lastFrameAt = now
         // Original Atlas exponential filter: alpha = 1 - exp(-k*dt).
         // Poor accuracy lowers the correction rate rather than causing jumps.
