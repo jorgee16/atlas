@@ -41,7 +41,7 @@ class NavigationGpsReplayTest {
     private val output get()=File(context.getExternalFilesDir(null),"gps-replay").apply { mkdirs() }
     private val frames=Collections.synchronizedList(mutableListOf<String>())
     private val fixes=mutableListOf<String>()
-    private val events=mutableListOf<String>()
+    private val events=Collections.synchronizedList(mutableListOf<String>())
     private var stateObserver:Job?=null
     private var model: AtlasModel?=null
     private var phase="setup"
@@ -263,6 +263,23 @@ class NavigationGpsReplayTest {
         var x=0f;var y=0f;var width=0f
         onMain(s) { width=it.window.decorView.width.toFloat();x=width*.5f;y=it.window.decorView.height*.45f }
         capture(s,"zoom-before")
+        val scaleMoves=java.util.concurrent.atomic.AtomicInteger()
+        var ready:org.maplibre.android.maps.MapLibreMap?=null
+        val listener=object:org.maplibre.android.maps.MapLibreMap.OnScaleListener {
+            override fun onScaleBegin(detector:org.maplibre.android.gestures.StandardScaleGestureDetector) {
+                events.add(JSONObject().put("event","pinch-scale").put("phase","begin").toString())
+            }
+            override fun onScale(detector:org.maplibre.android.gestures.StandardScaleGestureDetector) {
+                scaleMoves.incrementAndGet()
+                events.add(JSONObject().put("event","pinch-scale").put("phase","move").toString())
+            }
+            override fun onScaleEnd(detector:org.maplibre.android.gestures.StandardScaleGestureDetector) { }
+        }
+        onMain(s) { a ->
+            ready=AtlasMap::class.java.getDeclaredField("map").apply { isAccessible=true }
+                .get(map(a)) as org.maplibre.android.maps.MapLibreMap
+            ready!!.addOnScaleListener(listener)
+        }
         val down=SystemClock.uptimeMillis()
         var sample=0
         fun send(action:Int,span:Float,count:Int=2) {
@@ -284,8 +301,11 @@ class NavigationGpsReplayTest {
             events.add(JSONObject().put("event","pinch-input").put("action",action)
                 .put("sampleUptimeMs",eventAt).put("dispatchLagMs",SystemClock.uptimeMillis()-eventAt)
                 .put("pointerCount",count).put("span",span).toString())
-            assertTrue("Android must accept pinch event $action",instrumentation.uiAutomation.injectInputEvent(event,false));event.recycle()
+            // Acknowledge each event so overloaded input dispatch cannot
+            // coalesce every MOVE into one scale-begin with no scale update.
+            assertTrue("Android must accept pinch event $action",instrumentation.uiAutomation.injectInputEvent(event,true));event.recycle()
         }
+        try {
         send(MotionEvent.ACTION_DOWN,width*.28f,1)
         send(MotionEvent.ACTION_POINTER_DOWN or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT),width*.28f)
         // MapLibre rejects scales below 0.6dp/ms. Synchronous injection
@@ -293,6 +313,8 @@ class NavigationGpsReplayTest {
         for(i in 1..8)send(MotionEvent.ACTION_MOVE,width*(.28f-.20f*i/8))
         send(MotionEvent.ACTION_POINTER_UP or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT),width*.08f)
         send(MotionEvent.ACTION_UP,width*.08f,1)
+        } finally { onMain(s) { ready!!.removeOnScaleListener(listener) } }
+        assertTrue("MapLibre must actually process pinch scale updates",scaleMoves.get()>0)
         SystemClock.sleep(500)
         capture(s,"manual-zoom")
         val after=snapshot(s).getDouble("mapZoom")
