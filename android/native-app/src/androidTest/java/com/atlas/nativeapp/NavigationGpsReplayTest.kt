@@ -452,7 +452,7 @@ class NavigationGpsReplayTest {
         val delivered=Collections.synchronizedList(mutableListOf<Pair<Int,Double>>())
         val producer=Thread({
             try {
-                for(tick in 0..96) {
+                for(tick in 0..180) {
                     while(!stop.get() && SystemClock.elapsedRealtimeNanos()/1e9<began+tick)
                         SystemClock.sleep(10)
                     if(stop.get())break
@@ -470,6 +470,7 @@ class NavigationGpsReplayTest {
                     val sent=fix(point,8.0,bearing,quality,if(quality>35)60.0 else 5.0)
                     delivered.add(tick to sent)
                 }
+                if(!stop.get())throw AssertionError("Independent recovery control exceeded 180 seconds")
             } catch(t:Throwable) { failure.set(t) }
         },"Atlas-independent-GPS")
         producer.start()
@@ -490,9 +491,19 @@ class NavigationGpsReplayTest {
                 assertCursorClearsHud(s,"independent-$second")
                 capture(s,"independent-$second")
                 if(second==42) {
-                    s.moveToState(Lifecycle.State.CREATED)
+                    // Scenario.moveToState calls waitForIdleSync BEFORE the
+                    // lifecycle action. A moving map can hold it for a minute.
+                    // Real Android Home/launch exercises onPause/onStop/onResume
+                    // without stopping the independent GPS producer for idle.
+                    instrumentation.uiAutomation.executeShellCommand("input keyevent KEYCODE_HOME")
+                        .let { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).use { stream -> stream.readBytes() } }
+                    await("Home must stop the actual Activity",10) { s.state==Lifecycle.State.CREATED }
                     SystemClock.sleep(2100)
-                    s.moveToState(Lifecycle.State.RESUMED);attach(s)
+                    instrumentation.uiAutomation.executeShellCommand(
+                        "am start -n com.atlas.nativeapp/.MainActivity --activity-reorder-to-front")
+                        .let { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).use { stream -> stream.readBytes() } }
+                    await("Returning from Home must resume the same Activity",10) { s.state==Lifecycle.State.RESUMED }
+                    attach(s)
                 }
             }
         } finally {
