@@ -981,6 +981,34 @@ class NavigationGpsReplayTest {
             check(resolver.update(uri,values,null,null)==1)
         }
     }
+    /** Controlled MapLibre comparison of camera targets on the real offline
+     * A5 map. This is a visual policy check, not a 10 km GPS/routing replay.
+     * Navigation has ended, so FREE mode owns these comparison frames.
+     */
+    private fun cruiseCameraVisualReview(s: ActivityScenario<MainActivity>) {
+        val cruise=NavigationCameraFraming.target(false,110.0/3.6,10_000.0)
+        val exit=NavigationCameraFraming.target(false,110.0/3.6,150.0)
+        val before=NavigationCameraFraming.Target(16.007142857,60.0)
+        for((name,target) in listOf("before" to before,"after" to cruise,"exit" to exit)) {
+            s.onActivity { activity ->
+                val atlas=map(activity)
+                atlas.follow=false
+                val field=AtlasMap::class.java.getDeclaredField("map").apply { isAccessible=true }
+                val ready=field.get(atlas) as org.maplibre.android.maps.MapLibreMap
+                ready.moveCamera(org.maplibre.android.camera.CameraUpdateFactory.newCameraPosition(
+                    org.maplibre.android.camera.CameraPosition.Builder()
+                        .target(org.maplibre.android.geometry.LatLng(38.70788,-9.33178))
+                        .zoom(target.zoom).tilt(target.tilt).bearing(94.0)
+                        .padding(0.0,0.0,0.0,0.0).build()))
+            }
+            SystemClock.sleep(900)
+            val actual=snapshot(s)
+            assertEquals(target.zoom,actual.getDouble("mapZoom"),0.02)
+            assertEquals(target.tilt,actual.getDouble("mapTilt"),0.05)
+            assertEquals("FREE",actual.getString("cameraMode"))
+            capture(s,"camera-cruise-$name")
+        }
+    }
     @Test fun artifactExportProbe() {
         output.listFiles()?.forEach { it.delete() }
         File(output,"export-probe.txt").writeText("ATLAS_EXPORT_PROBE")
@@ -1395,6 +1423,8 @@ class NavigationGpsReplayTest {
                     val freshCurveRoute=plan(s,Coordinate(38.7215,-9.147),
                         Coordinate(38.728,-9.152),false)
                     curveHeadingStudy(s,freshCurveRoute)
+                    s.onActivity { model!!.endNavigation() }
+                    cruiseCameraVisualReview(s)
                     val walk=plan(s,Coordinate(38.7215,-9.147),Coordinate(38.7224,-9.1475),true)
                     verifyStationaryWalker(s,walk)
                     repeat(5) { i ->

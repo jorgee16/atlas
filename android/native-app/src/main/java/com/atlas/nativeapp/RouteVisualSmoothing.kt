@@ -14,6 +14,20 @@ internal object RouteVisualSmoothing {
         private val sampleOriginalAlong: DoubleArray,
         private val visualAlong: DoubleArray
     ) {
+        /** Original route index for camera bounds, never navigation progress.
+         * Use confirmed progress, not the temporarily advanced GPS-gap cursor.
+         */
+        fun originalSegmentAtProgress(along: Double, routeMeters: Double): Int {
+            if(original.size<2 || !along.isFinite() || !routeMeters.isFinite() || routeMeters<=0)
+                return 0
+            val target=(along/routeMeters).coerceIn(0.0,1.0)*originalAlong.last()
+            var lo=0;var hi=originalAlong.lastIndex
+            while(lo+1<hi) {
+                val mid=(lo+hi) ushr 1
+                if(originalAlong[mid]<=target)lo=mid else hi=mid
+            }
+            return lo.coerceIn(0,original.size-2)
+        }
         /** Paint boundary on one immutable line; never rebuild curves on GPS ticks. */
         fun fraction(segment: Int, position: LatLng): Double {
             if (original.size < 2 || visualAlong.lastOrNull()?.let { it > 0 } != true) return 0.0

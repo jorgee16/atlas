@@ -84,6 +84,14 @@ Motion MotionFilter::update(const MotionFix &fix) {
       }
     }
   }
+  // A confirmed stop is a fresh observation, not time spent travelling.
+  // Keeping the first parked timestamp dilutes a later departure over the
+  // whole dwell (or hits the 15s expiry mid-departure). Refresh only while
+  // stopped with explicit provider evidence; still require >=4m displacement
+  // and multiple moving fixes afterwards. This anchor never moves the UI.
+  if (!moving_ && fix.speed && std::isfinite(*fix.speed) &&
+      *fix.speed >= 0 && providerSpeed < .35)
+    anchor_ = fix;
   // Location providers may omit speed (e.g. coarse fixes or GPS recovery).
   // Fall back to displacement-derived speed only after motion was confirmed.
   const double measuredSpeed = fix.speed && std::isfinite(*fix.speed) &&

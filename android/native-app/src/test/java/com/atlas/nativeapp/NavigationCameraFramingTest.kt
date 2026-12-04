@@ -7,16 +7,15 @@ class NavigationCameraFramingTest {
     private fun drive(meters: Double, kmh: Double = 60.0) =
         NavigationCameraFraming.target(false, kmh / 3.6, meters)
 
-    @Test fun distantExitShowsMoreRoadAndStrongerPerspective() {
+    @Test fun distantExitShowsMoreRoadFromHigherView() {
         val long = drive(12_000.0)
         val approach = drive(1_000.0)
         val junction = drive(45.0)
         assertTrue(long.zoom < approach.zoom)
         assertTrue(approach.zoom < junction.zoom)
-        assertTrue(long.tilt > approach.tilt)
-        assertTrue(approach.tilt > junction.tilt)
-        assertTrue("driving pitch should be noticeably stronger than old 42 degrees",
-            junction.tilt >= 49.0 && long.tilt <= 60.0)
+        assertTrue(long.tilt < approach.tilt)
+        assertTrue(long.tilt < junction.tilt)
+        assertTrue("long cruise should be noticeably more top-down",long.tilt <= 30.0)
     }
 
     @Test fun forkAndRoundaboutApproachDoNotJumpBetweenZoomSteps() {
@@ -41,7 +40,22 @@ class NavigationCameraFramingTest {
     @Test fun motorwaySpeedCanWidenLongRoadButKeepsExitReadable() {
         assertTrue(drive(3_500.0, 110.0).zoom < drive(3_500.0, 30.0).zoom)
         assertTrue(drive(35.0, 110.0).zoom > 18.4)
-        assertTrue(drive(4_000.0, 150.0).zoom >= 16.0)
+        assertTrue(drive(4_000.0, 150.0).zoom >= 14.8)
+    }
+
+    @Test fun tenKilometreCruiseDoesNotHideTheExitOnApproach() {
+        val cruise=drive(10_000.0,110.0)
+        assertTrue(cruise.zoom in 14.8..15.3)
+        assertTrue(cruise.tilt in 22.0..30.0)
+        val exit=drive(150.0,110.0)
+        assertTrue(exit.zoom>18.0)
+        assertEquals(53.0,exit.tilt,0.0)
+        for(boundary in listOf(1_000.0,3_000.0,7_000.0,12_000.0)) {
+            val before=drive(boundary+1,110.0)
+            val after=drive(boundary-1,110.0)
+            assertTrue(kotlin.math.abs(before.zoom-after.zoom)<0.01)
+            assertTrue(kotlin.math.abs(before.tilt-after.tilt)<0.03)
+        }
     }
 
     @Test fun missingStaleOrCorruptCueNeverCausesJunctionZoom() {
