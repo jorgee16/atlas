@@ -42,5 +42,11 @@
       "projectionP95Ms": 0.084777,
       "checksum": 19975500.0
     }
-  ]
+  ],
+  "environment": {
+    "architecture": "x86_64",
+    "cpuModel": "AMD EPYC 9V74 80-Core Processor",
+    "visibleLogicalCpus": 3,
+    "note": "Shared cloud execution environment; single benchmark sample, not a physical Android device."
+  }
 }

@@ -23,8 +23,9 @@ near-junction values within 1 km; roundabout detail, walking, heading selection,
 FREE and OVERVIEW ownership are preserved. The change is display-only, not route
 geometry, speed filtering, heading fusion or native progress. Missing/untrusted
 cues retain the existing fallback/hold policy. It does not fit an entire 10 km
-route or classify roads from their name. Field tuning and an actual far-distance
-Android visual comparison remain required before calling this visually optimal.
+route or classify roads from their name. Actual MapLibre screenshots now compare the old/new targets on the offline A5
+map. Field tuning during a long drive remains required before calling this
+visually optimal.
 
 ### P1: final camera easing can schedule frames without making progress — corrected here
 
@@ -55,8 +56,7 @@ vertex and the displayed cursor. It reuses the prepared geometry's cached prefix
 lengths with binary search. Invalid progress conservatively includes the whole
 route. This changes neither guidance nor prediction, and does not refit the
 camera on every GPS update. The existing screen-bound assertion stays unchanged;
-a unit regression covers the captured 516/40 m discrepancy. A new emulator run
-must verify this correction before the PR is accepted.
+a unit regression covers the captured 516/40 m discrepancy. Emulator run #347 passed the unchanged bounds and camera-mode assertions.
 
 ### P1: stationary dwell delays genuine walking departure — corrected here
 
@@ -75,7 +75,8 @@ below the existing 0.35 m/s stop threshold refreshes its observation anchor.
 The anchor is not the visual cursor. The existing >=4 m displacement, accuracy,
 plausibility and speed-confirmation requirements stay intact. Moving/no-speed
 filter paths, prediction, geometry, matching and heading fusion are unchanged.
-All five C++ suites pass locally; emulator confirmation is still required.
+All five C++ suites pass locally and in CI. Emulator #347 also passed the unchanged
+walking-resume assertion: progress reached 7.61 m with filtered speed 1.5 m/s.
 
 ### P1 risk: routing/search and GPS share a serial execution path — measure next
 
@@ -142,6 +143,24 @@ can be re-downloaded and should not be confused with irreplaceable user tracks.
   replay injection in a separate test-harness change; do not modify GPS filters
   or inflate numeric thresholds to shorten CI.
 
+## Diagnostic limitation: long capture stalls and GPS recovery
+
+Run #346 also exposes why a passing camera-mode assertion cannot certify
+trajectory accuracy. At `camera-overview-first-tap.json`, confirmed GPS was
+2.61 s old but the rendered/predicted cursor was 451.73 m away. At
+`curve-study-end.json`, GPS age reached 50.94 s. The harness stops injecting
+fixes during lengthy captures; the app predicts onward, then receives fixes
+back near an earlier route position. This mixes recovery/relocation with
+otherwise nominal 1 Hz driving.
+
+The confirmed-prefix fit corrects the bounds failure, not that position gap.
+Investigate recovery from an extended outage with an independently scheduled
+GPS producer, including a real stop during the gap. Record confirmed/rendered
+separation and recovery time as well as per-frame step limits; absence of a
+teleport alone is insufficient if the cursor stays far ahead. This remains an
+open adversarial exercise, not a certified real-world navigation defect or a
+claim that the new camera view fixes it. Keep the 2/5/9-second gap assertions.
+
 ## Capability inventory and adversarial checks
 
 | Capability | Current implementation / limit | Next adversarial exercise |
@@ -170,12 +189,26 @@ two read-only microbenchmarks. It excludes JNI, Android scheduling, tariffs, sha
 mmap/page-cache startup. No national search files were installed for this probe.
 The benchmark does not certify free routes or route-choice diversity.
 
-The focused Kotlin/JUnit camera suite passes 21 tests locally, including
-continuous approach, missing-cue fallback, walking, yaw bounds and the easing
-dead-zone regression. Android/MapLibre camera regression CI for this PR must be
-reported separately from old evidence; there is no newly validated 10 km
-physical drive or long-cruise Android screenshot at this stage.
+The focused Kotlin/JUnit camera suite passes 21 tests locally; the geometry suite
+passes nine. CI #347 passed C++, native/JS parity, Kotlin/JNI builds and unit tests,
+lint, 59 UI tests, focused Android Location/GPS/camera replay and the existing JNI
+toll preview validation. Code tested: `266d1fc730ab70155e3e148524ee701d2f689930`.
+CI: https://github.com/jorgee16/atlas/actions/runs/46935157433
 
-Immediate product order: validate the cruise view and idle-camera correction;
-then measure native queue delay and move Trail library work off the UI path.
+Artifact `Atlas-native-ui-review` (15637830601) contains
+`ui-preview/camera-smoke/camera-cruise-{before,after,exit}.png` and corresponding
+JSON. Visually inspected screenshots show the higher, wider view on actual
+MapLibre/offline A5 map tiles. Before: zoom 16.007 / tilt 60; after: zoom 15.067 /
+tilt 25.2; exit target: zoom 18.069 / tilt 53. These controlled FREE-mode captures
+isolate camera policy after navigation ends; they are not a 10 km GPS journey.
+The focused replay separately exercises normal FOLLOWING/FREE/OVERVIEW ownership,
+Recenter, source/style changes, lifecycle, curves and stationary/walking departure.
+
+The full GPS replay, physical-device performance/battery profile and long highway
+drive were not executed for this revision. No Release/signing/installation gate
+ran and no new Release was published. The 451 m gap noted above remains an open
+diagnostic exercise, despite passing camera-mode assertions.
+
+Immediate product order: measure native queue delay, move Trail library work off
+the UI path, complete backup coverage and decouple GPS injection from recording.
 Hold tariff expansion as its separate reviewed PR rather than extending it here.
