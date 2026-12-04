@@ -264,17 +264,27 @@ class NavigationGpsReplayTest {
         onMain(s) { width=it.window.decorView.width.toFloat();x=width*.5f;y=it.window.decorView.height*.45f }
         capture(s,"zoom-before")
         val down=SystemClock.uptimeMillis()
+        var sample=0
         fun send(action:Int,span:Float,count:Int=2) {
+            // Replay recorded 60Hz input timestamps. Binder/emulator delivery
+            // lag must not turn a valid pinch into a below-threshold gesture.
+            // Never submit an event from the future; retain dispatch lag in
+            // evidence rather than encoding it as the user's finger speed.
+            val eventAt=down+sample++*16L
+            val remaining=eventAt-SystemClock.uptimeMillis()
+            if(remaining>0)SystemClock.sleep(remaining)
             val properties=Array(count) { i -> MotionEvent.PointerProperties().apply {
                 id=i;toolType=MotionEvent.TOOL_TYPE_FINGER
             } }
             val coordinates=Array(count) { i -> MotionEvent.PointerCoords().apply {
                 this.x=x+(if(i==0)-span else span);this.y=y;pressure=1f;size=1f
             } }
-            val event=MotionEvent.obtain(down,SystemClock.uptimeMillis(),action,count,
+            val event=MotionEvent.obtain(down,eventAt,action,count,
                 properties,coordinates,0,0,1f,1f,0,0,InputDevice.SOURCE_TOUCHSCREEN,0)
+            events.add(JSONObject().put("event","pinch-input").put("action",action)
+                .put("sampleUptimeMs",eventAt).put("dispatchLagMs",SystemClock.uptimeMillis()-eventAt)
+                .put("pointerCount",count).put("span",span).toString())
             assertTrue("Android must accept pinch event $action",instrumentation.uiAutomation.injectInputEvent(event,false));event.recycle()
-            SystemClock.sleep(16)
         }
         send(MotionEvent.ACTION_DOWN,width*.28f,1)
         send(MotionEvent.ACTION_POINTER_DOWN or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT),width*.28f)
