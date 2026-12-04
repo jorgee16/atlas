@@ -1,0 +1,5639 @@
+{
+  "scope": "Actual native graph; all original Android price fixtures retained. Not JNI, UI or driving evidence.",
+  "graphDigests": {
+    "nodes.bin": "a7daf7279381128c4f9304a5d27982850f80db0218dfb7978070182ee0f2a294",
+    "edges.bin": "237d893d8358c539a8ad28b656e928137acd07f674d86b6734b1b4158051ea9a",
+    "geometry.bin": "12bc479f95b0add7a32dcc9067b6c7b18caa08ed4c89105993c8666cbf85354f",
+    "roads.bin": "7d9014e15f2ccdbfeefb3586c57c6990567aac23f1d7127de6eba5862427ccbf",
+    "strings.bin": "e8e664f709a48d98d56cb816a098ac6b9e7ece9d0d0a597d3c91415bce0e757b",
+    "restrictions.bin": "a19d718fe405319d95a9330518a8217a2b89940c1b3bcecd357f92155bbb19c1",
+    "spatial-index.bin": "dd79c45eee7f259c6e31ec42f5e1c6becb0b07a75679503bb6143f92bdf78daf"
+  },
+  "bindingsSha256": "a143f9ca68dd1d71d4168af0b4f9d8153b1b0145acab11b6b8a30fb696abc8a5",
+  "catalogs": {
+    "tolls": "8f3cb850ad896868560ba6861e145533e8e59f9625f9a66186ab7b440a7786a8",
+    "toll-charges": "e784e40e9928416812b509ede1f6ef5075468a714de936b0df9cb2ea11ef3dd2",
+    "toll-fares": "f459c3bb22edd942b457df4cfb3dc3b69b7db607b2b10315bf30f9212a154449"
+  },
+  "fixtures": {
+    "a1-network-cases.csv": "629f1a3e164d418c90d96a9dedc40b2685c86d32ca85235efb292e6f5345b41b",
+    "a1-ticket-cases.csv": "30e434ab755910b64b925d86acee36dae74b1e23972e650e988b2242599b4a08",
+    "a16-mainline-cases.csv": "a597fc85b5575b969d08932c639b23f3790f1f7ed50fb53de02f3e335dafd0f0",
+    "a28-mainline-cases.csv": "834afc6344173a5618b0e24689ddb88a22a98c9183a794ee0bae7664ff085c1e",
+    "a5-access-cases.csv": "022ff1b8d022503bc05fa151b64d41308eba32781ff995aa08f9a45d58bd6b54",
+    "a5-mainline-cases.csv": "af6f93e18892ebd18a6af841bc2bb103dec7b8735a3d4b0f1e3da473563e1f77",
+    "a9-network-cases.csv": "9e9fe6c9713b8fac0e2c1f04fadfc922a7e78c3c73de4b752d78afe7cb096133",
+    "ascendi-national-fixed-cases.csv": "ae5f051fb2604a138a3d8189c05f598893f64721ccfce544d0a5c5346ca4c8b7",
+    "issue-2-approach-cases.csv": "33635e3cb8a3245847b4e1407aebf726008e58e728c3316d8afd1ab0ba0f6423"
+  },
+  "total": 560,
+  "counts": {
+    "confirmed": 522,
+    "estimated": 11,
+    "unavailable": 9,
+    "verifiedFree": 18
+  },
+  "navigationUnchangedByPricing": true,
+  "cases": [
+    {
+      "id": "a1-network-0134-0112-class-1",
+      "status": "confirmed",
+      "amount": 1.65,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "10ce36dfb34b9ed655b5a9dbbf8eb48864dc1df41aa457fb2a012f3812334f73",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0134-0112-class-2",
+      "status": "confirmed",
+      "amount": 2.95,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "10ce36dfb34b9ed655b5a9dbbf8eb48864dc1df41aa457fb2a012f3812334f73",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0134-0112-class-3",
+      "status": "confirmed",
+      "amount": 3.75,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "10ce36dfb34b9ed655b5a9dbbf8eb48864dc1df41aa457fb2a012f3812334f73",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0134-0112-class-4",
+      "status": "confirmed",
+      "amount": 4.2,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "10ce36dfb34b9ed655b5a9dbbf8eb48864dc1df41aa457fb2a012f3812334f73",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0134-0113-class-1",
+      "status": "confirmed",
+      "amount": 3.1,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "e187f5cc47819c083b4837db75897d54316004786f2f7bc8a0f5308023c763bf",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0134-0114-class-1",
+      "status": "confirmed",
+      "amount": 4.05,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "f6c6218cd2f553f0dbc374e2cb7a1fcab5d5edde0a62f5e664b2900683f1440f",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0134-0115-class-1",
+      "status": "confirmed",
+      "amount": 5.3,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "4e57939e4b0ee5d3f618ed3084e4b5f11936efe59e9f1a2fcb49e0d9c1743a1f",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0134-0116-class-1",
+      "status": "confirmed",
+      "amount": 7.4,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "277ff968b8805c3d9d61733eece6f6ef4adc7b96728e09e5727a75a0b8a4bef0",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0134-0117-class-1",
+      "status": "confirmed",
+      "amount": 8.25,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "4e5083c034a94b74dd79720da4642895b4f8265f998c2bf9ba132c71203e8e5b",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0134-0118-class-1",
+      "status": "confirmed",
+      "amount": 8.8,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "c87ccbb9d9630cf1b12a646755e49f91be8109813ec5bfa155d396bb19d29230",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0134-0119-class-1",
+      "status": "confirmed",
+      "amount": 9.3,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "8c0f86b22ef4de9ce64119c81cf35954a1296cee41a1d266ea8e775a90ac0d5c",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0134-0120-class-1",
+      "status": "confirmed",
+      "amount": 12,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "048464fe8bec94d5970cc2c238160ab04d0ade4b0dc59cf21c4a9c43f89268c6",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0134-0121-class-1",
+      "status": "confirmed",
+      "amount": 14.45,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "d45ba6cc6b1f436d3c1adfb81d49a88be283b69b62c5fd2c95e24894bb1436eb",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0134-0122-class-1",
+      "status": "confirmed",
+      "amount": 15.9,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "76c5ca27f66a84c52630b07959cc724ac421fc6ee05b7cb519187573ce57b292",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0134-0123-class-1",
+      "status": "confirmed",
+      "amount": 17.95,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "d6097f7edf87f591163632d562640165bc16ca9f110c75ccb3b5827eb68da966",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0134-0123-class-2",
+      "status": "confirmed",
+      "amount": 31.4,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "d6097f7edf87f591163632d562640165bc16ca9f110c75ccb3b5827eb68da966",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0134-0123-class-3",
+      "status": "confirmed",
+      "amount": 40.5,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "d6097f7edf87f591163632d562640165bc16ca9f110c75ccb3b5827eb68da966",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0134-0123-class-4",
+      "status": "confirmed",
+      "amount": 44.85,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "d6097f7edf87f591163632d562640165bc16ca9f110c75ccb3b5827eb68da966",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0112-0134-class-1",
+      "status": "confirmed",
+      "amount": 1.65,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "12ef632fea4005ddd45876513e63bdaee9f08e3eb857e17ec59fdf381e8fcb58",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0112-0134-class-2",
+      "status": "confirmed",
+      "amount": 2.95,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "12ef632fea4005ddd45876513e63bdaee9f08e3eb857e17ec59fdf381e8fcb58",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0112-0134-class-3",
+      "status": "confirmed",
+      "amount": 3.75,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "12ef632fea4005ddd45876513e63bdaee9f08e3eb857e17ec59fdf381e8fcb58",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0112-0134-class-4",
+      "status": "confirmed",
+      "amount": 4.2,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "12ef632fea4005ddd45876513e63bdaee9f08e3eb857e17ec59fdf381e8fcb58",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0112-0113-class-1",
+      "status": "confirmed",
+      "amount": 1.45,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "cc7a237ec8406609d5979a4c822f12feea58ee5d3793ca51f586d6e9f1bbbce9",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0112-0113-class-2",
+      "status": "confirmed",
+      "amount": 2.5,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "cc7a237ec8406609d5979a4c822f12feea58ee5d3793ca51f586d6e9f1bbbce9",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0112-0113-class-3",
+      "status": "confirmed",
+      "amount": 3.25,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "cc7a237ec8406609d5979a4c822f12feea58ee5d3793ca51f586d6e9f1bbbce9",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0112-0113-class-4",
+      "status": "confirmed",
+      "amount": 3.6,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "cc7a237ec8406609d5979a4c822f12feea58ee5d3793ca51f586d6e9f1bbbce9",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0112-0114-class-1",
+      "status": "confirmed",
+      "amount": 2.4,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "c670942af99239a2d2e3b6493ebf1c2a26994ca1bf6d224332c55383ebbc51ea",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0112-0115-class-1",
+      "status": "confirmed",
+      "amount": 3.65,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "4b8a7bbb8f540fb65e38530520c2594dc094c53f093fdb9993f78efb307be44f",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0112-0116-class-1",
+      "status": "confirmed",
+      "amount": 5.75,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "b9cdaced1d652b4fe63725ce4a8d2c55d9b0ec952b06f732196e7547bc12edc2",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0112-0117-class-1",
+      "status": "confirmed",
+      "amount": 6.6,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "3b0c6744098b33282037210a75b33dff9ba1486b13b21effc0df24c32ad3cad0",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0112-0118-class-1",
+      "status": "confirmed",
+      "amount": 7.15,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "e0c7139ec82d509b2bfed32d2e73603d3d66f5e1a2c15c1f4b140feb82eaf801",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0112-0119-class-1",
+      "status": "confirmed",
+      "amount": 7.65,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "6f98353614c8f1e2459b0b4ac70a3dcb9208a2b3a01c3259d083706b48287d99",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0112-0120-class-1",
+      "status": "confirmed",
+      "amount": 10.35,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "a322550a5f1ee0f03e1d7fbd832df6df644a4db6e2960a3e579025f3bbc5943e",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0112-0121-class-1",
+      "status": "confirmed",
+      "amount": 12.8,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "b119e4782e333f8226f60b18eb70da250fae1dea81924b91540633014abdd259",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0112-0122-class-1",
+      "status": "confirmed",
+      "amount": 14.25,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "167a3ed17bac1d302c43d8209236dff4349811e03aaf9fe91d4aa16525c40996",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0112-0123-class-1",
+      "status": "confirmed",
+      "amount": 16.3,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "0fdaff1835dd0e10ba02a1b4b46fc4ec3cc872ff072269ee854396a1860429f9",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0113-0134-class-1",
+      "status": "confirmed",
+      "amount": 3.1,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "192204f365989c47a39cf3d612a1575c643d6dcc04be17eb6c4fd782d362b33f",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0113-0112-class-1",
+      "status": "confirmed",
+      "amount": 1.45,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "95c7b5066216a799cf13f22545a93e2191c53bb0aca2a92b9ef703fc260207a3",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0113-0112-class-2",
+      "status": "confirmed",
+      "amount": 2.5,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "95c7b5066216a799cf13f22545a93e2191c53bb0aca2a92b9ef703fc260207a3",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0113-0112-class-3",
+      "status": "confirmed",
+      "amount": 3.25,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "95c7b5066216a799cf13f22545a93e2191c53bb0aca2a92b9ef703fc260207a3",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0113-0112-class-4",
+      "status": "confirmed",
+      "amount": 3.6,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "95c7b5066216a799cf13f22545a93e2191c53bb0aca2a92b9ef703fc260207a3",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0113-0114-class-1",
+      "status": "confirmed",
+      "amount": 0.95,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "98332d8b033d6873528d97dc6049ee7744f3045d62ecbf2c4ecca83ea18684c4",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0113-0114-class-2",
+      "status": "confirmed",
+      "amount": 1.7,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "98332d8b033d6873528d97dc6049ee7744f3045d62ecbf2c4ecca83ea18684c4",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0113-0114-class-3",
+      "status": "confirmed",
+      "amount": 2.15,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "98332d8b033d6873528d97dc6049ee7744f3045d62ecbf2c4ecca83ea18684c4",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0113-0114-class-4",
+      "status": "confirmed",
+      "amount": 2.4,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "98332d8b033d6873528d97dc6049ee7744f3045d62ecbf2c4ecca83ea18684c4",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0113-0115-class-1",
+      "status": "confirmed",
+      "amount": 2.2,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "e0bcae9ae770a15d89e42e3fb7aaaf20021a005906cc3907735291d7da6b2dee",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0113-0116-class-1",
+      "status": "confirmed",
+      "amount": 4.3,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "758bb6717da64672d9b8950ca585fe2da908dc9b42d0bd0bdfa927d7d51d5854",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0113-0117-class-1",
+      "status": "confirmed",
+      "amount": 5.15,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "b70b1b3c1009b4330807185bb031c2b743b8abba505826bda9435fe059687864",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0113-0118-class-1",
+      "status": "confirmed",
+      "amount": 5.7,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "c5bcb9376da2284d4b13b05412b7f8857f8cd83abf7e1e3e23d91b27d9a929d8",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0113-0119-class-1",
+      "status": "confirmed",
+      "amount": 6.2,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "c635df34e29d85a60bc252b2cbc11b0aad2990165d953be87b6a685a90eeb0f5",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0113-0120-class-1",
+      "status": "confirmed",
+      "amount": 8.9,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "f65810a41b14269f3da51f881de188a833fab2dbe9dc10ed7c05211da1eb9690",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0113-0121-class-1",
+      "status": "confirmed",
+      "amount": 11.35,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "12eea9fa9165a55a3d444d3aa461e4839c17b4695e7e8a5874b01a672cd0bc46",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0113-0122-class-1",
+      "status": "confirmed",
+      "amount": 12.8,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "ea0ad88d6030d672cbdb97cbea7da3c00b74a4d49d41b24b6b29cd623ebc1e11",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0113-0123-class-1",
+      "status": "confirmed",
+      "amount": 14.85,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "c078a17d1ad3acfecb339577fb98a76a5b84c9ff53f934ee09c3b4446ba1706c",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0114-0134-class-1",
+      "status": "confirmed",
+      "amount": 4.05,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "72217cf1b736af8fabdfe737fff4494e2d99b3ea6711ce01b4336a5c35ea80b3",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0114-0112-class-1",
+      "status": "confirmed",
+      "amount": 2.4,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "c505c54b6596621477565f0489fb9dfa8a73111658da827bf4d491d867955ba7",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0114-0113-class-1",
+      "status": "confirmed",
+      "amount": 0.95,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "2e8f775e7de6f7e8ff676a15d60876ab61d257733f750ab3c931f0104cfd67c9",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0114-0113-class-2",
+      "status": "confirmed",
+      "amount": 1.7,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "2e8f775e7de6f7e8ff676a15d60876ab61d257733f750ab3c931f0104cfd67c9",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0114-0113-class-3",
+      "status": "confirmed",
+      "amount": 2.15,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "2e8f775e7de6f7e8ff676a15d60876ab61d257733f750ab3c931f0104cfd67c9",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0114-0113-class-4",
+      "status": "confirmed",
+      "amount": 2.4,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "2e8f775e7de6f7e8ff676a15d60876ab61d257733f750ab3c931f0104cfd67c9",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0114-0115-class-1",
+      "status": "confirmed",
+      "amount": 1.25,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "d5d21265d7cd2e356d5a1732af840c212b14d67b50e10d06903d4c97d651e4dd",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0114-0115-class-2",
+      "status": "confirmed",
+      "amount": 2.2,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "d5d21265d7cd2e356d5a1732af840c212b14d67b50e10d06903d4c97d651e4dd",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0114-0115-class-3",
+      "status": "confirmed",
+      "amount": 2.85,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "d5d21265d7cd2e356d5a1732af840c212b14d67b50e10d06903d4c97d651e4dd",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0114-0115-class-4",
+      "status": "confirmed",
+      "amount": 3.15,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "d5d21265d7cd2e356d5a1732af840c212b14d67b50e10d06903d4c97d651e4dd",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0114-0116-class-1",
+      "status": "confirmed",
+      "amount": 3.35,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "5849c9eccf761309a9766636480d250463f2b37a74388b31b54f906c57f7de7a",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0114-0117-class-1",
+      "status": "confirmed",
+      "amount": 4.2,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "427e5c6691f0016a8650d045223e30359eb13cb335ef16b118edbe13d94b78c8",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0114-0118-class-1",
+      "status": "confirmed",
+      "amount": 4.75,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "0751c7fb6f1a61161db5c589a8fb9972593603fad73567f18ed8297f83ac3aed",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0114-0119-class-1",
+      "status": "confirmed",
+      "amount": 5.25,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "201460933c3884c37e9b7fa012b0c122021670e503ebda132803782ceb86e303",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0114-0120-class-1",
+      "status": "confirmed",
+      "amount": 7.95,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "ead7984ac0d73eb5a9a8578154cdeac9617b2f4de9fdab93d1c0833462a8e047",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0114-0121-class-1",
+      "status": "confirmed",
+      "amount": 10.4,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "d6728ffe5e93dda3dc9573c00ad70a4644c7ffbcba857731501042ba430e5f6a",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0114-0122-class-1",
+      "status": "confirmed",
+      "amount": 11.85,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "9459010c3fa7d3e671bb61b778a2e6da1cd78769ef5114b749984fe7e7c5dd29",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0114-0123-class-1",
+      "status": "confirmed",
+      "amount": 13.9,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "02012965b74c53660e065298b3558d2533a55e156325335d29d662d624180676",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0115-0134-class-1",
+      "status": "confirmed",
+      "amount": 5.3,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "ad13371848e5f4c34d31daf0593bf05695648eb377777f472707ef744091e949",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0115-0112-class-1",
+      "status": "confirmed",
+      "amount": 3.65,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "c156b6e4f266df402d725f198c08691f3127f57adedc7db582d437ce5948b167",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0115-0113-class-1",
+      "status": "confirmed",
+      "amount": 2.2,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "e8cff9cab63ea4cf5d26775291b8cd944d56877b2810e5d87f76e8ced8e50ee9",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0115-0114-class-1",
+      "status": "confirmed",
+      "amount": 1.25,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "cd355a59a701ea00041deb6914c5195faf613f78cd1fdd869e8f6561e0ad75dc",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0115-0114-class-2",
+      "status": "confirmed",
+      "amount": 2.2,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "cd355a59a701ea00041deb6914c5195faf613f78cd1fdd869e8f6561e0ad75dc",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0115-0114-class-3",
+      "status": "confirmed",
+      "amount": 2.85,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "cd355a59a701ea00041deb6914c5195faf613f78cd1fdd869e8f6561e0ad75dc",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0115-0114-class-4",
+      "status": "confirmed",
+      "amount": 3.15,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "cd355a59a701ea00041deb6914c5195faf613f78cd1fdd869e8f6561e0ad75dc",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0115-0116-class-1",
+      "status": "confirmed",
+      "amount": 2.1,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "7a8392bc878b7ba5338ca576565e8d06a26d4496bcbf686b9c4451a138df9415",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0115-0116-class-2",
+      "status": "confirmed",
+      "amount": 3.7,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "7a8392bc878b7ba5338ca576565e8d06a26d4496bcbf686b9c4451a138df9415",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0115-0116-class-3",
+      "status": "confirmed",
+      "amount": 4.75,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "7a8392bc878b7ba5338ca576565e8d06a26d4496bcbf686b9c4451a138df9415",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0115-0116-class-4",
+      "status": "confirmed",
+      "amount": 5.25,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "7a8392bc878b7ba5338ca576565e8d06a26d4496bcbf686b9c4451a138df9415",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0115-0117-class-1",
+      "status": "confirmed",
+      "amount": 2.95,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "41fbe1ac1b8d091925cc82623abad1faa4823b8a33882809241be81cd614be8a",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0115-0118-class-1",
+      "status": "confirmed",
+      "amount": 3.5,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "dd5263a99d763cedf065cc4757984e8aaedbb8e3feb31566f3402fe39286f9dc",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0115-0119-class-1",
+      "status": "confirmed",
+      "amount": 4,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "622fee16a6e746203fe3f4971e9d3b06811e1304034a907f99c1eef277a0f1b5",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0115-0120-class-1",
+      "status": "confirmed",
+      "amount": 6.7,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "a8cae1da450f99b8b280046c15724696a5d199487ad1102ce9cfb5eb2c72fa7b",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0115-0121-class-1",
+      "status": "confirmed",
+      "amount": 9.15,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "d47ef47653811067ff4732501d33daf6eec79b71e40603d16321cb6c8f8f643c",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0115-0122-class-1",
+      "status": "confirmed",
+      "amount": 10.6,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "36e3471b418d21395e641dc7a19001a7ed315a4ccd374eeaefa528b7d26a465a",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0115-0123-class-1",
+      "status": "confirmed",
+      "amount": 12.65,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "729eb9f816fc3fb082a81082f27b66dc464bd703178855be92abb6f12ec68a68",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0116-0134-class-1",
+      "status": "confirmed",
+      "amount": 7.4,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "fbd8306fd10f7ed18c6fbb26897a3aefbc3990f0232237268c5ff1f0e4830e08",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0116-0112-class-1",
+      "status": "confirmed",
+      "amount": 5.75,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "733a19141fa283964b7c01b51c2fbbe3d7bd264e0b6d22360fd7a77099e93de1",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0116-0113-class-1",
+      "status": "confirmed",
+      "amount": 4.3,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "5989aa524679d12f7b83ca21ece283899b9f8ec25a59672c788600728738ba28",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0116-0114-class-1",
+      "status": "confirmed",
+      "amount": 3.35,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "aeb5de68d57e188e081a901d40a69414f8cb8fcd6193229b95eb28b8c9701ba0",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0116-0115-class-1",
+      "status": "confirmed",
+      "amount": 2.1,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "603c272dad386ceb6e3214030d0a6fa5669fc4280899b5e015a592cfee6b8f6a",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0116-0115-class-2",
+      "status": "confirmed",
+      "amount": 3.7,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "603c272dad386ceb6e3214030d0a6fa5669fc4280899b5e015a592cfee6b8f6a",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0116-0115-class-3",
+      "status": "confirmed",
+      "amount": 4.75,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "603c272dad386ceb6e3214030d0a6fa5669fc4280899b5e015a592cfee6b8f6a",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0116-0115-class-4",
+      "status": "confirmed",
+      "amount": 5.25,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "603c272dad386ceb6e3214030d0a6fa5669fc4280899b5e015a592cfee6b8f6a",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0116-0117-class-1",
+      "status": "confirmed",
+      "amount": 0.85,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "dc40d29c9a1e14224b2e0238dad1e34477ddf950d0677c2cbf43780f6158b44f",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0116-0117-class-2",
+      "status": "confirmed",
+      "amount": 1.45,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "dc40d29c9a1e14224b2e0238dad1e34477ddf950d0677c2cbf43780f6158b44f",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0116-0117-class-3",
+      "status": "confirmed",
+      "amount": 1.9,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "dc40d29c9a1e14224b2e0238dad1e34477ddf950d0677c2cbf43780f6158b44f",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0116-0117-class-4",
+      "status": "confirmed",
+      "amount": 2.1,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "dc40d29c9a1e14224b2e0238dad1e34477ddf950d0677c2cbf43780f6158b44f",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0116-0118-class-1",
+      "status": "confirmed",
+      "amount": 1.4,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "338fc7363a2c6fb0d3b0380a295cf02d3ecd30fd5778a8f5a5ef2a50434ef77f",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0116-0119-class-1",
+      "status": "confirmed",
+      "amount": 1.9,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "d5f1a92aa8d2a65401081b83b40836865486cd77f7bfa82030e6115f571c4c75",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0116-0120-class-1",
+      "status": "confirmed",
+      "amount": 4.6,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "7ecef4eeb253617feee08c36d4a1fcdc3968a1710b10926e363d9d4555d3ea8e",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0116-0121-class-1",
+      "status": "confirmed",
+      "amount": 7.05,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "1a6834f622cdc4eaa310fa1a8cf2a3485918fd5d63caeab7888bcab41bfabe76",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0116-0122-class-1",
+      "status": "confirmed",
+      "amount": 8.5,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "6c79184924a4111ec0192075ba60d265694166168ba618063a90bc765c0d9864",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0116-0123-class-1",
+      "status": "confirmed",
+      "amount": 10.55,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "16e66467fd20164a5e8e8afc7e9dc2cf58d940d9c22377cac52aee55bde6c049",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0117-0134-class-1",
+      "status": "confirmed",
+      "amount": 8.25,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "ce54e94fe8e8db193ccfd4303c4e4a9302f70f3a49f4ca1ee753499cf3417b2d",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0117-0112-class-1",
+      "status": "confirmed",
+      "amount": 6.6,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "d2b51ad3f75de024439d73f44249fa42dada78976ae17f9227007ce09179a775",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0117-0113-class-1",
+      "status": "confirmed",
+      "amount": 5.15,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "983ac73aaaeb390735e5ed6fa2bb754ef19957574a5c44e92058d7275b67cad0",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0117-0114-class-1",
+      "status": "confirmed",
+      "amount": 4.2,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "8f8c6e378c9717350587bdaaca27841550372a8d91240878c5e32e0df0640b4c",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0117-0115-class-1",
+      "status": "confirmed",
+      "amount": 2.95,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "2f20f7239aa22dada54cd42ae109d83cc995f1c2678fb9603912abc504616671",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0117-0116-class-1",
+      "status": "confirmed",
+      "amount": 0.85,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "f1825a9902c443f7f65f32af52c8a0ed4d749759892d3ef8fefc9414c5ef6d41",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0117-0116-class-2",
+      "status": "confirmed",
+      "amount": 1.45,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "f1825a9902c443f7f65f32af52c8a0ed4d749759892d3ef8fefc9414c5ef6d41",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0117-0116-class-3",
+      "status": "confirmed",
+      "amount": 1.9,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "f1825a9902c443f7f65f32af52c8a0ed4d749759892d3ef8fefc9414c5ef6d41",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0117-0116-class-4",
+      "status": "confirmed",
+      "amount": 2.1,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "f1825a9902c443f7f65f32af52c8a0ed4d749759892d3ef8fefc9414c5ef6d41",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0117-0118-class-1",
+      "status": "confirmed",
+      "amount": 0.55,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "cd8582a5c224efd44b66d7d9ea222207204ba5dde55c69b8dab1ccc9e3deb565",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0117-0118-class-2",
+      "status": "confirmed",
+      "amount": 1,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "cd8582a5c224efd44b66d7d9ea222207204ba5dde55c69b8dab1ccc9e3deb565",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0117-0118-class-3",
+      "status": "confirmed",
+      "amount": 1.3,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "cd8582a5c224efd44b66d7d9ea222207204ba5dde55c69b8dab1ccc9e3deb565",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0117-0118-class-4",
+      "status": "confirmed",
+      "amount": 1.4,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "cd8582a5c224efd44b66d7d9ea222207204ba5dde55c69b8dab1ccc9e3deb565",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0117-0119-class-1",
+      "status": "confirmed",
+      "amount": 1.05,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "03e48781f31a22690e763722abf2a2b3d3fb5e9019560859df2206e36dc73d76",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0117-0120-class-1",
+      "status": "confirmed",
+      "amount": 3.75,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "13c5a95c6acfe048f790ea55ae22e8336f0a240a724ecad1b38cbc49feb0f981",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0117-0121-class-1",
+      "status": "confirmed",
+      "amount": 6.2,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "2524758a98275aeebced6f14ffa267ea1b8959c5c5e3b1912ed7529a0f3cc83d",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0117-0122-class-1",
+      "status": "confirmed",
+      "amount": 7.65,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "b8bf6778125d499f9eb05cd2618e0ba1a530feba6aa7c4fc8aec0d9579cfe671",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0117-0123-class-1",
+      "status": "confirmed",
+      "amount": 9.7,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "3481cd3c5051799bb1e5d4724feea1c075d561bc83bfdb552ec30c1d36dda4e6",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0118-0134-class-1",
+      "status": "estimated",
+      "amount": 10.27,
+      "reason": "unreviewed_edge",
+      "vehicleClass": 1,
+      "navigationSha256": "f83ab98ece9382f2cb20c971a89e94802d1f60ccbb7e386d408f023343914548",
+      "firstBlockingEdge": 5813793,
+      "unreviewedEdges": 17
+    },
+    {
+      "id": "a1-network-0118-0112-class-1",
+      "status": "estimated",
+      "amount": 9.36,
+      "reason": "unreviewed_edge",
+      "vehicleClass": 1,
+      "navigationSha256": "5d6740a391fbfaf05391e66419043f0890ebdbc945d5eb5ffd27a8765ceebf28",
+      "firstBlockingEdge": 5813793,
+      "unreviewedEdges": 17
+    },
+    {
+      "id": "a1-network-0118-0113-class-1",
+      "status": "estimated",
+      "amount": 7.85,
+      "reason": "unreviewed_edge",
+      "vehicleClass": 1,
+      "navigationSha256": "3159b475fe762dde485ffa57511b8523ce72ab5648d95ad27b3160a224e23622",
+      "firstBlockingEdge": 5813793,
+      "unreviewedEdges": 17
+    },
+    {
+      "id": "a1-network-0118-0114-class-1",
+      "status": "estimated",
+      "amount": 6.95,
+      "reason": "unreviewed_edge",
+      "vehicleClass": 1,
+      "navigationSha256": "9d0ebb7b98d89f7651729a31cee5335836df5d019f78b76713d67b02e00d6f96",
+      "firstBlockingEdge": 5813793,
+      "unreviewedEdges": 17
+    },
+    {
+      "id": "a1-network-0118-0115-class-1",
+      "status": "estimated",
+      "amount": 5.58,
+      "reason": "unreviewed_edge",
+      "vehicleClass": 1,
+      "navigationSha256": "017c07c5209e5537eeb6c14786843b5fd89463be2e966d785e7188608275258b",
+      "firstBlockingEdge": 5813793,
+      "unreviewedEdges": 17
+    },
+    {
+      "id": "a1-network-0118-0116-class-1",
+      "status": "estimated",
+      "amount": 3.43,
+      "reason": "unreviewed_edge",
+      "vehicleClass": 1,
+      "navigationSha256": "be6382e568dbdff096028707c7726879a9cc79d59c120ddd017eeaba8bdc80d0",
+      "firstBlockingEdge": 5813793,
+      "unreviewedEdges": 17
+    },
+    {
+      "id": "a1-network-0118-0117-class-1",
+      "status": "estimated",
+      "amount": 2.4,
+      "reason": "unreviewed_edge",
+      "vehicleClass": 1,
+      "navigationSha256": "b47a7947f81e6e44db26a8bbfba2492c44842ef9fd1f6cc288f09914d7384883",
+      "firstBlockingEdge": 5813793,
+      "unreviewedEdges": 17
+    },
+    {
+      "id": "a1-network-0118-0117-class-2",
+      "status": "estimated",
+      "amount": 4.2,
+      "reason": "unreviewed_edge",
+      "vehicleClass": 2,
+      "navigationSha256": "b47a7947f81e6e44db26a8bbfba2492c44842ef9fd1f6cc288f09914d7384883",
+      "firstBlockingEdge": 5813793,
+      "unreviewedEdges": 17
+    },
+    {
+      "id": "a1-network-0118-0117-class-3",
+      "status": "estimated",
+      "amount": 5.4,
+      "reason": "unreviewed_edge",
+      "vehicleClass": 3,
+      "navigationSha256": "b47a7947f81e6e44db26a8bbfba2492c44842ef9fd1f6cc288f09914d7384883",
+      "firstBlockingEdge": 5813793,
+      "unreviewedEdges": 17
+    },
+    {
+      "id": "a1-network-0118-0117-class-4",
+      "status": "estimated",
+      "amount": 6,
+      "reason": "unreviewed_edge",
+      "vehicleClass": 4,
+      "navigationSha256": "b47a7947f81e6e44db26a8bbfba2492c44842ef9fd1f6cc288f09914d7384883",
+      "firstBlockingEdge": 5813793,
+      "unreviewedEdges": 17
+    },
+    {
+      "id": "a1-network-0118-0119-class-1",
+      "status": "confirmed",
+      "amount": 0.5,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "3993d1465773108803594c72c11110b7258bc47d92c455cb464cea90d5639549",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0118-0119-class-2",
+      "status": "confirmed",
+      "amount": 0.85,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "3993d1465773108803594c72c11110b7258bc47d92c455cb464cea90d5639549",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0118-0119-class-3",
+      "status": "confirmed",
+      "amount": 1.1,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "3993d1465773108803594c72c11110b7258bc47d92c455cb464cea90d5639549",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0118-0119-class-4",
+      "status": "confirmed",
+      "amount": 1.2,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "3993d1465773108803594c72c11110b7258bc47d92c455cb464cea90d5639549",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0118-0120-class-1",
+      "status": "confirmed",
+      "amount": 3.2,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "d484f3b29336c61e93f9b30b0c546a0ec1ed5b5bcde0ea39a0a0b471b44fbe57",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0118-0121-class-1",
+      "status": "confirmed",
+      "amount": 5.65,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "09107b5d4f75dc3c3515dfacbfae510b7e14ddcd32012806d2155decc1a843c0",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0118-0122-class-1",
+      "status": "confirmed",
+      "amount": 7.1,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "43d5c1bb293635248827932975490b459d4484b56cc9eac8990dbf1637cf6ae1",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0118-0123-class-1",
+      "status": "confirmed",
+      "amount": 9.15,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "11a6c6db6405efb54df4c54d7615a8176b9b957c8a9d007df13fc61b1aadefab",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0119-0134-class-1",
+      "status": "confirmed",
+      "amount": 9.3,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "8293da1fa9d876dcad49cc86a98b394f36b398cb4e6c26f31cb31343c2d32483",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0119-0112-class-1",
+      "status": "confirmed",
+      "amount": 7.65,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "cc3c663dfdb5756afffa2819f2dfb3162f7b289b8cac608e20cb4088104fd102",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0119-0113-class-1",
+      "status": "confirmed",
+      "amount": 6.2,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "5776df51f060a5588717116a225422c6035b5506a6afd2a6d1e9b805b217938d",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0119-0114-class-1",
+      "status": "confirmed",
+      "amount": 5.25,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "c7c26d403bfe4be1945e5c8c1c25fe907f0480fe1de4723a962671031a6a7ba4",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0119-0115-class-1",
+      "status": "confirmed",
+      "amount": 4,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "3783d32e7d3e3c7104da18c5dfceb11dd05479fdd85e6ae417037423a6cd0de5",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0119-0116-class-1",
+      "status": "confirmed",
+      "amount": 1.9,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "c7fe39b266bee82d51890ade9be1728d16529b2f8d4695b8217bafcd9bb72c51",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0119-0117-class-1",
+      "status": "confirmed",
+      "amount": 1.05,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "ce431e36e2545000fc1e32fe1e8d8c76530c20f15136ddaf42e1aee6435709e7",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0119-0118-class-1",
+      "status": "confirmed",
+      "amount": 0.5,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "6ee9c484ad7971a95eb61e0f2667827f796cdbb9cc891859a4ba308ccd027a59",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0119-0118-class-2",
+      "status": "confirmed",
+      "amount": 0.85,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "6ee9c484ad7971a95eb61e0f2667827f796cdbb9cc891859a4ba308ccd027a59",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0119-0118-class-3",
+      "status": "confirmed",
+      "amount": 1.1,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "6ee9c484ad7971a95eb61e0f2667827f796cdbb9cc891859a4ba308ccd027a59",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0119-0118-class-4",
+      "status": "confirmed",
+      "amount": 1.2,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "6ee9c484ad7971a95eb61e0f2667827f796cdbb9cc891859a4ba308ccd027a59",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0119-0120-class-1",
+      "status": "confirmed",
+      "amount": 2.7,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "45ca3c0e48fd71078ebad91f184bcb8c6729bc9a6b6186e50a0576ed1b5e30b5",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0119-0120-class-2",
+      "status": "confirmed",
+      "amount": 4.75,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "45ca3c0e48fd71078ebad91f184bcb8c6729bc9a6b6186e50a0576ed1b5e30b5",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0119-0120-class-3",
+      "status": "confirmed",
+      "amount": 6.15,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "45ca3c0e48fd71078ebad91f184bcb8c6729bc9a6b6186e50a0576ed1b5e30b5",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0119-0120-class-4",
+      "status": "confirmed",
+      "amount": 6.8,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "45ca3c0e48fd71078ebad91f184bcb8c6729bc9a6b6186e50a0576ed1b5e30b5",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0119-0121-class-1",
+      "status": "confirmed",
+      "amount": 5.15,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "da4f9179577fab3b6a6cba27756cbdb85da5e36d4e0c33b437e4a679405264aa",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0119-0122-class-1",
+      "status": "confirmed",
+      "amount": 6.6,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "71b6d409c7f65f5b7e49fcc1839b1da0fb6bee5fcf623ad63f448f3158c9f1ed",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0119-0123-class-1",
+      "status": "confirmed",
+      "amount": 8.65,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "1adc31af195586dba8a225882d9a6cbdf4e55a9d05ea4a9491e3561a2766bbe4",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0120-0134-class-1",
+      "status": "confirmed",
+      "amount": 12,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "7f4e902cd2b574219ca4fa6627bf5adc103524ef343883c93279f0f2b6202263",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0120-0112-class-1",
+      "status": "confirmed",
+      "amount": 10.35,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "ad920d9dfb670a8870a58d48cf9140b9c0900ec2b404b560dee02cb6b517b1bd",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0120-0113-class-1",
+      "status": "confirmed",
+      "amount": 8.9,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "2e33b37b1ec4b392a6605d79a922ab1432248c9a6ab5e912f918fb98423da41b",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0120-0114-class-1",
+      "status": "confirmed",
+      "amount": 7.95,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "b93d91e420b435455d692d61820b02b621ab8b7dcdec5451582f446282d90fad",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0120-0115-class-1",
+      "status": "confirmed",
+      "amount": 6.7,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "25618ae0cd4cefd13886fdc95f32a055a6f22e8b230e5bc3d2c02539e08cb344",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0120-0116-class-1",
+      "status": "confirmed",
+      "amount": 4.6,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "70bebd75e89228860f309ed93f84eb9867a55688eaaebb1ec1a66e5c77ceef40",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0120-0117-class-1",
+      "status": "confirmed",
+      "amount": 3.75,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "1eac2287400858b5b5f75efcab3adc193a5c653c961cd429a81a8ebe0f070689",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0120-0118-class-1",
+      "status": "confirmed",
+      "amount": 3.2,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "6ecf0b3ab9ef0d65c4418939cefdf6843e8ed86415b368dd856b679f1e7ebb3a",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0120-0119-class-1",
+      "status": "confirmed",
+      "amount": 2.7,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "04542ed9a2230e7b7ab424806768c59a9bd455cd860ed9a2641e05fbd945bb87",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0120-0119-class-2",
+      "status": "confirmed",
+      "amount": 4.75,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "04542ed9a2230e7b7ab424806768c59a9bd455cd860ed9a2641e05fbd945bb87",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0120-0119-class-3",
+      "status": "confirmed",
+      "amount": 6.15,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "04542ed9a2230e7b7ab424806768c59a9bd455cd860ed9a2641e05fbd945bb87",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0120-0119-class-4",
+      "status": "confirmed",
+      "amount": 6.8,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "04542ed9a2230e7b7ab424806768c59a9bd455cd860ed9a2641e05fbd945bb87",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0120-0121-class-1",
+      "status": "confirmed",
+      "amount": 2.45,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "09921b6155a328a66a9e58c4d8bda3b7a34131f7d0f55f69f3eb91235a8cfa9e",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0120-0121-class-2",
+      "status": "confirmed",
+      "amount": 4.25,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "09921b6155a328a66a9e58c4d8bda3b7a34131f7d0f55f69f3eb91235a8cfa9e",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0120-0121-class-3",
+      "status": "confirmed",
+      "amount": 5.45,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "09921b6155a328a66a9e58c4d8bda3b7a34131f7d0f55f69f3eb91235a8cfa9e",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0120-0121-class-4",
+      "status": "confirmed",
+      "amount": 6.05,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "09921b6155a328a66a9e58c4d8bda3b7a34131f7d0f55f69f3eb91235a8cfa9e",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0120-0122-class-1",
+      "status": "confirmed",
+      "amount": 3.9,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "6946c4cf1eee371f0b8a9a0413f3b930e7ab42ffb33c4438f3aa26143acaf1d5",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0120-0123-class-1",
+      "status": "confirmed",
+      "amount": 5.95,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "ff9e2a6e39e8c2307d44f0e4a2247d4af23895d7e0065dceed94e638e82e9808",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0121-0134-class-1",
+      "status": "confirmed",
+      "amount": 14.45,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "6566c82b39bfa3a490bf13dcb4e78ca0100bb9f1171b0f04c3bd79ac4787e9dd",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0121-0112-class-1",
+      "status": "confirmed",
+      "amount": 12.8,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "8d6d993f4c83c92116636ae9b29d8a80d21564ea28e6a608313d36676bda0d3e",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0121-0113-class-1",
+      "status": "confirmed",
+      "amount": 11.35,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "65dcb5f286a9f9b61eef2c9839003a8e7d749c2174ac50acc4a7854a62a42126",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0121-0114-class-1",
+      "status": "confirmed",
+      "amount": 10.4,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "e03423b358eb3a82f7f2970ab5c4026c07048338ff40183be50ec8da10637c81",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0121-0115-class-1",
+      "status": "confirmed",
+      "amount": 9.15,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "362e5b628848c1c01e7ab2c1a83d8740ad73bddf34c44cb6455c8b938715ca9c",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0121-0116-class-1",
+      "status": "confirmed",
+      "amount": 7.05,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "ba0b01beacf8fafa077890a7426ef44fc96982896614d3b8744681ccd8f618b6",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0121-0117-class-1",
+      "status": "confirmed",
+      "amount": 6.2,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "a6c8738ae0a38e935ee741fe1bf21b83a56f02f763a7e8507aff9ba0792f9efa",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0121-0118-class-1",
+      "status": "confirmed",
+      "amount": 5.65,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "25fe8e23ac3bfafb895a7c972f79a9d25db12763618f67735c21c026cfe7e4ab",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0121-0119-class-1",
+      "status": "confirmed",
+      "amount": 5.15,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "77a77998858f1bfa705e173ec57917c5991e7b547db3f708a6a7ca33bcd0cf89",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0121-0120-class-1",
+      "status": "confirmed",
+      "amount": 2.45,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "d4533e790414afcded3e7812162a5a90f5156fab41b2eae422c819bfcb630f5c",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0121-0120-class-2",
+      "status": "confirmed",
+      "amount": 4.25,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "d4533e790414afcded3e7812162a5a90f5156fab41b2eae422c819bfcb630f5c",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0121-0120-class-3",
+      "status": "confirmed",
+      "amount": 5.45,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "d4533e790414afcded3e7812162a5a90f5156fab41b2eae422c819bfcb630f5c",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0121-0120-class-4",
+      "status": "confirmed",
+      "amount": 6.05,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "d4533e790414afcded3e7812162a5a90f5156fab41b2eae422c819bfcb630f5c",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0121-0122-class-1",
+      "status": "confirmed",
+      "amount": 1.45,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "b49a4118c9ec0a97b301c778e28b193b702dec65485679cd8233cc524bff8ae4",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0121-0122-class-2",
+      "status": "confirmed",
+      "amount": 2.5,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "b49a4118c9ec0a97b301c778e28b193b702dec65485679cd8233cc524bff8ae4",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0121-0122-class-3",
+      "status": "confirmed",
+      "amount": 3.25,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "b49a4118c9ec0a97b301c778e28b193b702dec65485679cd8233cc524bff8ae4",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0121-0122-class-4",
+      "status": "confirmed",
+      "amount": 3.6,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "b49a4118c9ec0a97b301c778e28b193b702dec65485679cd8233cc524bff8ae4",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0121-0123-class-1",
+      "status": "confirmed",
+      "amount": 3.5,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "a8a6a478b7294133df0e70b447149eb0b53e0e6f95927f09646f15699d169685",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0122-0134-class-1",
+      "status": "confirmed",
+      "amount": 15.9,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "a9bf03e9d569786454e87f742f91eef2dc4e57f142d90db589a441905b0a66f6",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0122-0112-class-1",
+      "status": "confirmed",
+      "amount": 14.25,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "8064e1d1807533399c118ee088cf6d99871e5c1049a9a8984b3c97f14e71f14f",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0122-0113-class-1",
+      "status": "confirmed",
+      "amount": 12.8,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "bb6be89e260b3278f02cfa1c2726e7e7339c82621a0d6e93809864573cec56a1",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0122-0114-class-1",
+      "status": "confirmed",
+      "amount": 11.85,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "988e1bfc53c45d7c6598e1134cd56a513f30755dc11cc04b54bc003ac5e03be9",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0122-0115-class-1",
+      "status": "confirmed",
+      "amount": 10.6,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "ccd0409a22d17887abb6d1cfdd0166c0db13716f0a35eb9d3090377314ddbcd3",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0122-0116-class-1",
+      "status": "confirmed",
+      "amount": 8.5,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "c21fb36ae9da1cc15f16e11372742a0a58132d849d3bcafd20ba3631215e94be",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0122-0117-class-1",
+      "status": "confirmed",
+      "amount": 7.65,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "0f9ab3494e1cf8d1a9b8860638135b4dfb731ea69cd3289224f21f72b84705dd",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0122-0118-class-1",
+      "status": "confirmed",
+      "amount": 7.1,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "a9cdde340bba670c6bcb0a02bd915aaee8ccba02d79a2306d84ccbffb88c6e74",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0122-0119-class-1",
+      "status": "confirmed",
+      "amount": 6.6,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "3603e5a6a92e112a88c6196a9499c5f4a976522e6490a879db78ec25c8533fef",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0122-0120-class-1",
+      "status": "confirmed",
+      "amount": 3.9,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "be663ad26d9a7917ae836d73219c68d7e683d5aece6843f4225b96e7431f2b34",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0122-0121-class-1",
+      "status": "confirmed",
+      "amount": 1.45,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "9139cdd0a2dc93b77077f8f606baf712f3d6e2ac48e7381f9a41e2253fb293c5",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0122-0121-class-2",
+      "status": "confirmed",
+      "amount": 2.5,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "9139cdd0a2dc93b77077f8f606baf712f3d6e2ac48e7381f9a41e2253fb293c5",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0122-0121-class-3",
+      "status": "confirmed",
+      "amount": 3.25,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "9139cdd0a2dc93b77077f8f606baf712f3d6e2ac48e7381f9a41e2253fb293c5",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0122-0121-class-4",
+      "status": "confirmed",
+      "amount": 3.6,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "9139cdd0a2dc93b77077f8f606baf712f3d6e2ac48e7381f9a41e2253fb293c5",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0122-0123-class-1",
+      "status": "confirmed",
+      "amount": 2.05,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "9c67793b09bbccbae33ff861f0ad982109c0363990045e731d92c39dcb1b7391",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0122-0123-class-2",
+      "status": "confirmed",
+      "amount": 3.55,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "9c67793b09bbccbae33ff861f0ad982109c0363990045e731d92c39dcb1b7391",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0122-0123-class-3",
+      "status": "confirmed",
+      "amount": 4.6,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "9c67793b09bbccbae33ff861f0ad982109c0363990045e731d92c39dcb1b7391",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0122-0123-class-4",
+      "status": "confirmed",
+      "amount": 5.1,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "9c67793b09bbccbae33ff861f0ad982109c0363990045e731d92c39dcb1b7391",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0123-0134-class-1",
+      "status": "confirmed",
+      "amount": 17.95,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "32d71acc822556a61a32544dbf9b824f68c89ce7cb74b3d0dc955d5504c0a153",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0123-0134-class-2",
+      "status": "confirmed",
+      "amount": 31.4,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "32d71acc822556a61a32544dbf9b824f68c89ce7cb74b3d0dc955d5504c0a153",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0123-0134-class-3",
+      "status": "confirmed",
+      "amount": 40.5,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "32d71acc822556a61a32544dbf9b824f68c89ce7cb74b3d0dc955d5504c0a153",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0123-0134-class-4",
+      "status": "confirmed",
+      "amount": 44.85,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "32d71acc822556a61a32544dbf9b824f68c89ce7cb74b3d0dc955d5504c0a153",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0123-0112-class-1",
+      "status": "confirmed",
+      "amount": 16.3,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "92886bfcd9263c905208761ca09dd2aa2d76bce0e8877dc4740ec0b2c8fd6feb",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0123-0113-class-1",
+      "status": "confirmed",
+      "amount": 14.85,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "4121de44760e7a7cc5047e974fe02a9573379829583d5154c44c795c74a62a2a",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0123-0114-class-1",
+      "status": "confirmed",
+      "amount": 13.9,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "dab737762cd6eac4c79bc564db876b1209729418896368e502e2ec9a2c3c01f1",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0123-0115-class-1",
+      "status": "confirmed",
+      "amount": 12.65,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "d5b286213b3923791d3007c9362851dc21db2092a29f8a9f85f8ad658ba468bf",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0123-0116-class-1",
+      "status": "confirmed",
+      "amount": 10.55,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "2c8a192b221197b907534bbd34aa37b9cb0ec9bd39e5d05d99b4e9669cfa9632",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0123-0117-class-1",
+      "status": "confirmed",
+      "amount": 9.7,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "4531ea4b61e1df1331b2a69e9dcd91e18e61d0783f5c795a13688b4b75f71426",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0123-0118-class-1",
+      "status": "confirmed",
+      "amount": 9.15,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "b6023a970851091b52878ebd320c9ea3e328f3cd6791a355f8512615eb2601fc",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0123-0119-class-1",
+      "status": "confirmed",
+      "amount": 8.65,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "6ab5e1410b6c78b3a45cb793838e2927d0c105496ac7a9c13e63a04a277ee2f8",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0123-0120-class-1",
+      "status": "confirmed",
+      "amount": 5.95,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "c134c98209564f3ba37ff6d3fa50df324d40e45c5a6b3e8cdf597c2b77a70d5b",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0123-0121-class-1",
+      "status": "confirmed",
+      "amount": 3.5,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "5af0d809a249b726a25b8a80d0ecc45bbba25096991ba3dbad28c4b6a5c8a6f2",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0123-0122-class-1",
+      "status": "confirmed",
+      "amount": 2.05,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "fe3ca017e12fd592d96c777d80b9c6eaa2a94263e7eb92a80d69b72a0386b847",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0123-0122-class-2",
+      "status": "confirmed",
+      "amount": 3.55,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "fe3ca017e12fd592d96c777d80b9c6eaa2a94263e7eb92a80d69b72a0386b847",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0123-0122-class-3",
+      "status": "confirmed",
+      "amount": 4.6,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "fe3ca017e12fd592d96c777d80b9c6eaa2a94263e7eb92a80d69b72a0386b847",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-network-0123-0122-class-4",
+      "status": "confirmed",
+      "amount": 5.1,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "fe3ca017e12fd592d96c777d80b9c6eaa2a94263e7eb92a80d69b72a0386b847",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-coimbra-norte-fatima-class-1",
+      "status": "confirmed",
+      "amount": 7.65,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "09fad3f06083e6076035337e51a73dfcdce670aa18ac271640e9cd9ca9afa264",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-coimbra-norte-fatima-class-2",
+      "status": "confirmed",
+      "amount": 13.35,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "09fad3f06083e6076035337e51a73dfcdce670aa18ac271640e9cd9ca9afa264",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-coimbra-norte-fatima-class-3",
+      "status": "confirmed",
+      "amount": 17.25,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "09fad3f06083e6076035337e51a73dfcdce670aa18ac271640e9cd9ca9afa264",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-coimbra-norte-fatima-class-4",
+      "status": "confirmed",
+      "amount": 19.05,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "09fad3f06083e6076035337e51a73dfcdce670aa18ac271640e9cd9ca9afa264",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a1-start-inside-paid-network",
+      "status": "unavailable",
+      "amount": null,
+      "reason": "missing_mapping",
+      "vehicleClass": 1,
+      "navigationSha256": "270b48cd73380730a9d3daa20b9e2842f60f0d33632758cb6c12229101c5047c",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-gate-889028787-class-1",
+      "status": "confirmed",
+      "amount": 1.2,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "fbb3bde272a0f6ab27cb14545677b2dba3ce1d738f980a46a28da43c0ebc77db",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-gate-889028787-class-2",
+      "status": "confirmed",
+      "amount": 2.1,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "fbb3bde272a0f6ab27cb14545677b2dba3ce1d738f980a46a28da43c0ebc77db",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-gate-889028787-class-3",
+      "status": "confirmed",
+      "amount": 2.7,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "fbb3bde272a0f6ab27cb14545677b2dba3ce1d738f980a46a28da43c0ebc77db",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-gate-889028787-class-4",
+      "status": "confirmed",
+      "amount": 2.95,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "fbb3bde272a0f6ab27cb14545677b2dba3ce1d738f980a46a28da43c0ebc77db",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-after-889028787",
+      "status": "verifiedFree",
+      "amount": 0,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "5ef971e54e27273f7442269bb2b2084ad14a69d6e2d9fb18822e4315e456a708",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-gate-2327143698-class-1",
+      "status": "confirmed",
+      "amount": 0.65,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "f2b175a18059521b8d3c18ad0209ab718fb62c781ca7b7adb2dcd5ead9fc03f3",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-gate-2327143698-class-2",
+      "status": "confirmed",
+      "amount": 1.1,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "f2b175a18059521b8d3c18ad0209ab718fb62c781ca7b7adb2dcd5ead9fc03f3",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-gate-2327143698-class-3",
+      "status": "confirmed",
+      "amount": 1.45,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "f2b175a18059521b8d3c18ad0209ab718fb62c781ca7b7adb2dcd5ead9fc03f3",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-gate-2327143698-class-4",
+      "status": "confirmed",
+      "amount": 1.6,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "f2b175a18059521b8d3c18ad0209ab718fb62c781ca7b7adb2dcd5ead9fc03f3",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-after-2327143698",
+      "status": "verifiedFree",
+      "amount": 0,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "13fd7b83d08229cb130477ca25427e09aed16e899acb27c84051ad43a376f855",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-gate-2327143697-class-1",
+      "status": "confirmed",
+      "amount": 0.65,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "5994023c0e30efc51a8fc1ef22bbb3694cf3e9514582c11d06581e9e84ba9e25",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-gate-2327143697-class-2",
+      "status": "confirmed",
+      "amount": 1.1,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "5994023c0e30efc51a8fc1ef22bbb3694cf3e9514582c11d06581e9e84ba9e25",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-gate-2327143697-class-3",
+      "status": "confirmed",
+      "amount": 1.45,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "5994023c0e30efc51a8fc1ef22bbb3694cf3e9514582c11d06581e9e84ba9e25",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-gate-2327143697-class-4",
+      "status": "confirmed",
+      "amount": 1.6,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "5994023c0e30efc51a8fc1ef22bbb3694cf3e9514582c11d06581e9e84ba9e25",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-after-2327143697",
+      "status": "verifiedFree",
+      "amount": 0,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "9d35c1424275dbde2710d9c708f36212352b29e2dcabd6ee090aedf41ad649e9",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-gate-469970704-class-1",
+      "status": "confirmed",
+      "amount": 1.2,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "e1999137a5fd475e676739487d5533fb07c5a11e7434cedcb002fb3b5bd44be1",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-gate-469970704-class-2",
+      "status": "confirmed",
+      "amount": 2.1,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "e1999137a5fd475e676739487d5533fb07c5a11e7434cedcb002fb3b5bd44be1",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-gate-469970704-class-3",
+      "status": "confirmed",
+      "amount": 2.7,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "e1999137a5fd475e676739487d5533fb07c5a11e7434cedcb002fb3b5bd44be1",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-gate-469970704-class-4",
+      "status": "confirmed",
+      "amount": 2.95,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "e1999137a5fd475e676739487d5533fb07c5a11e7434cedcb002fb3b5bd44be1",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-after-469970704",
+      "status": "verifiedFree",
+      "amount": 0,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "2c857df3de6ba42cf3b404ac635d601332be0af2b5a7a377aa6aa31942c13fe0",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-gate-517256487-class-1",
+      "status": "confirmed",
+      "amount": 0.65,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "3a178d3d670288eecccdb5d93951684e481727b34748def44e1c956e957a2a52",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-gate-517256487-class-2",
+      "status": "confirmed",
+      "amount": 1.15,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "3a178d3d670288eecccdb5d93951684e481727b34748def44e1c956e957a2a52",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-gate-517256487-class-3",
+      "status": "confirmed",
+      "amount": 1.5,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "3a178d3d670288eecccdb5d93951684e481727b34748def44e1c956e957a2a52",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-gate-517256487-class-4",
+      "status": "confirmed",
+      "amount": 1.65,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "3a178d3d670288eecccdb5d93951684e481727b34748def44e1c956e957a2a52",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-after-517256487",
+      "status": "verifiedFree",
+      "amount": 0,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "a647793b3e2e9d74ef064d344cca19a80c439122a2cba8cf7430b2593f171b79",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-gate-522464085-class-1",
+      "status": "confirmed",
+      "amount": 0.65,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "39fb205db7a7c6c3d1603675d32659b0c9a8688fe27dd66083c0faa6d9610120",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-gate-522464085-class-2",
+      "status": "confirmed",
+      "amount": 1.15,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "39fb205db7a7c6c3d1603675d32659b0c9a8688fe27dd66083c0faa6d9610120",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-gate-522464085-class-3",
+      "status": "confirmed",
+      "amount": 1.5,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "39fb205db7a7c6c3d1603675d32659b0c9a8688fe27dd66083c0faa6d9610120",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-gate-522464085-class-4",
+      "status": "confirmed",
+      "amount": 1.65,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "39fb205db7a7c6c3d1603675d32659b0c9a8688fe27dd66083c0faa6d9610120",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-after-522464085",
+      "status": "verifiedFree",
+      "amount": 0,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "9afac9977c7c77484f18066a5669f73b8becf80bd7dbcfbd6c0d1f812d81fab2",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-unflagged-ranholas-class-1",
+      "status": "confirmed",
+      "amount": 1.2,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "c24575bab1b18af39c53e3fabc99de18e4b6355a42a4acb392d495f86ac4b405",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-unflagged-ranholas-class-2",
+      "status": "confirmed",
+      "amount": 2.1,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "c24575bab1b18af39c53e3fabc99de18e4b6355a42a4acb392d495f86ac4b405",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-unflagged-ranholas-class-3",
+      "status": "confirmed",
+      "amount": 2.7,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "c24575bab1b18af39c53e3fabc99de18e4b6355a42a4acb392d495f86ac4b405",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-unflagged-ranholas-class-4",
+      "status": "confirmed",
+      "amount": 2.95,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "c24575bab1b18af39c53e3fabc99de18e4b6355a42a4acb392d495f86ac4b405",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a28-gate-133209722-class-1",
+      "status": "confirmed",
+      "amount": 0.55,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "d02e34a1dc3c913a8b067ea74643d1e33e6f8c5692aacbdf14fc5bc7a1c2f903",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a28-gate-133209722-class-2",
+      "status": "confirmed",
+      "amount": 1.05,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "d02e34a1dc3c913a8b067ea74643d1e33e6f8c5692aacbdf14fc5bc7a1c2f903",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a28-gate-133209722-class-3",
+      "status": "confirmed",
+      "amount": 1.35,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "d02e34a1dc3c913a8b067ea74643d1e33e6f8c5692aacbdf14fc5bc7a1c2f903",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a28-gate-133209722-class-4",
+      "status": "confirmed",
+      "amount": 1.5,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "d02e34a1dc3c913a8b067ea74643d1e33e6f8c5692aacbdf14fc5bc7a1c2f903",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a28-after-133209722",
+      "status": "verifiedFree",
+      "amount": 0,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "83d0b4acf927f430f732db1bb19318b83758d7a93c245fecf6befdfe22fa5637",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a28-gate-2193465736-class-1",
+      "status": "confirmed",
+      "amount": 0.8,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "2b5837329f17687383d71d12db61509cefa8c3e5f11bcd9a8696ab0fbefe2715",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a28-gate-2193465736-class-2",
+      "status": "confirmed",
+      "amount": 1.3,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "2b5837329f17687383d71d12db61509cefa8c3e5f11bcd9a8696ab0fbefe2715",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a28-gate-2193465736-class-3",
+      "status": "confirmed",
+      "amount": 1.75,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "2b5837329f17687383d71d12db61509cefa8c3e5f11bcd9a8696ab0fbefe2715",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a28-gate-2193465736-class-4",
+      "status": "confirmed",
+      "amount": 1.95,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "2b5837329f17687383d71d12db61509cefa8c3e5f11bcd9a8696ab0fbefe2715",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a28-after-2193465736",
+      "status": "verifiedFree",
+      "amount": 0,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "ea5adfd70b34e4a10031d56ef79b2470feb4e3744cd84b59f5b9ebb21d3922d3",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a28-gate-133135296-class-1",
+      "status": "confirmed",
+      "amount": 0.55,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "7a1a60f478d41152f66759fb61e2477e1747f8d1dd346070ba343ece296e4dd6",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a28-gate-133135296-class-2",
+      "status": "confirmed",
+      "amount": 1.05,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "7a1a60f478d41152f66759fb61e2477e1747f8d1dd346070ba343ece296e4dd6",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a28-gate-133135296-class-3",
+      "status": "confirmed",
+      "amount": 1.35,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "7a1a60f478d41152f66759fb61e2477e1747f8d1dd346070ba343ece296e4dd6",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a28-gate-133135296-class-4",
+      "status": "confirmed",
+      "amount": 1.5,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "7a1a60f478d41152f66759fb61e2477e1747f8d1dd346070ba343ece296e4dd6",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a28-after-133135296",
+      "status": "verifiedFree",
+      "amount": 0,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "c2833eeef9c6864ab60d0bb2ad2e1974249653dba3965974a3f35563e2055157",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a28-gate-133226800-class-1",
+      "status": "confirmed",
+      "amount": 0.8,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "531f3f5a7c4fd232a8afea48ab46ccc14a084f9135e37018419a3273a54fd7a9",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a28-gate-133226800-class-2",
+      "status": "confirmed",
+      "amount": 1.3,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "531f3f5a7c4fd232a8afea48ab46ccc14a084f9135e37018419a3273a54fd7a9",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a28-gate-133226800-class-3",
+      "status": "confirmed",
+      "amount": 1.75,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "531f3f5a7c4fd232a8afea48ab46ccc14a084f9135e37018419a3273a54fd7a9",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a28-gate-133226800-class-4",
+      "status": "confirmed",
+      "amount": 1.95,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "531f3f5a7c4fd232a8afea48ab46ccc14a084f9135e37018419a3273a54fd7a9",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a28-after-133226800",
+      "status": "verifiedFree",
+      "amount": 0,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "644ca3a3a3367cc766312fbda53fdd85a6fd9c567525decfae16e731009b9902",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a28-both-north-class-1",
+      "status": "confirmed",
+      "amount": 1.35,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "8da1ea214b1ac114e43348ad71b096d3a85291ed474898e88126b3a4be8042dd",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a28-both-north-class-2",
+      "status": "confirmed",
+      "amount": 2.35,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "8da1ea214b1ac114e43348ad71b096d3a85291ed474898e88126b3a4be8042dd",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a28-both-north-class-3",
+      "status": "confirmed",
+      "amount": 3.1,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "8da1ea214b1ac114e43348ad71b096d3a85291ed474898e88126b3a4be8042dd",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a28-both-north-class-4",
+      "status": "confirmed",
+      "amount": 3.45,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "8da1ea214b1ac114e43348ad71b096d3a85291ed474898e88126b3a4be8042dd",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a28-both-south-class-1",
+      "status": "confirmed",
+      "amount": 1.35,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "8b0b32513ab3b76b61cd8d8273f3b9358fa2395540ca5da066a19718b3ece9ae",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a28-both-south-class-2",
+      "status": "confirmed",
+      "amount": 2.35,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "8b0b32513ab3b76b61cd8d8273f3b9358fa2395540ca5da066a19718b3ece9ae",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a28-both-south-class-3",
+      "status": "confirmed",
+      "amount": 3.1,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "8b0b32513ab3b76b61cd8d8273f3b9358fa2395540ca5da066a19718b3ece9ae",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a28-both-south-class-4",
+      "status": "confirmed",
+      "amount": 3.45,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "8b0b32513ab3b76b61cd8d8273f3b9358fa2395540ca5da066a19718b3ece9ae",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a5-carcavelos-i-gate-3950368056-class-1",
+      "status": "confirmed",
+      "amount": 0.7,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "33b55aecb498863f88bad5801fefd7c9ee9b6d0f8db90ec7b79e1b8eb82e8807",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a5-carcavelos-i-gate-3950368056-class-2",
+      "status": "confirmed",
+      "amount": 1.35,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "33b55aecb498863f88bad5801fefd7c9ee9b6d0f8db90ec7b79e1b8eb82e8807",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a5-carcavelos-i-gate-3950368056-class-3",
+      "status": "confirmed",
+      "amount": 1.35,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "33b55aecb498863f88bad5801fefd7c9ee9b6d0f8db90ec7b79e1b8eb82e8807",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a5-carcavelos-i-gate-3950368056-class-4",
+      "status": "confirmed",
+      "amount": 1.35,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "33b55aecb498863f88bad5801fefd7c9ee9b6d0f8db90ec7b79e1b8eb82e8807",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a5-carcavelos-i-after-3950368056",
+      "status": "verifiedFree",
+      "amount": 0,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "213c8a9d5c42557e9b0e05a297e6c874b5c43cb5a87de4117e0fe95f01d439a3",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a5-oeiras-i-gate-3751374533-class-1",
+      "status": "confirmed",
+      "amount": 0.4,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "22df7b6dc65f9a798e3d508f6fe0aa9d4c4c80d919fcc14428ff0c8a9a1d2bcb",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a5-oeiras-i-gate-3751374533-class-2",
+      "status": "confirmed",
+      "amount": 0.75,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "22df7b6dc65f9a798e3d508f6fe0aa9d4c4c80d919fcc14428ff0c8a9a1d2bcb",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a5-oeiras-i-gate-3751374533-class-3",
+      "status": "confirmed",
+      "amount": 0.75,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "22df7b6dc65f9a798e3d508f6fe0aa9d4c4c80d919fcc14428ff0c8a9a1d2bcb",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a5-oeiras-i-gate-3751374533-class-4",
+      "status": "confirmed",
+      "amount": 0.75,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "22df7b6dc65f9a798e3d508f6fe0aa9d4c4c80d919fcc14428ff0c8a9a1d2bcb",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a5-oeiras-i-after-3751374533",
+      "status": "verifiedFree",
+      "amount": 0,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "a14bde6525db4c9a754c707a59a83fdd4ef06f8784f0b24ce183e35f5b1371e9",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a5-carcavelos-i-gate-9588718316-class-1",
+      "status": "confirmed",
+      "amount": 0.7,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "074c52f9d6f53d1992dac104b8300e23f62617b87db0a787aef32e3e0666bcdd",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a5-carcavelos-i-gate-9588718316-class-2",
+      "status": "confirmed",
+      "amount": 1.35,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "074c52f9d6f53d1992dac104b8300e23f62617b87db0a787aef32e3e0666bcdd",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a5-carcavelos-i-gate-9588718316-class-3",
+      "status": "confirmed",
+      "amount": 1.35,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "074c52f9d6f53d1992dac104b8300e23f62617b87db0a787aef32e3e0666bcdd",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a5-carcavelos-i-gate-9588718316-class-4",
+      "status": "confirmed",
+      "amount": 1.35,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "074c52f9d6f53d1992dac104b8300e23f62617b87db0a787aef32e3e0666bcdd",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a5-carcavelos-i-after-9588718316",
+      "status": "verifiedFree",
+      "amount": 0,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "29735a1c8b06f50d8dff8b2985883a46ec3dd94557d69e7764bdf57cc2735139",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a5-oeiras-i-gate-3751374537-class-1",
+      "status": "confirmed",
+      "amount": 0.4,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "d2dcaca7c05c55035828f3f0e2d21c24f7333dc0eec03fdc2ba8f3cf3d48d61c",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a5-oeiras-i-gate-3751374537-class-2",
+      "status": "confirmed",
+      "amount": 0.75,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "d2dcaca7c05c55035828f3f0e2d21c24f7333dc0eec03fdc2ba8f3cf3d48d61c",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a5-oeiras-i-gate-3751374537-class-3",
+      "status": "confirmed",
+      "amount": 0.75,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "d2dcaca7c05c55035828f3f0e2d21c24f7333dc0eec03fdc2ba8f3cf3d48d61c",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a5-oeiras-i-gate-3751374537-class-4",
+      "status": "confirmed",
+      "amount": 0.75,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "d2dcaca7c05c55035828f3f0e2d21c24f7333dc0eec03fdc2ba8f3cf3d48d61c",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a5-oeiras-i-after-3751374537",
+      "status": "verifiedFree",
+      "amount": 0,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "e51e4566b01f96533c1dcb6539164b833ce30f94c270290724413acd39c35e67",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a5-oeiras-i-full-ikea-class-1",
+      "status": "confirmed",
+      "amount": 0.4,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "f1116c08125380f87a2aa1367f08d2711f60a797a9cb478dd9d253d05bf0bc18",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a5-oeiras-i-full-ikea-class-2",
+      "status": "confirmed",
+      "amount": 0.75,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "f1116c08125380f87a2aa1367f08d2711f60a797a9cb478dd9d253d05bf0bc18",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a5-oeiras-i-full-ikea-class-3",
+      "status": "confirmed",
+      "amount": 0.75,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "f1116c08125380f87a2aa1367f08d2711f60a797a9cb478dd9d253d05bf0bc18",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a5-oeiras-i-full-ikea-class-4",
+      "status": "confirmed",
+      "amount": 0.75,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "f1116c08125380f87a2aa1367f08d2711f60a797a9cb478dd9d253d05bf0bc18",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a5-carcavelos-i-full-ikea-class-1",
+      "status": "confirmed",
+      "amount": 0.7,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "c04c72e792154c09acce898367ed636c0e4c13c6104ec1b842b9f18e52f74ff3",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a5-carcavelos-i-full-ikea-class-2",
+      "status": "confirmed",
+      "amount": 1.35,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "c04c72e792154c09acce898367ed636c0e4c13c6104ec1b842b9f18e52f74ff3",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a5-carcavelos-i-full-ikea-class-3",
+      "status": "confirmed",
+      "amount": 1.35,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "c04c72e792154c09acce898367ed636c0e4c13c6104ec1b842b9f18e52f74ff3",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a5-carcavelos-i-full-ikea-class-4",
+      "status": "confirmed",
+      "amount": 1.35,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "c04c72e792154c09acce898367ed636c0e4c13c6104ec1b842b9f18e52f74ff3",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "plaza-0-class-1",
+      "status": "confirmed",
+      "amount": 1.6,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "698c032ba0419266df0f28cccdd12d755c069aef5d1a698a4f88f823a00fa982",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "plaza-0-class-2",
+      "status": "confirmed",
+      "amount": 3.1,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "698c032ba0419266df0f28cccdd12d755c069aef5d1a698a4f88f823a00fa982",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "plaza-0-class-3",
+      "status": "confirmed",
+      "amount": 3.1,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "698c032ba0419266df0f28cccdd12d755c069aef5d1a698a4f88f823a00fa982",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "plaza-0-class-4",
+      "status": "confirmed",
+      "amount": 3.1,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "698c032ba0419266df0f28cccdd12d755c069aef5d1a698a4f88f823a00fa982",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "after-plaza-0",
+      "status": "verifiedFree",
+      "amount": 0,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "cab12e7630cad05feeda9cfbae028fd3ae1d0fbbc4f9d293eab0bfd9a23d2b5f",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "plaza-1-class-1",
+      "status": "confirmed",
+      "amount": 1.6,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "698c032ba0419266df0f28cccdd12d755c069aef5d1a698a4f88f823a00fa982",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "plaza-1-class-2",
+      "status": "confirmed",
+      "amount": 3.1,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "698c032ba0419266df0f28cccdd12d755c069aef5d1a698a4f88f823a00fa982",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "plaza-1-class-3",
+      "status": "confirmed",
+      "amount": 3.1,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "698c032ba0419266df0f28cccdd12d755c069aef5d1a698a4f88f823a00fa982",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "plaza-1-class-4",
+      "status": "confirmed",
+      "amount": 3.1,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "698c032ba0419266df0f28cccdd12d755c069aef5d1a698a4f88f823a00fa982",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "after-plaza-1",
+      "status": "verifiedFree",
+      "amount": 0,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "cab12e7630cad05feeda9cfbae028fd3ae1d0fbbc4f9d293eab0bfd9a23d2b5f",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "plaza-2-class-1",
+      "status": "confirmed",
+      "amount": 1.6,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "d2bddce3e440433853069ea6f5e3e8bd574ef5285c5ac6ecb0c45df8b46d3af7",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "plaza-2-class-2",
+      "status": "confirmed",
+      "amount": 3.1,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "d2bddce3e440433853069ea6f5e3e8bd574ef5285c5ac6ecb0c45df8b46d3af7",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "plaza-2-class-3",
+      "status": "confirmed",
+      "amount": 3.1,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "d2bddce3e440433853069ea6f5e3e8bd574ef5285c5ac6ecb0c45df8b46d3af7",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "plaza-2-class-4",
+      "status": "confirmed",
+      "amount": 3.1,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "d2bddce3e440433853069ea6f5e3e8bd574ef5285c5ac6ecb0c45df8b46d3af7",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "after-plaza-2",
+      "status": "verifiedFree",
+      "amount": 0,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "30b97568e6abd4df7d12ebfef2d501b71ff9044beb81e4fbd46f453a17e938a2",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "plaza-3-class-1",
+      "status": "confirmed",
+      "amount": 1.6,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "af167683cc4e84860b5bf6f17866936f799f6880bddf42cb0c7794b02435d447",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "plaza-3-class-2",
+      "status": "confirmed",
+      "amount": 3.1,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "af167683cc4e84860b5bf6f17866936f799f6880bddf42cb0c7794b02435d447",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "plaza-3-class-3",
+      "status": "confirmed",
+      "amount": 3.1,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "af167683cc4e84860b5bf6f17866936f799f6880bddf42cb0c7794b02435d447",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "plaza-3-class-4",
+      "status": "confirmed",
+      "amount": 3.1,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "af167683cc4e84860b5bf6f17866936f799f6880bddf42cb0c7794b02435d447",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "after-plaza-3",
+      "status": "verifiedFree",
+      "amount": 0,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "30b97568e6abd4df7d12ebfef2d501b71ff9044beb81e4fbd46f453a17e938a2",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "unreviewed-city-approaches",
+      "status": "estimated",
+      "amount": 1.18,
+      "reason": "unreviewed_edge",
+      "vehicleClass": 1,
+      "navigationSha256": "bb789775b3890a15f1d69a283bebe9214d0fe6222c61195e97e8ed6e1f6c56af",
+      "firstBlockingEdge": 38409,
+      "unreviewedEdges": 198
+    },
+    {
+      "id": "ikea-loures-2645-575-south-class-1",
+      "status": "confirmed",
+      "amount": 1.6,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "a27c18ca9c2e33668cf81f166ecf45b13470d6c8003e94a89650f248033f67a3",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "ikea-loures-2645-575-south-class-2",
+      "status": "confirmed",
+      "amount": 3.1,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "a27c18ca9c2e33668cf81f166ecf45b13470d6c8003e94a89650f248033f67a3",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "ikea-loures-2645-575-south-class-3",
+      "status": "confirmed",
+      "amount": 3.1,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "a27c18ca9c2e33668cf81f166ecf45b13470d6c8003e94a89650f248033f67a3",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "ikea-loures-2645-575-south-class-4",
+      "status": "confirmed",
+      "amount": 3.1,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "a27c18ca9c2e33668cf81f166ecf45b13470d6c8003e94a89650f248033f67a3",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "ikea-loures-2645-575-north-class-1",
+      "status": "confirmed",
+      "amount": 1.6,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "edc9007f45f079e11d7ff9bc3e4711c228d352996cdb27dd9f77f29ec82a6486",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "ikea-loures-2645-575-north-class-2",
+      "status": "confirmed",
+      "amount": 3.1,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "edc9007f45f079e11d7ff9bc3e4711c228d352996cdb27dd9f77f29ec82a6486",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "ikea-loures-2645-575-north-class-3",
+      "status": "confirmed",
+      "amount": 3.1,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "edc9007f45f079e11d7ff9bc3e4711c228d352996cdb27dd9f77f29ec82a6486",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "ikea-loures-2645-575-north-class-4",
+      "status": "confirmed",
+      "amount": 3.1,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "edc9007f45f079e11d7ff9bc3e4711c228d352996cdb27dd9f77f29ec82a6486",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-queluz-pv-loures-class-1",
+      "status": "confirmed",
+      "amount": 2.15,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "67cd87e96410e1445c0295431e94e30fb4ab475243e4d5eca6dc68e0fd337be1",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-queluz-pv-loures-class-2",
+      "status": "confirmed",
+      "amount": 3.75,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "67cd87e96410e1445c0295431e94e30fb4ab475243e4d5eca6dc68e0fd337be1",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-queluz-pv-loures-class-3",
+      "status": "confirmed",
+      "amount": 4.85,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "67cd87e96410e1445c0295431e94e30fb4ab475243e4d5eca6dc68e0fd337be1",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-queluz-pv-loures-class-4",
+      "status": "confirmed",
+      "amount": 5.4,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "67cd87e96410e1445c0295431e94e30fb4ab475243e4d5eca6dc68e0fd337be1",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-queluz-ii-loures-class-1",
+      "status": "confirmed",
+      "amount": 1.8,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "fea8057234136f788b40a6f90c4ca5990eab7fc591840d4a6f4885456740ce82",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-queluz-ii-loures-class-2",
+      "status": "confirmed",
+      "amount": 3.1,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "fea8057234136f788b40a6f90c4ca5990eab7fc591840d4a6f4885456740ce82",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-queluz-ii-loures-class-3",
+      "status": "confirmed",
+      "amount": 4,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "fea8057234136f788b40a6f90c4ca5990eab7fc591840d4a6f4885456740ce82",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-queluz-ii-loures-class-4",
+      "status": "confirmed",
+      "amount": 4.45,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "fea8057234136f788b40a6f90c4ca5990eab7fc591840d4a6f4885456740ce82",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-pontinha-loures-class-1",
+      "status": "confirmed",
+      "amount": 1.15,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "2200f0badbc1e0505b8449178f211087daf1a21e0ec0e32e38de0f2a3fbbecf9",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-pontinha-loures-class-2",
+      "status": "confirmed",
+      "amount": 1.95,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "2200f0badbc1e0505b8449178f211087daf1a21e0ec0e32e38de0f2a3fbbecf9",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-pontinha-loures-class-3",
+      "status": "confirmed",
+      "amount": 2.55,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "2200f0badbc1e0505b8449178f211087daf1a21e0ec0e32e38de0f2a3fbbecf9",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-pontinha-loures-class-4",
+      "status": "confirmed",
+      "amount": 2.8,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "2200f0badbc1e0505b8449178f211087daf1a21e0ec0e32e38de0f2a3fbbecf9",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-odivelas-loures-class-1",
+      "status": "confirmed",
+      "amount": 0.4,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "7c3f81ef1b29da7d760feeee990922d13d9b73b6b71fef0ae30e3e9a483fe5a8",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-odivelas-loures-class-2",
+      "status": "confirmed",
+      "amount": 0.65,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "7c3f81ef1b29da7d760feeee990922d13d9b73b6b71fef0ae30e3e9a483fe5a8",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-odivelas-loures-class-3",
+      "status": "confirmed",
+      "amount": 0.85,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "7c3f81ef1b29da7d760feeee990922d13d9b73b6b71fef0ae30e3e9a483fe5a8",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-odivelas-loures-class-4",
+      "status": "confirmed",
+      "amount": 0.95,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "7c3f81ef1b29da7d760feeee990922d13d9b73b6b71fef0ae30e3e9a483fe5a8",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-loures-odivelas-class-1",
+      "status": "confirmed",
+      "amount": 0.4,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "46ceef6edb9f1dee8beb98447fafc0231c90a0a3df3ca0a203768041c35e1398",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-loures-odivelas-class-2",
+      "status": "confirmed",
+      "amount": 0.65,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "46ceef6edb9f1dee8beb98447fafc0231c90a0a3df3ca0a203768041c35e1398",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-loures-odivelas-class-3",
+      "status": "confirmed",
+      "amount": 0.85,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "46ceef6edb9f1dee8beb98447fafc0231c90a0a3df3ca0a203768041c35e1398",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-loures-odivelas-class-4",
+      "status": "confirmed",
+      "amount": 0.95,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "46ceef6edb9f1dee8beb98447fafc0231c90a0a3df3ca0a203768041c35e1398",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-loures-queluz-ii-class-1",
+      "status": "confirmed",
+      "amount": 1.8,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "0ae25d80a717f47d17600f1befcdf74d2027a5037784ca2856b4159b1b0b5838",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-loures-queluz-ii-class-2",
+      "status": "confirmed",
+      "amount": 3.1,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "0ae25d80a717f47d17600f1befcdf74d2027a5037784ca2856b4159b1b0b5838",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-loures-queluz-ii-class-3",
+      "status": "confirmed",
+      "amount": 4,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "0ae25d80a717f47d17600f1befcdf74d2027a5037784ca2856b4159b1b0b5838",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-loures-queluz-ii-class-4",
+      "status": "confirmed",
+      "amount": 4.45,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "0ae25d80a717f47d17600f1befcdf74d2027a5037784ca2856b4159b1b0b5838",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-zambujal-loures-class-1",
+      "status": "confirmed",
+      "amount": 0.35,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "b18cdc7893dcba423a58bef5c2f18951d0c24fb418fcf440f1954a8910ff69d4",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-zambujal-loures-class-2",
+      "status": "confirmed",
+      "amount": 0.65,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "b18cdc7893dcba423a58bef5c2f18951d0c24fb418fcf440f1954a8910ff69d4",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-zambujal-loures-class-3",
+      "status": "confirmed",
+      "amount": 0.85,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "b18cdc7893dcba423a58bef5c2f18951d0c24fb418fcf440f1954a8910ff69d4",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-zambujal-loures-class-4",
+      "status": "confirmed",
+      "amount": 0.95,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "b18cdc7893dcba423a58bef5c2f18951d0c24fb418fcf440f1954a8910ff69d4",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-loures-zambujal-class-1",
+      "status": "confirmed",
+      "amount": 0.35,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "597591327fa4393ec8f989e368363ca0ba77d4a65cc56372ba203bfb291741cf",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-loures-zambujal-class-2",
+      "status": "confirmed",
+      "amount": 0.65,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "597591327fa4393ec8f989e368363ca0ba77d4a65cc56372ba203bfb291741cf",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-loures-zambujal-class-3",
+      "status": "confirmed",
+      "amount": 0.85,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "597591327fa4393ec8f989e368363ca0ba77d4a65cc56372ba203bfb291741cf",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-loures-zambujal-class-4",
+      "status": "confirmed",
+      "amount": 0.95,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "597591327fa4393ec8f989e368363ca0ba77d4a65cc56372ba203bfb291741cf",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-a9-idanha-ikea-class-1",
+      "status": "confirmed",
+      "amount": 2.15,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "fa0988d8f36a648793ebb38f0d83431f2742a8083935736a4626d7bce6b107fa",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-a9-idanha-ikea-class-2",
+      "status": "confirmed",
+      "amount": 3.7,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "fa0988d8f36a648793ebb38f0d83431f2742a8083935736a4626d7bce6b107fa",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-a9-idanha-ikea-class-3",
+      "status": "confirmed",
+      "amount": 4.8,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "fa0988d8f36a648793ebb38f0d83431f2742a8083935736a4626d7bce6b107fa",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-a9-idanha-ikea-class-4",
+      "status": "confirmed",
+      "amount": 5.3,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "fa0988d8f36a648793ebb38f0d83431f2742a8083935736a4626d7bce6b107fa",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-a9-sacotes-ikea-class-1",
+      "status": "confirmed",
+      "amount": 2.8,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "9294b59dab22ee41fca89039d8a7fe28db9d7d87f14aefaaf2e6279ac9ab8ce8",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-a9-sacotes-ikea-class-2",
+      "status": "confirmed",
+      "amount": 4.8,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "9294b59dab22ee41fca89039d8a7fe28db9d7d87f14aefaaf2e6279ac9ab8ce8",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-a9-sacotes-ikea-class-3",
+      "status": "confirmed",
+      "amount": 6.25,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "9294b59dab22ee41fca89039d8a7fe28db9d7d87f14aefaaf2e6279ac9ab8ce8",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-a9-sacotes-ikea-class-4",
+      "status": "confirmed",
+      "amount": 6.9,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "9294b59dab22ee41fca89039d8a7fe28db9d7d87f14aefaaf2e6279ac9ab8ce8",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-a16-loures-idanha-class-1",
+      "status": "confirmed",
+      "amount": 2.15,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "19e30ff2a68d422a2fe8dd1a5b8aaafcb598ccc2724e5f4d0010d70ac2aba7ce",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-a16-loures-idanha-class-2",
+      "status": "confirmed",
+      "amount": 3.7,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "19e30ff2a68d422a2fe8dd1a5b8aaafcb598ccc2724e5f4d0010d70ac2aba7ce",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-a16-loures-idanha-class-3",
+      "status": "confirmed",
+      "amount": 4.8,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "19e30ff2a68d422a2fe8dd1a5b8aaafcb598ccc2724e5f4d0010d70ac2aba7ce",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-a16-loures-idanha-class-4",
+      "status": "confirmed",
+      "amount": 5.3,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "19e30ff2a68d422a2fe8dd1a5b8aaafcb598ccc2724e5f4d0010d70ac2aba7ce",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-a9-missing-physical-access-class-1",
+      "status": "unavailable",
+      "amount": null,
+      "reason": "missing_access_crossing",
+      "vehicleClass": 1,
+      "navigationSha256": "3ae88af6473cd3124e4bb8d3481d7768b9c70c5cd80f5a06d36900b606aab707",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-a9-missing-physical-access-class-2",
+      "status": "unavailable",
+      "amount": null,
+      "reason": "missing_access_crossing",
+      "vehicleClass": 2,
+      "navigationSha256": "3ae88af6473cd3124e4bb8d3481d7768b9c70c5cd80f5a06d36900b606aab707",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-a9-missing-physical-access-class-3",
+      "status": "unavailable",
+      "amount": null,
+      "reason": "missing_access_crossing",
+      "vehicleClass": 3,
+      "navigationSha256": "3ae88af6473cd3124e4bb8d3481d7768b9c70c5cd80f5a06d36900b606aab707",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-a9-missing-physical-access-class-4",
+      "status": "unavailable",
+      "amount": null,
+      "reason": "missing_access_crossing",
+      "vehicleClass": 4,
+      "navigationSha256": "3ae88af6473cd3124e4bb8d3481d7768b9c70c5cd80f5a06d36900b606aab707",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-start-inside-queluz-loures-class-1",
+      "status": "unavailable",
+      "amount": null,
+      "reason": "missing_mapping",
+      "vehicleClass": 1,
+      "navigationSha256": "3dc28ce937559daea7fdfba761ea7315536cdee7f5a8bbcec94404aaf9a8794e",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-start-inside-queluz-loures-class-2",
+      "status": "unavailable",
+      "amount": null,
+      "reason": "missing_mapping",
+      "vehicleClass": 2,
+      "navigationSha256": "3dc28ce937559daea7fdfba761ea7315536cdee7f5a8bbcec94404aaf9a8794e",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-start-inside-queluz-loures-class-3",
+      "status": "unavailable",
+      "amount": null,
+      "reason": "missing_mapping",
+      "vehicleClass": 3,
+      "navigationSha256": "3dc28ce937559daea7fdfba761ea7315536cdee7f5a8bbcec94404aaf9a8794e",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-start-inside-queluz-loures-class-4",
+      "status": "unavailable",
+      "amount": null,
+      "reason": "missing_mapping",
+      "vehicleClass": 4,
+      "navigationSha256": "3dc28ce937559daea7fdfba761ea7315536cdee7f5a8bbcec94404aaf9a8794e",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-queluz-pv-alverca-class-1",
+      "status": "confirmed",
+      "amount": 3.75,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "eafc9aad53d44ea926f5846b0c8064570c4f2ac5966d483cd54dbdb72b64e0f1",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-queluz-pv-alverca-class-2",
+      "status": "confirmed",
+      "amount": 6.6,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "eafc9aad53d44ea926f5846b0c8064570c4f2ac5966d483cd54dbdb72b64e0f1",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-queluz-pv-alverca-class-3",
+      "status": "confirmed",
+      "amount": 8.5,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "eafc9aad53d44ea926f5846b0c8064570c4f2ac5966d483cd54dbdb72b64e0f1",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-queluz-pv-alverca-class-4",
+      "status": "confirmed",
+      "amount": 9.45,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "eafc9aad53d44ea926f5846b0c8064570c4f2ac5966d483cd54dbdb72b64e0f1",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-alverca-queluz-pv-class-1",
+      "status": "confirmed",
+      "amount": 3.75,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "35cd67b8b6c44bf121c37b125b08aee7e4b0cc14ad74cc6d3b84f7e265338447",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-alverca-queluz-pv-class-2",
+      "status": "confirmed",
+      "amount": 6.6,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "35cd67b8b6c44bf121c37b125b08aee7e4b0cc14ad74cc6d3b84f7e265338447",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-alverca-queluz-pv-class-3",
+      "status": "confirmed",
+      "amount": 8.5,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "35cd67b8b6c44bf121c37b125b08aee7e4b0cc14ad74cc6d3b84f7e265338447",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-alverca-queluz-pv-class-4",
+      "status": "confirmed",
+      "amount": 9.45,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "35cd67b8b6c44bf121c37b125b08aee7e4b0cc14ad74cc6d3b84f7e265338447",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-queluz-ii-alverca-node-class-1",
+      "status": "confirmed",
+      "amount": 3.4,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "98a832a13e5b67e3743b0d7557f66c194f4cde8220a7585a83ed8aa1eb0e3700",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-queluz-ii-alverca-node-class-2",
+      "status": "confirmed",
+      "amount": 5.95,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "98a832a13e5b67e3743b0d7557f66c194f4cde8220a7585a83ed8aa1eb0e3700",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-queluz-ii-alverca-node-class-3",
+      "status": "confirmed",
+      "amount": 7.65,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "98a832a13e5b67e3743b0d7557f66c194f4cde8220a7585a83ed8aa1eb0e3700",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-queluz-ii-alverca-node-class-4",
+      "status": "confirmed",
+      "amount": 8.5,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "98a832a13e5b67e3743b0d7557f66c194f4cde8220a7585a83ed8aa1eb0e3700",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-a9-idanha-alverca-class-1",
+      "status": "confirmed",
+      "amount": 3.75,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "79f0d43bfdf62774576985dde85c2e65e116c8aea0e95ab42938237652f90610",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-a9-idanha-alverca-class-2",
+      "status": "confirmed",
+      "amount": 6.55,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "79f0d43bfdf62774576985dde85c2e65e116c8aea0e95ab42938237652f90610",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-a9-idanha-alverca-class-3",
+      "status": "confirmed",
+      "amount": 8.45,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "79f0d43bfdf62774576985dde85c2e65e116c8aea0e95ab42938237652f90610",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-a9-idanha-alverca-class-4",
+      "status": "confirmed",
+      "amount": 9.35,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "79f0d43bfdf62774576985dde85c2e65e116c8aea0e95ab42938237652f90610",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-local-idanha-2812434001-class-1",
+      "status": "confirmed",
+      "amount": 0.65,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "afc49cf960025c853df60a89c3dcefae64f66202832bf0452376cf285c985290",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-local-idanha-2812434001-class-2",
+      "status": "confirmed",
+      "amount": 1.15,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "afc49cf960025c853df60a89c3dcefae64f66202832bf0452376cf285c985290",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-local-idanha-2812434001-class-3",
+      "status": "confirmed",
+      "amount": 1.5,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "afc49cf960025c853df60a89c3dcefae64f66202832bf0452376cf285c985290",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-local-idanha-2812434001-class-4",
+      "status": "confirmed",
+      "amount": 1.65,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "afc49cf960025c853df60a89c3dcefae64f66202832bf0452376cf285c985290",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-local-idanha-1935980350-class-1",
+      "status": "confirmed",
+      "amount": 0.65,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "c2b2daec74042320c8a73485627fee241a1d0598666a4d552389ec5a57f7f5a6",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-local-idanha-1935980350-class-2",
+      "status": "confirmed",
+      "amount": 1.15,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "c2b2daec74042320c8a73485627fee241a1d0598666a4d552389ec5a57f7f5a6",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-local-idanha-1935980350-class-3",
+      "status": "confirmed",
+      "amount": 1.5,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "c2b2daec74042320c8a73485627fee241a1d0598666a4d552389ec5a57f7f5a6",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a16-local-idanha-1935980350-class-4",
+      "status": "confirmed",
+      "amount": 1.65,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "c2b2daec74042320c8a73485627fee241a1d0598666a4d552389ec5a57f7f5a6",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-alverca-node-queluz-ii-class-1",
+      "status": "confirmed",
+      "amount": 3.4,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "78f336cff08467bfc4005a0c4d3e7c55a2be1ad6666f7cd9e69e2e7f8fb540a5",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-alverca-node-queluz-ii-class-2",
+      "status": "confirmed",
+      "amount": 5.95,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "78f336cff08467bfc4005a0c4d3e7c55a2be1ad6666f7cd9e69e2e7f8fb540a5",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-alverca-node-queluz-ii-class-3",
+      "status": "confirmed",
+      "amount": 7.65,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "78f336cff08467bfc4005a0c4d3e7c55a2be1ad6666f7cd9e69e2e7f8fb540a5",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-alverca-node-queluz-ii-class-4",
+      "status": "confirmed",
+      "amount": 8.5,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "78f336cff08467bfc4005a0c4d3e7c55a2be1ad6666f7cd9e69e2e7f8fb540a5",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-queluz-ii-alverca-west-class-1",
+      "status": "confirmed",
+      "amount": 3.4,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "66fbc3ff740bedeec69960736003d5377a0fd804a35b3886228dbdb9182b9d8d",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-queluz-ii-alverca-west-class-2",
+      "status": "confirmed",
+      "amount": 5.95,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "66fbc3ff740bedeec69960736003d5377a0fd804a35b3886228dbdb9182b9d8d",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-queluz-ii-alverca-west-class-3",
+      "status": "confirmed",
+      "amount": 7.65,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "66fbc3ff740bedeec69960736003d5377a0fd804a35b3886228dbdb9182b9d8d",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-queluz-ii-alverca-west-class-4",
+      "status": "confirmed",
+      "amount": 8.5,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "66fbc3ff740bedeec69960736003d5377a0fd804a35b3886228dbdb9182b9d8d",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-lane-9706740786-class-1",
+      "status": "confirmed",
+      "amount": 3.75,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "eafc9aad53d44ea926f5846b0c8064570c4f2ac5966d483cd54dbdb72b64e0f1",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-lane-9879369305-class-1",
+      "status": "confirmed",
+      "amount": 3.75,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "eafc9aad53d44ea926f5846b0c8064570c4f2ac5966d483cd54dbdb72b64e0f1",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-lane-9706740785-class-1",
+      "status": "confirmed",
+      "amount": 3.75,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "90957b51a32dec8f8275ed5c4be416a2b8e18605f8516f6ba0a972046256aa05",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-lane-9879369309-class-1",
+      "status": "confirmed",
+      "amount": 3.75,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "427b0a75757c0409e800ee7f8ea74d2907bb8636482ed065ea745c0c89119c4b",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-lane-9648622698-class-1",
+      "status": "confirmed",
+      "amount": 1.15,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "55aa1843ae2bdf8a86a9346b8aedfda40ae328a39d27e34fa665035026611523",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a9-lane-9648622694-class-1",
+      "status": "confirmed",
+      "amount": 1.15,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "5e37f44987731390a429ec730f566fe6f98d68ca252b6d94abf44ceaab609806",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-01-edge-87640-class-1",
+      "status": "confirmed",
+      "amount": 0.15,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "1636e6435220579b8e280d1821612180a0ed365ac63bd8898246a9fa672c5016",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-01-edge-87640-class-2",
+      "status": "confirmed",
+      "amount": 0.25,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "1636e6435220579b8e280d1821612180a0ed365ac63bd8898246a9fa672c5016",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-01-edge-87640-class-3",
+      "status": "confirmed",
+      "amount": 0.35,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "1636e6435220579b8e280d1821612180a0ed365ac63bd8898246a9fa672c5016",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-01-edge-87640-class-4",
+      "status": "confirmed",
+      "amount": 0.35,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "1636e6435220579b8e280d1821612180a0ed365ac63bd8898246a9fa672c5016",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-01-edge-566710-class-1",
+      "status": "confirmed",
+      "amount": 0.15,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "795ac5fc1dc00b828488071dcba60cc401299bf8d2fd7151de8d2f5aa73493e7",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-01-edge-566710-class-2",
+      "status": "confirmed",
+      "amount": 0.25,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "795ac5fc1dc00b828488071dcba60cc401299bf8d2fd7151de8d2f5aa73493e7",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-01-edge-566710-class-3",
+      "status": "confirmed",
+      "amount": 0.35,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "795ac5fc1dc00b828488071dcba60cc401299bf8d2fd7151de8d2f5aa73493e7",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-01-edge-566710-class-4",
+      "status": "confirmed",
+      "amount": 0.35,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "795ac5fc1dc00b828488071dcba60cc401299bf8d2fd7151de8d2f5aa73493e7",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-02-edge-1356247-class-1",
+      "status": "confirmed",
+      "amount": 0.15,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "9593da94defa645fe05e314e8bf742d8640552a345d5b70c95a7b1cec4970715",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-02-edge-1356247-class-2",
+      "status": "confirmed",
+      "amount": 0.3,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "9593da94defa645fe05e314e8bf742d8640552a345d5b70c95a7b1cec4970715",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-02-edge-1356247-class-3",
+      "status": "confirmed",
+      "amount": 0.4,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "9593da94defa645fe05e314e8bf742d8640552a345d5b70c95a7b1cec4970715",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-02-edge-1356247-class-4",
+      "status": "confirmed",
+      "amount": 0.4,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "9593da94defa645fe05e314e8bf742d8640552a345d5b70c95a7b1cec4970715",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-02-edge-4584944-class-1",
+      "status": "confirmed",
+      "amount": 0.15,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "c2232ef4c3a396942146f64726b61969dad061291a7956ce9523d6b9014c7daf",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-02-edge-4584944-class-2",
+      "status": "confirmed",
+      "amount": 0.3,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "c2232ef4c3a396942146f64726b61969dad061291a7956ce9523d6b9014c7daf",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-02-edge-4584944-class-3",
+      "status": "confirmed",
+      "amount": 0.4,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "c2232ef4c3a396942146f64726b61969dad061291a7956ce9523d6b9014c7daf",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-02-edge-4584944-class-4",
+      "status": "confirmed",
+      "amount": 0.4,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "c2232ef4c3a396942146f64726b61969dad061291a7956ce9523d6b9014c7daf",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-01-edge-1722343-class-1",
+      "status": "confirmed",
+      "amount": 0.65,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "8f55277887604c760ee08dc46796ec9b87f9b3dd108aae3688b5338d6477f483",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-01-edge-1722343-class-2",
+      "status": "confirmed",
+      "amount": 1.1,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "8f55277887604c760ee08dc46796ec9b87f9b3dd108aae3688b5338d6477f483",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-01-edge-1722343-class-3",
+      "status": "confirmed",
+      "amount": 1.4,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "8f55277887604c760ee08dc46796ec9b87f9b3dd108aae3688b5338d6477f483",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-01-edge-1722343-class-4",
+      "status": "confirmed",
+      "amount": 1.6,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "8f55277887604c760ee08dc46796ec9b87f9b3dd108aae3688b5338d6477f483",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-01-edge-1723386-class-1",
+      "status": "confirmed",
+      "amount": 0.65,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "dead5c5647bcfdbcb9a740eda406c274c4c2e4079bf63385759e80e0a6cda60b",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-01-edge-1723386-class-2",
+      "status": "confirmed",
+      "amount": 1.1,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "dead5c5647bcfdbcb9a740eda406c274c4c2e4079bf63385759e80e0a6cda60b",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-01-edge-1723386-class-3",
+      "status": "confirmed",
+      "amount": 1.4,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "dead5c5647bcfdbcb9a740eda406c274c4c2e4079bf63385759e80e0a6cda60b",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-01-edge-1723386-class-4",
+      "status": "confirmed",
+      "amount": 1.6,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "dead5c5647bcfdbcb9a740eda406c274c4c2e4079bf63385759e80e0a6cda60b",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-03-edge-1756720-class-1",
+      "status": "confirmed",
+      "amount": 0.4,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "7a4ca7f5a784ee9c7ede8a515e32076e326d78db64a8d9f2318f81db8a2d7dd8",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-03-edge-1756720-class-2",
+      "status": "confirmed",
+      "amount": 0.7,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "7a4ca7f5a784ee9c7ede8a515e32076e326d78db64a8d9f2318f81db8a2d7dd8",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-03-edge-1756720-class-3",
+      "status": "confirmed",
+      "amount": 0.9,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "7a4ca7f5a784ee9c7ede8a515e32076e326d78db64a8d9f2318f81db8a2d7dd8",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-03-edge-1756720-class-4",
+      "status": "confirmed",
+      "amount": 1.05,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "7a4ca7f5a784ee9c7ede8a515e32076e326d78db64a8d9f2318f81db8a2d7dd8",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-03-edge-3758753-class-1",
+      "status": "confirmed",
+      "amount": 0.4,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "326939f1c7ad9281e528e46f10f79b25ec7abec8f6adbc381ee869f4a64d14d5",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-03-edge-3758753-class-2",
+      "status": "confirmed",
+      "amount": 0.7,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "326939f1c7ad9281e528e46f10f79b25ec7abec8f6adbc381ee869f4a64d14d5",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-03-edge-3758753-class-3",
+      "status": "confirmed",
+      "amount": 0.9,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "326939f1c7ad9281e528e46f10f79b25ec7abec8f6adbc381ee869f4a64d14d5",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-03-edge-3758753-class-4",
+      "status": "confirmed",
+      "amount": 1.05,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "326939f1c7ad9281e528e46f10f79b25ec7abec8f6adbc381ee869f4a64d14d5",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-02-edge-4474551-class-1",
+      "status": "confirmed",
+      "amount": 0.35,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "e61031aa2917e474c064dc1ee9cd07ab7f6ed39d07479bc99e0b0efe28553698",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-02-edge-4474551-class-2",
+      "status": "confirmed",
+      "amount": 0.55,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "e61031aa2917e474c064dc1ee9cd07ab7f6ed39d07479bc99e0b0efe28553698",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-02-edge-4474551-class-3",
+      "status": "confirmed",
+      "amount": 0.7,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "e61031aa2917e474c064dc1ee9cd07ab7f6ed39d07479bc99e0b0efe28553698",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-02-edge-4474551-class-4",
+      "status": "confirmed",
+      "amount": 0.8,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "e61031aa2917e474c064dc1ee9cd07ab7f6ed39d07479bc99e0b0efe28553698",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-02-edge-4474554-class-1",
+      "status": "confirmed",
+      "amount": 0.35,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "5fd852ffa3d070e0008e36d24c10e55fccfd419c779f5087d1d0902dcf26fa7a",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-02-edge-4474554-class-2",
+      "status": "confirmed",
+      "amount": 0.55,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "5fd852ffa3d070e0008e36d24c10e55fccfd419c779f5087d1d0902dcf26fa7a",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-02-edge-4474554-class-3",
+      "status": "confirmed",
+      "amount": 0.7,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "5fd852ffa3d070e0008e36d24c10e55fccfd419c779f5087d1d0902dcf26fa7a",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-02-edge-4474554-class-4",
+      "status": "confirmed",
+      "amount": 0.8,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "5fd852ffa3d070e0008e36d24c10e55fccfd419c779f5087d1d0902dcf26fa7a",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-06-edge-332989-class-1",
+      "status": "confirmed",
+      "amount": 0.45,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "c4fcb614322c426efb96e591fa2ea4087088e99877d208fc096c7307f17d864b",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-06-edge-332989-class-2",
+      "status": "confirmed",
+      "amount": 0.85,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "c4fcb614322c426efb96e591fa2ea4087088e99877d208fc096c7307f17d864b",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-06-edge-332989-class-3",
+      "status": "confirmed",
+      "amount": 1.05,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "c4fcb614322c426efb96e591fa2ea4087088e99877d208fc096c7307f17d864b",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-06-edge-332989-class-4",
+      "status": "confirmed",
+      "amount": 1.15,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "c4fcb614322c426efb96e591fa2ea4087088e99877d208fc096c7307f17d864b",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-07-edge-1555429-class-1",
+      "status": "confirmed",
+      "amount": 0.3,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "2fe1aefd0cadd86c9203fbce3405a9c08de9e8c6f5166436ac9f1d1318937557",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-07-edge-1555429-class-2",
+      "status": "confirmed",
+      "amount": 0.55,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "2fe1aefd0cadd86c9203fbce3405a9c08de9e8c6f5166436ac9f1d1318937557",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-07-edge-1555429-class-3",
+      "status": "confirmed",
+      "amount": 0.7,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "2fe1aefd0cadd86c9203fbce3405a9c08de9e8c6f5166436ac9f1d1318937557",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-07-edge-1555429-class-4",
+      "status": "confirmed",
+      "amount": 0.75,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "2fe1aefd0cadd86c9203fbce3405a9c08de9e8c6f5166436ac9f1d1318937557",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-04-edge-1570398-class-1",
+      "status": "confirmed",
+      "amount": 0.65,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "9cdea7e0b8de069ed0abaeb21203aad4deefe388bc0b5826fe8e3fadaab759a9",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-04-edge-1570398-class-2",
+      "status": "confirmed",
+      "amount": 1.1,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "9cdea7e0b8de069ed0abaeb21203aad4deefe388bc0b5826fe8e3fadaab759a9",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-04-edge-1570398-class-3",
+      "status": "confirmed",
+      "amount": 1.45,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "9cdea7e0b8de069ed0abaeb21203aad4deefe388bc0b5826fe8e3fadaab759a9",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-04-edge-1570398-class-4",
+      "status": "confirmed",
+      "amount": 1.65,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "9cdea7e0b8de069ed0abaeb21203aad4deefe388bc0b5826fe8e3fadaab759a9",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-05-edge-2832170-class-1",
+      "status": "confirmed",
+      "amount": 0.5,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "3522497413767e14f2baa873389cb4a46c4604c507d13d159e9c5815625769e9",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-05-edge-2832170-class-2",
+      "status": "confirmed",
+      "amount": 0.85,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "3522497413767e14f2baa873389cb4a46c4604c507d13d159e9c5815625769e9",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-05-edge-2832170-class-3",
+      "status": "confirmed",
+      "amount": 1.05,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "3522497413767e14f2baa873389cb4a46c4604c507d13d159e9c5815625769e9",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-05-edge-2832170-class-4",
+      "status": "confirmed",
+      "amount": 1.2,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "3522497413767e14f2baa873389cb4a46c4604c507d13d159e9c5815625769e9",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-04-edge-2832178-class-1",
+      "status": "confirmed",
+      "amount": 0.65,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "b55fcec82033a7e64290b6f89ba795eb3f9852623b0a784b917e3e15c139f95c",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-04-edge-2832178-class-2",
+      "status": "confirmed",
+      "amount": 1.1,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "b55fcec82033a7e64290b6f89ba795eb3f9852623b0a784b917e3e15c139f95c",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-04-edge-2832178-class-3",
+      "status": "confirmed",
+      "amount": 1.45,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "b55fcec82033a7e64290b6f89ba795eb3f9852623b0a784b917e3e15c139f95c",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-04-edge-2832178-class-4",
+      "status": "confirmed",
+      "amount": 1.65,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "b55fcec82033a7e64290b6f89ba795eb3f9852623b0a784b917e3e15c139f95c",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-07-edge-4513558-class-1",
+      "status": "confirmed",
+      "amount": 0.3,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "fafeb871bb56901b9ea79ffb3a517c9d883bab43aa159b936ab93c7dfd0b737e",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-07-edge-4513558-class-2",
+      "status": "confirmed",
+      "amount": 0.55,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "fafeb871bb56901b9ea79ffb3a517c9d883bab43aa159b936ab93c7dfd0b737e",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-07-edge-4513558-class-3",
+      "status": "confirmed",
+      "amount": 0.7,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "fafeb871bb56901b9ea79ffb3a517c9d883bab43aa159b936ab93c7dfd0b737e",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-07-edge-4513558-class-4",
+      "status": "confirmed",
+      "amount": 0.75,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "fafeb871bb56901b9ea79ffb3a517c9d883bab43aa159b936ab93c7dfd0b737e",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-06-edge-4576965-class-1",
+      "status": "confirmed",
+      "amount": 0.45,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "9cfeceb553beb2b987273d6d8e0a77ab7eed5273f629ee61a71766512fedf11b",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-06-edge-4576965-class-2",
+      "status": "confirmed",
+      "amount": 0.85,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "9cfeceb553beb2b987273d6d8e0a77ab7eed5273f629ee61a71766512fedf11b",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-06-edge-4576965-class-3",
+      "status": "confirmed",
+      "amount": 1.05,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "9cfeceb553beb2b987273d6d8e0a77ab7eed5273f629ee61a71766512fedf11b",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-06-edge-4576965-class-4",
+      "status": "confirmed",
+      "amount": 1.15,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "9cfeceb553beb2b987273d6d8e0a77ab7eed5273f629ee61a71766512fedf11b",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-05-edge-4639896-class-1",
+      "status": "confirmed",
+      "amount": 0.5,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "33291e63c2e85835f3e08a7fe592fc5b626cd9f694c5caf0ddb25bdfe820453b",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-05-edge-4639896-class-2",
+      "status": "confirmed",
+      "amount": 0.85,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "33291e63c2e85835f3e08a7fe592fc5b626cd9f694c5caf0ddb25bdfe820453b",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-05-edge-4639896-class-3",
+      "status": "confirmed",
+      "amount": 1.05,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "33291e63c2e85835f3e08a7fe592fc5b626cd9f694c5caf0ddb25bdfe820453b",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-costa-de-prata-05-edge-4639896-class-4",
+      "status": "confirmed",
+      "amount": 1.2,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "33291e63c2e85835f3e08a7fe592fc5b626cd9f694c5caf0ddb25bdfe820453b",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-12-edge-556759-class-1",
+      "status": "confirmed",
+      "amount": 0.35,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "d32a3df410e3277b238a5cba6e0939de95903a9a125acd19993e046ec9c6e3a5",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-12-edge-556759-class-2",
+      "status": "confirmed",
+      "amount": 0.65,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "d32a3df410e3277b238a5cba6e0939de95903a9a125acd19993e046ec9c6e3a5",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-12-edge-556759-class-3",
+      "status": "confirmed",
+      "amount": 0.85,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "d32a3df410e3277b238a5cba6e0939de95903a9a125acd19993e046ec9c6e3a5",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-12-edge-556759-class-4",
+      "status": "confirmed",
+      "amount": 1,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "d32a3df410e3277b238a5cba6e0939de95903a9a125acd19993e046ec9c6e3a5",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-12-edge-556766-class-1",
+      "status": "confirmed",
+      "amount": 0.35,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "83aeda39b08291745863a38ff2126c0ea6565d9a2f3ea686916dfcfc3bcb2672",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-12-edge-556766-class-2",
+      "status": "confirmed",
+      "amount": 0.65,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "83aeda39b08291745863a38ff2126c0ea6565d9a2f3ea686916dfcfc3bcb2672",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-12-edge-556766-class-3",
+      "status": "confirmed",
+      "amount": 0.85,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "83aeda39b08291745863a38ff2126c0ea6565d9a2f3ea686916dfcfc3bcb2672",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-12-edge-556766-class-4",
+      "status": "confirmed",
+      "amount": 1,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "83aeda39b08291745863a38ff2126c0ea6565d9a2f3ea686916dfcfc3bcb2672",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-11-edge-581538-class-1",
+      "status": "confirmed",
+      "amount": 0.35,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "c9efe28d072dcaadc3a1eeee396c3f6e9231fda8f14b1fc61af6de81e36a97f1",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-11-edge-581538-class-2",
+      "status": "confirmed",
+      "amount": 0.6,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "c9efe28d072dcaadc3a1eeee396c3f6e9231fda8f14b1fc61af6de81e36a97f1",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-11-edge-581538-class-3",
+      "status": "confirmed",
+      "amount": 0.75,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "c9efe28d072dcaadc3a1eeee396c3f6e9231fda8f14b1fc61af6de81e36a97f1",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-11-edge-581538-class-4",
+      "status": "confirmed",
+      "amount": 0.85,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "c9efe28d072dcaadc3a1eeee396c3f6e9231fda8f14b1fc61af6de81e36a97f1",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-11-edge-581734-class-1",
+      "status": "confirmed",
+      "amount": 0.35,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "bc0324464abd1022526c27103021096860475305b36b786c9cd3af0c19176cf3",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-11-edge-581734-class-2",
+      "status": "confirmed",
+      "amount": 0.6,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "bc0324464abd1022526c27103021096860475305b36b786c9cd3af0c19176cf3",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-11-edge-581734-class-3",
+      "status": "confirmed",
+      "amount": 0.75,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "bc0324464abd1022526c27103021096860475305b36b786c9cd3af0c19176cf3",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-11-edge-581734-class-4",
+      "status": "confirmed",
+      "amount": 0.85,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "bc0324464abd1022526c27103021096860475305b36b786c9cd3af0c19176cf3",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-10-edge-1302487-class-1",
+      "status": "confirmed",
+      "amount": 0.35,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "75024ba609f202ce5c0cc87ef6ed4ad9f7a2060845177f8303c279f7e2d6f4fb",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-10-edge-1302487-class-2",
+      "status": "confirmed",
+      "amount": 0.65,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "75024ba609f202ce5c0cc87ef6ed4ad9f7a2060845177f8303c279f7e2d6f4fb",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-10-edge-1302487-class-3",
+      "status": "confirmed",
+      "amount": 0.8,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "75024ba609f202ce5c0cc87ef6ed4ad9f7a2060845177f8303c279f7e2d6f4fb",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-10-edge-1302487-class-4",
+      "status": "confirmed",
+      "amount": 0.9,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "75024ba609f202ce5c0cc87ef6ed4ad9f7a2060845177f8303c279f7e2d6f4fb",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-10-edge-1527478-class-1",
+      "status": "confirmed",
+      "amount": 0.35,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "56215e79aafa2a590a1d8112652874e437c2135f2452b0f10fff997d73a4ac13",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-10-edge-1527478-class-2",
+      "status": "confirmed",
+      "amount": 0.65,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "56215e79aafa2a590a1d8112652874e437c2135f2452b0f10fff997d73a4ac13",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-10-edge-1527478-class-3",
+      "status": "confirmed",
+      "amount": 0.8,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "56215e79aafa2a590a1d8112652874e437c2135f2452b0f10fff997d73a4ac13",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "national-ascendi-grande-porto-10-edge-1527478-class-4",
+      "status": "confirmed",
+      "amount": 0.9,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "56215e79aafa2a590a1d8112652874e437c2135f2452b0f10fff997d73a4ac13",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a29-corridor-north-class-1",
+      "status": "confirmed",
+      "amount": 1.9,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "744605445e17418e804c91596798405fdbc2fde9651f0911a92acc2d7a79bff0",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a29-corridor-north-class-2",
+      "status": "confirmed",
+      "amount": 3.35,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "744605445e17418e804c91596798405fdbc2fde9651f0911a92acc2d7a79bff0",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a29-corridor-north-class-3",
+      "status": "confirmed",
+      "amount": 4.25,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "744605445e17418e804c91596798405fdbc2fde9651f0911a92acc2d7a79bff0",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a29-corridor-north-class-4",
+      "status": "confirmed",
+      "amount": 4.75,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "744605445e17418e804c91596798405fdbc2fde9651f0911a92acc2d7a79bff0",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a29-corridor-south-class-1",
+      "status": "confirmed",
+      "amount": 1.9,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "3051ef23b9a2a81cb4a8de6d04945ade0d025f62ef10fa0b1030181300d03152",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a29-corridor-south-class-2",
+      "status": "confirmed",
+      "amount": 3.35,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "3051ef23b9a2a81cb4a8de6d04945ade0d025f62ef10fa0b1030181300d03152",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a29-corridor-south-class-3",
+      "status": "confirmed",
+      "amount": 4.25,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "3051ef23b9a2a81cb4a8de6d04945ade0d025f62ef10fa0b1030181300d03152",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "a29-corridor-south-class-4",
+      "status": "confirmed",
+      "amount": 4.75,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "3051ef23b9a2a81cb4a8de6d04945ade0d025f62ef10fa0b1030181300d03152",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "manique-reviewed-approach-class-1",
+      "status": "confirmed",
+      "amount": 1.6,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "08bfc673c35a4075526484027f07048b722a1a724b8d75821be7dc9f685bcbb8",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "manique-reviewed-approach-class-2",
+      "status": "confirmed",
+      "amount": 3.1,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "08bfc673c35a4075526484027f07048b722a1a724b8d75821be7dc9f685bcbb8",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "manique-reviewed-approach-class-3",
+      "status": "confirmed",
+      "amount": 3.1,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "08bfc673c35a4075526484027f07048b722a1a724b8d75821be7dc9f685bcbb8",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "manique-reviewed-approach-class-4",
+      "status": "confirmed",
+      "amount": 3.1,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "08bfc673c35a4075526484027f07048b722a1a724b8d75821be7dc9f685bcbb8",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "cascais-reviewed-approach-class-1",
+      "status": "confirmed",
+      "amount": 1.6,
+      "reason": "",
+      "vehicleClass": 1,
+      "navigationSha256": "cc1fb637b568a28a17389a4470b02656886d28747eea516d5b4a3aa35c436ca6",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "cascais-reviewed-approach-class-2",
+      "status": "confirmed",
+      "amount": 3.1,
+      "reason": "",
+      "vehicleClass": 2,
+      "navigationSha256": "cc1fb637b568a28a17389a4470b02656886d28747eea516d5b4a3aa35c436ca6",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "cascais-reviewed-approach-class-3",
+      "status": "confirmed",
+      "amount": 3.1,
+      "reason": "",
+      "vehicleClass": 3,
+      "navigationSha256": "cc1fb637b568a28a17389a4470b02656886d28747eea516d5b4a3aa35c436ca6",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    },
+    {
+      "id": "cascais-reviewed-approach-class-4",
+      "status": "confirmed",
+      "amount": 3.1,
+      "reason": "",
+      "vehicleClass": 4,
+      "navigationSha256": "cc1fb637b568a28a17389a4470b02656886d28747eea516d5b4a3aa35c436ca6",
+      "firstBlockingEdge": -1,
+      "unreviewedEdges": 0
+    }
+  ]
+}

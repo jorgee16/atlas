@@ -1328,7 +1328,10 @@ class NavigationGpsReplayTest {
                 }
                 for((caseId,expected,destinationName) in listOf(
                     Triple("a16-a9-sacotes-ikea-class-1",2.80,"IKEA Loures"),
-                    Triple("a9-queluz-pv-alverca-class-1",3.75,"Alverca"))) {
+                    Triple("a9-queluz-pv-alverca-class-1",3.75,"Alverca"),
+                    // This entire 89 km trip was incomplete before the
+                    // graph-era Coimbra connector was independently recovered.
+                    Triple("a1-network-0134-0117-class-1",8.25,"Coimbra Norte"))) {
                     val checked=cases.first { it[0]==caseId }
                     s.onActivity {
                         appModel.origin(Coordinate(checked[1].toDouble(),checked[2].toDouble()))
@@ -1336,14 +1339,18 @@ class NavigationGpsReplayTest {
                             .put("lat",checked[3].toDouble()).put("lon",checked[4].toDouble()))
                         appModel.calculate(false)
                     }
-                    await("Actual A9/A16 preview must finish",90) {
+                    await("Actual reviewed network preview must finish",90) {
                         !appModel.updates.value.busy && appModel.updates.value.route?.optString("tollPricing")=="exact"
                     }
                     val checkedRoute=appModel.updates.value.route!!
                     assertEquals(caseId,expected,checkedRoute.getDouble("tollAmount"),1e-9)
-                    await("MapLibre must finish the A9/A16 preview",45){!snapshot(s).optBoolean("styleLoading",true)}
+                    await("MapLibre must finish the reviewed network preview",45){!snapshot(s).optBoolean("styleLoading",true)}
                     instrumentation.waitForIdleSync()
-                    val name=if(destinationName=="Alverca")"issue-2-a9-alverca" else "issue-2-a16-a9"
+                    val name=when {
+                        caseId.startsWith("a1-network-") -> "issue-2-a1-historical"
+                        destinationName=="Alverca" -> "issue-2-a9-alverca"
+                        else -> "issue-2-a16-a9"
+                    }
                     File(output,"$name-route.json").writeText(checkedRoute.toString(2))
                     capture(s,"$name-preview")
                 }

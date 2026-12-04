@@ -9,6 +9,7 @@ import argparse
 from collections import defaultdict, deque
 import hashlib
 import json
+import math
 import re
 from pathlib import Path
 
@@ -18,6 +19,62 @@ CONFIG = ROOT / 'tools/toll-binding-config'
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def collection_nodes(elements, approved):
+    captured={e['id'] for e in elements if e['type']=='node'
+              and (e.get('tags',{}).get('barrier')=='toll_booth'
+                   or e.get('tags',{}).get('highway')=='toll_gantry')}
+    if approved is None or len(set(approved))!=len(approved) or set(approved)-captured:
+        raise ValueError('Explicit reviewed collection nodes differ from captured source')
+    return captured,approved
+
+
+def geometry_overrides(review, directory):
+    """Load only explicitly reviewed historical OSM versions, never a fallback.
+
+    A current source capture can postdate the installed graph. Historical
+    coordinates still require the independent, unchanged graph witness; this
+    declaration cannot waive a geometric mismatch or create a collection event.
+    """
+    declaration = review.get('geometryOverrides')
+    if declaration is None:
+        return [], None
+    name = declaration['file']
+    if Path(name).name != name or not name.endswith('.json'):
+        raise ValueError('Historical geometry must be a local reviewed snapshot')
+    path = directory / name
+    if sha(path) != declaration['sha256']:
+        raise ValueError('Historical geometry integrity failure')
+    snapshot = json.loads(path.read_text())
+    if (snapshot.get('schemaVersion') != 1 or snapshot.get('reviewed') is not True
+            or snapshot.get('country') != review['country'] or not snapshot.get('evidence')
+            or not re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z', snapshot.get('cutoff', ''))):
+        raise ValueError('Unreviewed historical geometry')
+    elements = snapshot['elements']
+    keys = [(e['type'], e['id']) for e in elements]
+    if len(set(keys)) != len(keys) or any(t not in ('way', 'node') for t, _ in keys):
+        raise ValueError('Ambiguous historical geometry')
+    nodes = {e['id'] for e in elements if e['type'] == 'node'}
+    versions = {}
+    for element in elements:
+        if (element.get('visible') is False or not element.get('timestamp')
+                or element['timestamp'] > snapshot['cutoff'] or element.get('version', 0) < 1):
+            raise ValueError('Historical element is outside the reviewed source state')
+        tags = element.get('tags', {})
+        if tags.get('barrier') == 'toll_booth' or tags.get('highway') == 'toll_gantry':
+            raise ValueError('Historical geometry cannot introduce a collection node')
+        if element['type'] == 'node':
+            lat, lon = element['lat'], element['lon']
+            if not all(math.isfinite(v) for v in (lat, lon)) or not -90 <= lat <= 90 or not -180 <= lon <= 180:
+                raise ValueError('Invalid historical coordinates')
+        else:
+            if len(element['nodes']) < 2 or set(element['nodes']) - nodes:
+                raise ValueError('Incomplete historical source way')
+            versions[str(element['id'])] = element['version']
+    if not versions or versions != declaration['wayVersions']:
+        raise ValueError('Historical way identities differ from the review')
+    return elements, {'file': name, 'sha256': sha(path)}
 
 
 def station_paths(gate, adjacency, targets, collection_nodes):
@@ -65,11 +122,17 @@ def prepare(review_path, raw_dir, relation_path, output):
     main = {e['id']: e for e in relation['elements'] if e['type']=='way'
             and e.get('tags', {}).get('highway')=='motorway'}
     station_gates = {}
+    captured_collection_nodes = set()
     for station in review['stations']:
         data = ingest(raw_dir / station['capture'])
-        gates = [e['id'] for e in data['elements'] if e['type']=='node'
-                 and e.get('tags', {}).get('barrier')=='toll_booth']
+        captured,gates=collection_nodes(data['elements'],station.get('collectionNodeIds'))
+        captured_collection_nodes.update(captured)
         station_gates[station['id']] = gates
+    historical, capture = geometry_overrides(review, review_path.parent)
+    for element in historical:
+        elements[element['type'], element['id']] = element
+    if capture:
+        captures.append(capture)
     coords = {k[1]: (e['lat'], e['lon']) for k,e in elements.items() if k[0]=='node'}
     ways = {k[1]: e for k,e in elements.items() if k[0]=='way'
             and (e.get('tags', {}).get('highway') in ('motorway','motorway_link')
@@ -81,7 +144,7 @@ def prepare(review_path, raw_dir, relation_path, output):
     selected = {wid for wid,w in main.items() if any(
         review['southLatitude'] <= coords[n][0] <= review['northLatitude'] for n in w['nodes'])}
     targets = {n for wid in selected for n in ways[wid]['nodes']}
-    all_gates = {n for gates in station_gates.values() for n in gates}
+    all_gates = captured_collection_nodes
     forward, backward = defaultdict(list), defaultdict(list)
     for wid,w in ways.items():
         for a,b in zip(w['nodes'],w['nodes'][1:]):
@@ -151,6 +214,8 @@ def prepare(review_path, raw_dir, relation_path, output):
         'wayIds':sorted(selected),'directedChains':chains,'chargePoints':charges,
         'network':review['network'],'networkRanges':paid,
         'scope':review['scope'],'stationEvidence':evidence,'stationReviewSha256':sha(review_path)}
+    if historical:
+        config['historicalGeometryEvidence'] = review['geometryOverrides']
     output.write_text(json.dumps(config,ensure_ascii=False,indent=2)+'\n')
     return config
 

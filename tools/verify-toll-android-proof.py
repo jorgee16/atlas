@@ -155,10 +155,13 @@ options=json.loads((root/'issue-2-ui-options.json').read_text())
 if not any(r['tollPricing']=='exact' and abs(r['tollAmount']-3.)<1e-9 and
            any(t['chargeId']=='pt-a9-linear:queluz:loures' for t in r['tollRoads']) for r in options):
     raise ValueError('The actual accepted A16/IC19/A9 Android alternative is not confirmed')
-for name,amount in [('issue-2-a16-a9',2.80),('issue-2-a9-alverca',3.75)]:
+for name,amount in [('issue-2-a16-a9',2.80),('issue-2-a9-alverca',3.75),('issue-2-a1-historical',8.25)]:
     checked=json.loads((root/(name+'-route.json')).read_text())
     if checked['tollPricing']!='exact' or abs(checked['tollAmount']-amount)>1e-9:
         raise ValueError('Actual Android network preview differs from its verified fare: '+name)
+    if name=='issue-2-a1-historical' and (checked['distanceMeters']<88000 or
+            [r['chargeId'] for r in checked['tollRoads']]!=['brisa-published:0134:0117']):
+        raise ValueError('Historical-source preview must retain the actual Grijo/Coimbra Norte journey')
     screenshot=root/(name+'-preview.png')
     if not screenshot.is_file() or screenshot.read_bytes()[:8]!=b'\x89PNG\r\n\x1a\n':
         raise ValueError('Missing actual Android network screenshot: '+name)
