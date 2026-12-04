@@ -1046,6 +1046,11 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
                 resumeAnchorFixTime, fix.time, isPredictedGuidance)
             val guidanceUsable = guidanceCurrent &&
                 !suppressedPrediction && (!catchingUp || !isPredictedGuidance)
+            // Real GPS motion is observable while JNI is still checking the
+            // match. Confirm that evidence once per fix, independently of
+            // whether a route projection can already be rendered.
+            renderInterpolator.observeGpsMotion(fix.point,StationaryMapPosition.visualSpeed(fix),
+                fix.accuracy,fix.time,s.walking,fix.bearingAccuracy)
             val wasOffRoute = offRoutePresentation.active
             val enteredOffRoute = offRoutePresentation.observe(
                 s.navigating,fix,guidanceUsable && !isPredictedGuidance,
@@ -1128,6 +1133,9 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
                 val guidance=s.guidance!!
                 val along=guidance.optDouble("along",Double.NaN)
                 val predictedAt=guidance.optDouble("predictedAt",Double.NaN)
+                if(!wasRouteRendering && !isPredictedGuidance &&
+                    StationaryMapPosition.visualSpeed(fix)>=(if(s.walking).45 else 1.2))
+                    lastRenderedMarker?.let { renderInterpolator.continueFromVisible(it,along,nowSeconds) }
                 if (predictedAt.isFinite()) {
                     renderInterpolator.acceptGapPrediction(along,predictedAt,fix.accuracy,s.walking)
                 } else {
@@ -1294,6 +1302,8 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
             put("predictedAt",g?.optDouble("predictedAt")?.takeIf { it.isFinite() })
             put("routeRendering",routeRendering); put("follow",follow); put("headingUp",headingUp)
             put("visualCorrectionSpeed",renderInterpolator.correctionSpeed)
+            put("routeVisualAlong",renderInterpolator.visualAlong)
+            put("gpsMotionConfirmed",f?.motionConfirmed)
             put("followBottomOcclusion",settledFollowBottomOcclusion)
             put("cameraMode",cameraState.mode.name);put("cameraPending",cameraState.pending)
             put("cameraRevision",cameraState.revision);put("mapTilt",camera?.tilt)

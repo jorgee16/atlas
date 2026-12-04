@@ -625,7 +625,10 @@ class NavigationGpsReplayTest {
                     f.getDouble("mapTilt") in 48.0..60.5)
             }
             val p=f.getJSONArray("cameraPadding")
-            assertEquals(if(f.getBoolean("headingUp"))f.getDouble("viewportHeight")*.46 else 0.0,p.getDouble(1),1.0)
+            val anchor=(f.getDouble("viewportHeight")+p.getDouble(1)-p.getDouble(3))/2.0
+            assertTrue("follow must preserve the preferred look-ahead envelope",
+                anchor<=f.getDouble("viewportHeight")*.73+1.0)
+            assertCursorClearsHud(s,"camera-$mode")
         }
         events.add(JSONObject(f.toString()).put("event","camera-$mode").toString())
     }

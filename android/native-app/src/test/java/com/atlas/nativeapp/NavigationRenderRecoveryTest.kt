@@ -9,6 +9,84 @@ class NavigationRenderRecoveryTest {
     private fun at(m:Double)=Coordinate(origin.lat+m/111320.0,origin.lon)
     private fun metres(p:Coordinate)=(p.lat-origin.lat)*111320.0
 
+    @Test fun checkingToMatchedHandoffKeepsTheVisiblePositionAndKnownGpsMotion() {
+        val r=NavigationRenderInterpolator().apply {
+            setRoute(listOf(at(0.0),at(4000.0)),4000.0)
+            acceptGps(0.0,at(0.0),0.0,100.0,100.0,false,60.0)
+        }
+        r.sample(100.0)
+        // Raw GPS is already moving reliably while JNI is still checking.
+        for(i in 0..2)r.observeGpsMotion(at(120.0+i*8),8.0,5.0,102.0+i,false,5.0)
+        assertTrue(r.continueFromVisible(at(80.0),136.0,104.0))
+        r.acceptGps(136.0,at(136.0),8.0,5.0,104.0,false,5.0)
+        val frame=r.sample(104.05)!!
+        assertTrue("Do not rewind to the dormant route cursor",frame.along>=80.0)
+        assertTrue("No jump at the handoff",frame.along<86.0)
+        assertTrue("GPS motion predates the first matched guidance",r.correctionSpeed>0.0)
+        r.observeGpsMotion(at(144.0),8.0,5.0,105.0,false,5.0)
+        r.acceptGps(265.0,at(265.0),8.0,5.0,105.0,false,5.0,121.0)
+        r.sample(105.01)
+        assertEquals("Motion does not authorize a distant map projection",0.0,r.correctionSpeed,0.0)
+    }
+
+    @Test fun handoffCannotAdoptADistantOrUnrelatedRouteSegment() {
+        val r=NavigationRenderInterpolator().apply {
+            setRoute(listOf(at(0.0),at(4000.0)),4000.0)
+            acceptGps(0.0,at(0.0),8.0,5.0,100.0,false,5.0)
+        }
+        r.sample(100.0)
+        assertFalse(r.continueFromVisible(Coordinate(origin.lat,origin.lon+.002),100.0,101.0))
+        assertFalse(r.continueFromVisible(at(500.0),100.0,101.0))
+        assertEquals(0.0,r.visualAlong!!,0.01)
+    }
+
+    @Test fun irregularSlowFramesDoNotDiscardTheConfirmedRecoveryClock() {
+        val r=NavigationRenderInterpolator().apply {
+            setRoute(listOf(at(0.0),at(4000.0)),4000.0)
+            acceptGps(112.0,at(112.0),0.0,100.0,130.0,false,60.0)
+        }
+        r.sample(130.0)
+        // Captured emulator cadence included 0.55/0.71s frames. GPS kept
+        // arriving while the native matcher checked four good moving fixes.
+        for(second in 31..35)r.observeGpsMotion(at(second*8.0),8.0,5.0,100.0+second,false,5.0)
+        r.continueFromVisible(at(144.0),280.0,135.0)
+        r.acceptGps(280.0,at(280.0),8.0,5.0,135.0,false,5.0)
+        val limiter=NavigationPositionLimiter()
+        var visible=limiter.commit(r.sample(135.0)!!.position,135.0,8.0)
+        var now=135.0;var frame=0;var lastGps=135
+        val cadence=listOf(.10,.22,.70,.18,.30)
+        while(now<142.0) {
+            val dt=minOf(cadence[frame++%cadence.size],142.0-now);now+=dt
+            while(lastGps<now.toInt()) {
+                lastGps++
+                r.observeGpsMotion(at((lastGps-100)*8.0),8.0,5.0,lastGps.toDouble(),false,5.0)
+                r.acceptGps((lastGps-100)*8.0,at((lastGps-100)*8.0),8.0,5.0,lastGps.toDouble(),false,5.0)
+            }
+            val next=limiter.commit(r.sample(now)!!.position,now,8.0,r.correctionSpeed)
+            if(dt<.15)assertTrue("Fast-frame safety gate stays unchanged",abs(metres(next)-metres(visible))<6.0)
+            assertTrue("Even slow recovery frames stay bounded",abs(metres(next)-metres(visible))<=15.501)
+            visible=next
+        }
+        assertTrue("Irregular cadence cannot replay old travel: ${336.0-metres(visible)} m",abs(336.0-metres(visible))<15.0)
+    }
+
+    @Test fun recoveryNeverCapsTheCursorBelowActualHighwaySpeed() {
+        for(fps in listOf(4,10,30)) {
+            val r=NavigationRenderInterpolator().apply {
+                setRoute(listOf(at(0.0),at(10000.0)),10000.0,at(0.0))
+                acceptGps(1000.0,at(1000.0),30.0,5.0,100.0,false,5.0)
+            }
+            val limiter=NavigationPositionLimiter()
+            var visible=limiter.commit(r.sample(100.0)!!.position,100.0,30.0)
+            for(frame in 1..10*fps) {
+                val t=frame.toDouble()/fps
+                if(frame%fps==0)r.acceptGps(1000+30*t,at(1000+30*t),30.0,5.0,100+t,false,5.0)
+                visible=limiter.commit(r.sample(100+t)!!.position,100+t,30.0,r.correctionSpeed)
+            }
+            assertTrue("A recovery cap must reduce, not grow the initial 1km error at $fps FPS",1300-metres(visible)<950)
+        }
+    }
+
     @Test fun consecutiveAccurateMovingFixesRecoverWithoutLargeFrameSteps() {
         for(fps in listOf(4,5,10,30,60)) {
             val r=NavigationRenderInterpolator().apply {

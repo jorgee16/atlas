@@ -38,8 +38,11 @@ internal class NavigationRenderInterpolator {
     private var lastAcceptedPosition: Coordinate? = null
     private val recoveryEvidence=NavigationRecoveryEvidence()
     private var recoveryUntil=Double.NEGATIVE_INFINITY
+    private var observedMotionAt=Double.NEGATIVE_INFINITY
+    private var observedMotionConfirmed=false
     var correctionSpeed=0.0
         private set
+    val visualAlong:Double? get()=renderedAlong
 
     fun reset() {
         vertices = emptyList()
@@ -58,6 +61,7 @@ internal class NavigationRenderInterpolator {
         predictionQuality = 0.0
         lastAcceptedPosition = null
         recoveryEvidence.reset();recoveryUntil=Double.NEGATIVE_INFINITY;correctionSpeed=0.0
+        observedMotionAt=Double.NEGATIVE_INFINITY;observedMotionConfirmed=false
     }
 
     fun setRoute(points: List<Coordinate>, distanceMeters: Double, previousPosition: Coordinate? = null) {
@@ -120,6 +124,29 @@ internal class NavigationRenderInterpolator {
      * Called for one new, confirmed GPS-guidance fix. Duplicate state emissions
      * and out-of-order fixes do not restart the prediction clock.
      */
+    /** Observe actual GPS even while route guidance is checking. This records
+     * motion evidence only: it installs neither progress nor a visual target.
+     */
+    fun observeGpsMotion(position:Coordinate,speed:Double,accuracy:Double,time:Double,
+                         walking:Boolean,bearingAccuracy:Double?) {
+        if(!time.isFinite() || time<=observedMotionAt)return
+        observedMotionAt=time
+        observedMotionConfirmed=recoveryEvidence.observeMotion(position,speed,accuracy,time,walking,bearingAccuracy)
+    }
+
+    /** Rejoin a route from the actual free/checking cursor, never from the
+     * dormant route renderer's older position. Final presentation is not reset.
+     */
+    fun continueFromVisible(position:Coordinate,confirmedAlong:Double,now:Double):Boolean {
+        val projected=closestAlong(position) ?: return false
+        val previous=renderedAlong ?: return false
+        if(projected.second>20.0 || !confirmedAlong.isFinite() ||
+            projected.first !in min(previous,confirmedAlong)-20.0..max(previous,confirmedAlong)+20.0)return false
+        renderedAlong=projected.first
+        lastFrameAt=now
+        return true
+    }
+
     fun acceptGps(
         along: Double, snapped: Coordinate, speed: Double,
         gpsAccuracy: Double, fixTime: Double, walking: Boolean, bearingAccuracy: Double? = null,
@@ -128,9 +155,12 @@ internal class NavigationRenderInterpolator {
         if (vertices.isEmpty() || !along.isFinite() || !fixTime.isFinite() ||
             fixTime <= lastGpsAt) return false
         lastGpsAt = fixTime
-        val recovered=recoveryEvidence.observe(along,snapped,speed,gpsAccuracy,fixTime,
-            walking,bearingAccuracy,gpsToProjectionMeters)
-        if(!recovered)recoveryUntil=Double.NEGATIVE_INFINITY
+        val recovered=if(observedMotionAt==fixTime)observedMotionConfirmed else
+            recoveryEvidence.observe(along,snapped,speed,gpsAccuracy,fixTime,
+                walking,bearingAccuracy,gpsToProjectionMeters)
+        val reliableProjection=NavigationVisualCatchUp.shouldSnap(Double.MAX_VALUE,0.0,
+            gpsToProjectionMeters,gpsAccuracy,speed,walking)
+        if(!recovered || !reliableProjection)recoveryUntil=Double.NEGATIVE_INFINITY
         if(recovered && renderedAlong!=null && NavigationVisualCatchUp.shouldSnap(
                 abs(along-renderedAlong!!),0.0,gpsToProjectionMeters,gpsAccuracy,speed,walking))
             recoveryUntil=fixTime+2.5
@@ -172,6 +202,7 @@ internal class NavigationRenderInterpolator {
         lastFrameAt = Double.NaN
         lastAcceptedPosition = snapped
         recoveryEvidence.reset();recoveryUntil=Double.NEGATIVE_INFINITY;correctionSpeed=0.0
+        observedMotionAt=Double.NEGATIVE_INFINITY;observedMotionConfirmed=false
     }
 
     /** Camera-only tangent along the displayed route. Does not affect GPS
@@ -299,7 +330,9 @@ internal class NavigationRenderInterpolator {
         // A 100ms cap made the visual cursor permanently slower than 1Hz GPS
         // on a busy renderer. Keep long pauses bounded and prediction's own
         // horizon unchanged; explicit lifecycle epochs handle actual resumes.
-        val dt = if (lastFrameAt.isFinite()) (now - lastFrameAt).coerceIn(0.0, 0.25) else 0.0
+        val recovering=now<=recoveryUntil && age<=2.5
+        correctionSpeed=if(recovering)min(measuredSpeed+32.0,abs(target-prev)/1.2+measuredSpeed) else 0.0
+        val dt = if (lastFrameAt.isFinite()) NavigationRecoveryBudget.elapsed(now-lastFrameAt,correctionSpeed) else 0.0
         lastFrameAt = now
         // Original Atlas exponential filter: alpha = 1 - exp(-k*dt).
         // Poor accuracy lowers the correction rate rather than causing jumps.
@@ -310,11 +343,7 @@ internal class NavigationRenderInterpolator {
         // Converge to CURRENT guidance, not a replay of missed positions.
         // Both route interpolation and the final handoff limiter share this
         // bounded rate; otherwise the second limiter recreates the old lag.
-        correctionSpeed=if(now<=recoveryUntil && age<=2.5)
-            min(40.0,abs(target-prev)/1.2+measuredSpeed) else 0.0
-        val budget = if(correctionSpeed>0)
-            min(5.5,min(40.0,max(max(4.0,measuredSpeed*1.7+3.0),correctionSpeed))*dt)
-            else max(4.0,measuredSpeed*1.7+3.0)*dt
+        val budget = NavigationRecoveryBudget.metres(measuredSpeed,correctionSpeed,dt)
         val next = prev + correction.coerceIn(-budget,budget)
         renderedAlong = next.coerceIn(0.0, routeMeters)
         val continuing = predict && age < limit &&

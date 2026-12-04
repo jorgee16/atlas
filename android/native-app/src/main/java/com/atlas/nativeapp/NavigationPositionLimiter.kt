@@ -2,7 +2,6 @@ package com.atlas.nativeapp
 
 import kotlin.math.cos
 import kotlin.math.hypot
-import kotlin.math.max
 
 /** Final presentation bound shared by frame ticks and state emissions.
  * Does not extrapolate/filter normal route movement a second time. It only
@@ -22,7 +21,7 @@ internal class NavigationPositionLimiter {
         // 250ms interval to 100ms caps an 8m/s cursor at 6.64m/s forever.
         // Long suspensions still have a bounded budget; resume/start epochs
         // explicitly rebase instead of replaying their elapsed distance.
-        val dt=(now-lastTime).coerceAtMost(.25)
+        val dt=NavigationRecoveryBudget.elapsed(now-lastTime,correctionSpeed)
         lastTime=now
         // A position correction is not evidence of travel. Never animate
         // toward a new road projection when there is no confirmed motion.
@@ -33,9 +32,7 @@ internal class NavigationPositionLimiter {
         }
         val distance=hypot((target.lat-previous.lat)*111320.0,
             (target.lon-previous.lon)*111320.0*cos(Math.toRadians(target.lat)))
-        val ordinary=max(4.0,(speed.takeIf { it.isFinite() && it>=0.0 } ?: 0.0)*1.7+3.0)
-        val budget=if(correctionSpeed.isFinite() && correctionSpeed>0.0)
-            minOf(5.5,minOf(40.0,max(ordinary,correctionSpeed))*dt) else ordinary*dt
+        val budget=NavigationRecoveryBudget.metres(speed,correctionSpeed,dt)
         val fraction=if(distance>budget && distance>0.0)budget/distance else 1.0
         val next=Coordinate(previous.lat+(target.lat-previous.lat)*fraction,
             previous.lon+(target.lon-previous.lon)*fraction)

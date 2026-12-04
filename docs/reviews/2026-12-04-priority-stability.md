@@ -128,10 +128,13 @@ bounded visual correction. An isolated 121 m projection, weak/stationary fixes,
 out-of-order fixes and stale gaps cannot authorize it. The existing tested
 large-error policy supplies the threshold. Neither visual limiter is reset.
 
-Route interpolation and final presentation share the correction rate, capped at
-40 m/s and 5.5 m per update. State emissions and frame callbacks share elapsed
-time, so they cannot each spend a separate budget. Correction expires without
-fresh evidence; native speed/progress and the prediction horizons do not change.
+Route interpolation and final presentation share one correction budget. At the
+replay's 8 m/s, the rate ceiling is 40 m/s with a 5.9 m fast-update ceiling;
+confirmed recovery alone can account for up to 500 ms between updates, with a
+separate 15.5 m slow-update bound. The budget preserves genuine highway motion
+instead of imposing a cap below the vehicle speed. State emissions and frames
+share elapsed time; they cannot each spend a separate budget. Correction expires
+without fresh evidence. Native speed/progress and prediction horizons do not change.
 The old renderer retained a 50.18 m error after ten seconds of restored accurate
 1 Hz motion in the controlled 4 FPS regression. The new two-minute/low-FPS and
 recovery tests retain sub-six-metre frame steps and require recovery within the
@@ -157,3 +160,38 @@ Cruise comparison captures now require a fully rendered MapLibre callback and
 rendered map features, preventing an empty tile frame from serving as the
 "before" image. Emulator validation for this follow-up is pending; the prior
 successful run does not validate these app-code changes. No Release requested.
+
+
+### Checking-to-normal continuity and irregular frames
+
+The new Android study exposed a real additional defect: fresh accurate GPS was
+still 46.5 m from the visual cursor after the recovery window on a slow emulator.
+During checking, the free cursor advanced; when normal guidance returned, the
+route renderer resumed its old dormant position. That could pull the final
+cursor backwards. It now seeds visual route progress from the position actually
+on screen, subject to proximity and progress-window guards, without resetting
+the final limiter or authoritative progress.
+
+Motion evidence is observed once per real GPS fix while JNI checks its match.
+A current, close route projection still authorizes the target; an old guidance
+projection cannot. This avoids unnecessarily restarting the movement-confirmation
+clock only after matching completes. Two sudden accurate-looking projection
+fixes still cannot enable fast correction; discontinuities require extra evidence.
+The unprojected checking interpolator also had the old 100 ms clock truncation;
+its ordinary clock now matches the 250 ms budget of the other presentation paths.
+
+Captured cadence included 550/710 ms frames. Recovery alone now accounts for
+those slow intervals through 500 ms, sharing the same bounded budget with final
+presentation. The existing <6 m/150 ms trajectory and heading gates remain
+unchanged. A new deterministic irregular-cadence regression failed with 73 m lag
+before the clock fix; 46 local Kotlin tests now pass, including stopped motion,
+wrong projections, highway-speed budgets and route/free handoff. A local replay
+of recorded observations is diagnostic only; final Android validation is pending.
+
+The focused camera suite previously asserted exactly 46% top padding. That is
+the layout bug being fixed, not a navigation invariant. Its replacement checks
+the actual cursor against the measured HUD while retaining preferred look-ahead,
+zoom, tilt, FREE/OVERVIEW, GPS epoch and stationary-position assertions. Android
+lifecycle in the independent study uses real Home/launch and main-thread Lifecycle
+reads; Scenario state/move APIs both contain implicit idle waits and are avoided
+in this study. Legacy full-trip assertions and deliberate GPS gaps remain intact.
