@@ -79,13 +79,15 @@ internal fun AtlasState.afterEndingNavigation(): AtlasState = copy(
 class AtlasModel(application: Application) : AndroidViewModel(application) {
     val regions = RegionStore(application)
     private val worker = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+    private val motionWorker = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
     /** Debug-only monotonic timings; no coordinates, no release logging.
      * Span includes suspensions/yields; this is latency, not CPU time.
      */
     private suspend fun <T> nativeTask(name:String, requestedFixTime:Double?=null,
+                                      dispatcher:kotlinx.coroutines.CoroutineDispatcher=worker,
                                       block:suspend ()->T):T {
         val queued=if(BuildConfig.DEBUG) android.os.SystemClock.elapsedRealtimeNanos() else 0L
-        return withContext(worker) {
+        return withContext(dispatcher) {
             val started=if(BuildConfig.DEBUG) android.os.SystemClock.elapsedRealtimeNanos() else 0L
             try { block() } finally {
                 if(BuildConfig.DEBUG) {
@@ -169,11 +171,23 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
     // the selected route still starts near the vehicle.
     private var preparedLiveRouteOrigin: Coordinate? = null
     private var preparedLiveRouteHeading: Double? = null
-    private var navigationRevision = 0L
+    @Volatile private var navigationRevision = 0L
+    private data class GuidanceWork(val revision:Long,val route:JSONObject,val fixTime:Double)
+    private val guidanceFixes=Channel<GuidanceWork>(Channel.CONFLATED)
+    private var lastGuidanceRoute:JSONObject?=null // routing worker only
+    private var lastGuidanceTime=Double.NEGATIVE_INFINITY
     private val fixPump = viewModelScope.launch {
         for (next in locationFixes) {
             try { processLocationFix(next) }
+            catch(e:CancellationException) {throw e}
             catch (e: Throwable) { failure(e) }
+        }
+    }
+    private val guidancePump=viewModelScope.launch {
+        for(next in guidanceFixes) {
+            try { processGuidance(next) }
+            catch(e:CancellationException) {throw e}
+            catch(e:Throwable) {failure(e)}
         }
     }
     private var searchGeneration = 0L
@@ -188,7 +202,7 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
             prefs.edit().putBoolean("diagnosticsEnabled",value).apply()
             refresh()
         }
-    var voice = prefs.getBoolean("voice", true)
+    @Volatile var voice = prefs.getBoolean("voice", true)
         set(value) { field = value; prefs.edit().putBoolean("voice", value).apply(); refresh() }
     var theme: String
         get() = prefs.getString("theme", "system") ?: "system"
@@ -575,7 +589,7 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun processLocationFix(fix: Fix) {
-        val trusted = nativeTask("gps-filter",fix.time) {
+        val trusted = nativeTask("gps-filter",fix.time,motionWorker) {
             // Channel conflation cannot replace the fix already taken by the
             // consumer while it waits behind routing. Re-sample at execution,
             // so an old visual position is never replayed after the wait.
@@ -599,11 +613,26 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
         val initial = state.value
         val route = initial.route ?: return
         if (!initial.navigating || initial.busy) return
-        val revision = navigationRevision
-        val result = nativeTask("gps-guidance",trusted.time) { JSONObject(core.update(trusted)) }
+        guidanceFixes.trySend(GuidanceWork(navigationRevision,route,trusted.time))
+    }
+    private suspend fun processGuidance(request:GuidanceWork) {
+        // Never block acquisition behind guidance. Re-sample only filtered GPS
+        // at native execution, after any long route/search call has completed.
+        val processed=nativeTask("gps-guidance",request.fixTime) {
+            val latest=state.value
+            val fix=latest.fix
+            if(fix==null || request.revision!=navigationRevision ||
+                !latest.navigating || latest.busy || latest.route!==request.route ||
+                lastGuidanceRoute===latest.route && fix.time<=lastGuidanceTime)null
+            else (fix to JSONObject(core.update(fix))).also {
+                lastGuidanceRoute=latest.route;lastGuidanceTime=fix.time
+            }
+        } ?: return
+        val (trusted,result)=processed
+        val route=request.route
         val current = state.value
-        if (revision != navigationRevision || !current.navigating ||
-            current.busy || current.route !== route) return
+        if (request.revision != navigationRevision || !current.navigating ||
+            current.busy || current.route !== route || current.fix?.time!=trusted.time) return
         // Pair this projection with the GPS fix that produced it. JNI
         // runs asynchronously; otherwise the UI can receive a fresh fix
         // with the previous guidance and skip the actual new projection.
@@ -714,7 +743,7 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
     } catch (e: Throwable) { failure(e) } } }
     private fun storedArray(key: String): List<JSONObject> = try { JSONArray(prefs.getString(key, "[]")).objects() } catch (_: Exception) { emptyList() }
     fun bookmarks(): List<JSONObject> = storedArray("bookmarks")
-    fun exportUserBackup(): String {
+    @Synchronized fun exportUserBackup(): String {
         val completed=JSONObject()
         prefs.all.forEach { (key,value) ->
             if (key.startsWith("visited:") && value == true)
@@ -730,6 +759,9 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
             .put("voice",voice)
             .put("theme",theme)
             .put("mapSourceMode",mapSourceMode)
+            .put("mapVisualStyle",mapVisualStyle)
+            .put("diagnosticsEnabled",diagnosticsEnabled)
+            .put("activeTrip",activeTrip).put("activeDay",activeDay)
             .put("vehicle",vehicleClass)
             .toString(2)
     }
@@ -737,7 +769,10 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
      * Import a user-provided Atlas JSON backup. Merge by stable place/trip ID;
      * never read another app's private WebView storage or erase current data.
      */
-    fun importUserBackup(text: String) {
+    private data class PreparedUserBackup(val edit:android.content.SharedPreferences.Editor,
+        val keys:Set<String>,val saved:Int,val trips:Int)
+    internal fun validateUserBackup(text:String) { prepareUserBackup(text) }
+    private fun prepareUserBackup(text: String):PreparedUserBackup {
         require(text.toByteArray(Charsets.UTF_8).size <= 10*1024*1024) { "Backup too large" }
         val data=JSONObject(text)
         require(data.optString("format")=="atlas-native-backup" &&
@@ -790,13 +825,43 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
         if (MapSourcePolicy.isValid(mode)) edit.putString("mapSourceMode",mode)
         val appearance=data.optString("theme","")
         if (appearance in listOf("system","light","dark")) edit.putString("theme",appearance)
+        val style=data.optString("mapVisualStyle","")
+        if(MapVisualStyle.valid(style))edit.putString("mapVisualStyle",style)
+        if(data.has("diagnosticsEnabled"))edit.putBoolean("diagnosticsEnabled",data.getBoolean("diagnosticsEnabled"))
+        val active=data.optString("activeTrip","")
+        mergedTrips.firstOrNull {tripId(it.getJSONObject("trip"))==active}?.let { doc ->
+            edit.putString("activeTrip",active)
+            val day=data.optString("activeDay","")
+            if(doc.getJSONObject("trip").getJSONObject("days").has(day))edit.putString("activeDay",day)
+        }
         if (data.has("voice")) edit.putBoolean("voice",data.optBoolean("voice",true))
         val vehicle=data.optInt("vehicle",vehicleClass)
         if(vehicle in 1..99) edit.putInt("vehicle",vehicle)
-        check(edit.commit()) { "Could not save imported Atlas data" }
+        return PreparedUserBackup(edit,setOf("bookmarks","recents","trips","mapSourceMode","mapVisualStyle",
+            "theme","voice","vehicle","diagnosticsEnabled","activeTrip","activeDay")+
+            importedVisited.map {"visited:$it"},saved.size,importedTrips.size)
+    }
+    @Synchronized fun importUserBackup(text:String,transactionId:String?=null) {
+        val prepared=prepareUserBackup(text)
+        val keys=prepared.keys+AtlasBackupArchive.TRANSACTION_KEY
+        val before=prefs.all.filterKeys {it in keys}
+        transactionId?.let { prepared.edit.putString(AtlasBackupArchive.TRANSACTION_KEY,it) }
+        if(!prepared.edit.commit()) {
+            // commit() can update the in-memory map before a disk failure.
+            // Restore only the imported keys, never active navigation/cache data.
+            val rollback=prefs.edit()
+            for(key in keys)when(val value=before[key]) {
+                is String -> rollback.putString(key,value)
+                is Boolean -> rollback.putBoolean(key,value)
+                is Int -> rollback.putInt(key,value)
+                else -> rollback.remove(key)
+            }
+            rollback.commit()
+            error("Could not save imported Atlas data")
+        }
         voice=prefs.getBoolean("voice",true)
         refresh()
-        status("Atlas data imported · ${saved.size} places · ${importedTrips.size} trips")
+        status("Atlas data imported · ${prepared.saved} places · ${prepared.trips} trips")
     }
     fun isSaved(place: JSONObject) = bookmarks().any { it.optString("id") == place.optString("id") }
     fun bookmark(place: JSONObject) {
@@ -851,7 +916,9 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
     override fun onCleared() {
         workMonitor?.cancel()
         locationFixes.close()
+        guidanceFixes.close()
         speak = null
         kotlinx.coroutines.CoroutineScope(worker).launch { core.close(); worker.close() }
+        kotlinx.coroutines.CoroutineScope(motionWorker).launch { motionWorker.close() }
     }
 }
