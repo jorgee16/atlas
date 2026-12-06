@@ -1,0 +1,667 @@
+{
+  "scope": "Historical original OSM ways and nodes as of 2026-10-14, for strict comparison with unchanged v6 graph; not a new road or monetary source.",
+  "cutoff": "2026-10-14T23:59:59Z",
+  "elements": [
+    {
+      "type": "way",
+      "id": 19794890,
+      "timestamp": "2025-09-28T15:01:52Z",
+      "version": 27,
+      "changeset": 172571211,
+      "user": "rui228",
+      "uid": 12612838,
+      "nodes": [
+        111381855,
+        208714131,
+        3929311416,
+        208710450,
+        3929311413,
+        208710452,
+        3929311415,
+        208710453,
+        3929311417,
+        208710454,
+        3929311422,
+        208710455,
+        3929311425,
+        1712101310,
+        3929311427,
+        208710456,
+        3929311429,
+        208710457,
+        3929311430,
+        208710458,
+        208625333,
+        12118351192,
+        1030751158,
+        12118351191,
+        208625335,
+        246781892
+      ],
+      "tags": {
+        "destination": "Coimbra Norte;Viseu;Mosteiro de Lorvão",
+        "destination:ref": "A 14",
+        "destination:ref:to": "IP 3",
+        "highway": "motorway_link",
+        "junction:ref": "13",
+        "lanes": "1",
+        "lit": "yes",
+        "oneway": "yes",
+        "source": "Bing",
+        "surface": "asphalt",
+        "toll": "yes"
+      }
+    },
+    {
+      "type": "way",
+      "id": 915196783,
+      "timestamp": "2025-07-17T01:52:58Z",
+      "version": 4,
+      "changeset": 169038769,
+      "user": "SilverKnight",
+      "uid": 1692086,
+      "nodes": [
+        8501324155,
+        3929311423
+      ],
+      "tags": {
+        "highway": "motorway",
+        "lanes": "3",
+        "lit": "yes",
+        "name": "Autoestrada do Baixo Mondego",
+        "oneway": "yes",
+        "ref": "A 14;IP 3",
+        "surface": "asphalt",
+        "toll": "yes"
+      }
+    },
+    {
+      "type": "way",
+      "id": 1383814518,
+      "timestamp": "2025-05-05T17:13:10Z",
+      "version": 1,
+      "changeset": 165856883,
+      "user": "dmfr",
+      "uid": 15324596,
+      "nodes": [
+        12812114638,
+        185839388,
+        185839390,
+        8149135734,
+        185839391,
+        185839392
+      ],
+      "tags": {
+        "destination": "Lisboa",
+        "destination:ref": "A 1",
+        "highway": "motorway_link",
+        "lanes": "1",
+        "oneway": "yes",
+        "surface": "asphalt",
+        "toll": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 111381855,
+      "lat": 40.2725653,
+      "lon": -8.482407,
+      "timestamp": "2021-03-09T20:45:06Z",
+      "version": 14,
+      "changeset": 100732732,
+      "user": "Josef K",
+      "uid": 47097,
+      "tags": {
+        "destination": "Coimbra Norte;Viseu;Mosteiro de Lorvão",
+        "highway": "motorway_junction",
+        "ref": "13"
+      }
+    },
+    {
+      "type": "node",
+      "id": 185839388,
+      "lat": 40.198546,
+      "lon": -8.4882072,
+      "timestamp": "2020-11-21T16:07:18Z",
+      "version": 5,
+      "changeset": 94551232,
+      "user": "Robercin",
+      "uid": 699708
+    },
+    {
+      "type": "node",
+      "id": 185839390,
+      "lat": 40.1984209,
+      "lon": -8.4880705,
+      "timestamp": "2020-11-21T16:07:18Z",
+      "version": 5,
+      "changeset": 94551232,
+      "user": "Robercin",
+      "uid": 699708
+    },
+    {
+      "type": "node",
+      "id": 185839391,
+      "lat": 40.1980803,
+      "lon": -8.4878016,
+      "timestamp": "2016-01-23T07:52:59Z",
+      "version": 4,
+      "changeset": 36753679,
+      "user": "Josef K",
+      "uid": 47097
+    },
+    {
+      "type": "node",
+      "id": 185839392,
+      "lat": 40.1976976,
+      "lon": -8.4876132,
+      "timestamp": "2020-11-21T16:07:18Z",
+      "version": 8,
+      "changeset": 94551232,
+      "user": "Robercin",
+      "uid": 699708
+    },
+    {
+      "type": "node",
+      "id": 208625333,
+      "lat": 40.2726161,
+      "lon": -8.481924,
+      "timestamp": "2012-04-11T23:11:02Z",
+      "version": 2,
+      "changeset": 11270738,
+      "user": "rtafav2",
+      "uid": 602999
+    },
+    {
+      "type": "node",
+      "id": 208625335,
+      "lat": 40.2724583,
+      "lon": -8.4808426,
+      "timestamp": "2012-04-11T23:11:02Z",
+      "version": 3,
+      "changeset": 11270738,
+      "user": "rtafav2",
+      "uid": 602999
+    },
+    {
+      "type": "node",
+      "id": 208710450,
+      "lat": 40.2721191,
+      "lon": -8.4829482,
+      "timestamp": "2012-04-11T23:11:04Z",
+      "version": 3,
+      "changeset": 11270738,
+      "user": "rtafav2",
+      "uid": 602999
+    },
+    {
+      "type": "node",
+      "id": 208710452,
+      "lat": 40.2720821,
+      "lon": -8.4832597,
+      "timestamp": "2012-04-11T23:11:04Z",
+      "version": 3,
+      "changeset": 11270738,
+      "user": "rtafav2",
+      "uid": 602999
+    },
+    {
+      "type": "node",
+      "id": 208710453,
+      "lat": 40.2721823,
+      "lon": -8.483572,
+      "timestamp": "2016-01-05T20:19:11Z",
+      "version": 4,
+      "changeset": 36389648,
+      "user": "Josef K",
+      "uid": 47097
+    },
+    {
+      "type": "node",
+      "id": 208710454,
+      "lat": 40.2723977,
+      "lon": -8.4837778,
+      "timestamp": "2012-04-11T23:11:04Z",
+      "version": 3,
+      "changeset": 11270738,
+      "user": "rtafav2",
+      "uid": 602999
+    },
+    {
+      "type": "node",
+      "id": 208710455,
+      "lat": 40.2726017,
+      "lon": -8.483809,
+      "timestamp": "2012-04-11T23:11:04Z",
+      "version": 3,
+      "changeset": 11270738,
+      "user": "rtafav2",
+      "uid": 602999
+    },
+    {
+      "type": "node",
+      "id": 208710456,
+      "lat": 40.2729783,
+      "lon": -8.4834877,
+      "timestamp": "2012-04-11T23:11:04Z",
+      "version": 3,
+      "changeset": 11270738,
+      "user": "rtafav2",
+      "uid": 602999
+    },
+    {
+      "type": "node",
+      "id": 208710457,
+      "lat": 40.2730323,
+      "lon": -8.4832027,
+      "timestamp": "2012-04-11T23:11:04Z",
+      "version": 3,
+      "changeset": 11270738,
+      "user": "rtafav2",
+      "uid": 602999
+    },
+    {
+      "type": "node",
+      "id": 208710458,
+      "lat": 40.2729882,
+      "lon": -8.4829032,
+      "timestamp": "2012-04-11T23:11:04Z",
+      "version": 3,
+      "changeset": 11270738,
+      "user": "rtafav2",
+      "uid": 602999
+    },
+    {
+      "type": "node",
+      "id": 208714131,
+      "lat": 40.2722542,
+      "lon": -8.4827142,
+      "timestamp": "2016-01-05T20:19:11Z",
+      "version": 3,
+      "changeset": 36389648,
+      "user": "Josef K",
+      "uid": 47097
+    },
+    {
+      "type": "node",
+      "id": 246781892,
+      "lat": 40.2725081,
+      "lon": -8.4804138,
+      "timestamp": "2016-04-04T17:23:35Z",
+      "version": 5,
+      "changeset": 38296743,
+      "user": "zermes",
+      "uid": 2678365
+    },
+    {
+      "type": "node",
+      "id": 1030751158,
+      "lat": 40.2724991,
+      "lon": -8.4813882,
+      "timestamp": "2012-04-11T23:10:59Z",
+      "version": 2,
+      "changeset": 11270738,
+      "user": "rtafav2",
+      "uid": 602999
+    },
+    {
+      "type": "node",
+      "id": 1712101310,
+      "lat": 40.272819,
+      "lon": -8.4837179,
+      "timestamp": "2012-04-11T23:10:20Z",
+      "version": 1,
+      "changeset": 11270738,
+      "user": "rtafav2",
+      "uid": 602999
+    },
+    {
+      "type": "node",
+      "id": 3929311413,
+      "lat": 40.2720917,
+      "lon": -8.4831066,
+      "timestamp": "2016-01-05T20:18:42Z",
+      "version": 1,
+      "changeset": 36389648,
+      "user": "Josef K",
+      "uid": 47097
+    },
+    {
+      "type": "node",
+      "id": 3929311415,
+      "lat": 40.2721198,
+      "lon": -8.4834197,
+      "timestamp": "2016-01-05T20:18:42Z",
+      "version": 1,
+      "changeset": 36389648,
+      "user": "Josef K",
+      "uid": 47097
+    },
+    {
+      "type": "node",
+      "id": 3929311416,
+      "lat": 40.2721786,
+      "lon": -8.4828145,
+      "timestamp": "2016-01-05T20:18:42Z",
+      "version": 1,
+      "changeset": 36389648,
+      "user": "Josef K",
+      "uid": 47097
+    },
+    {
+      "type": "node",
+      "id": 3929311417,
+      "lat": 40.2722788,
+      "lon": -8.4836888,
+      "timestamp": "2016-01-05T20:18:42Z",
+      "version": 1,
+      "changeset": 36389648,
+      "user": "Josef K",
+      "uid": 47097
+    },
+    {
+      "type": "node",
+      "id": 3929311422,
+      "lat": 40.2725101,
+      "lon": -8.4838157,
+      "timestamp": "2016-01-05T20:18:42Z",
+      "version": 1,
+      "changeset": 36389648,
+      "user": "Josef K",
+      "uid": 47097
+    },
+    {
+      "type": "node",
+      "id": 3929311423,
+      "lat": 40.2725471,
+      "lon": -8.4796032,
+      "timestamp": "2021-03-09T20:45:06Z",
+      "version": 3,
+      "changeset": 100732732,
+      "user": "Josef K",
+      "uid": 47097
+    },
+    {
+      "type": "node",
+      "id": 3929311425,
+      "lat": 40.2727096,
+      "lon": -8.4837778,
+      "timestamp": "2016-01-05T20:18:42Z",
+      "version": 1,
+      "changeset": 36389648,
+      "user": "Josef K",
+      "uid": 47097
+    },
+    {
+      "type": "node",
+      "id": 3929311427,
+      "lat": 40.272909,
+      "lon": -8.483613,
+      "timestamp": "2016-01-05T20:18:42Z",
+      "version": 1,
+      "changeset": 36389648,
+      "user": "Josef K",
+      "uid": 47097
+    },
+    {
+      "type": "node",
+      "id": 3929311429,
+      "lat": 40.2730131,
+      "lon": -8.483344,
+      "timestamp": "2016-01-05T20:18:42Z",
+      "version": 1,
+      "changeset": 36389648,
+      "user": "Josef K",
+      "uid": 47097
+    },
+    {
+      "type": "node",
+      "id": 3929311430,
+      "lat": 40.2730203,
+      "lon": -8.4830749,
+      "timestamp": "2016-01-05T20:18:42Z",
+      "version": 1,
+      "changeset": 36389648,
+      "user": "Josef K",
+      "uid": 47097
+    },
+    {
+      "type": "node",
+      "id": 8149135734,
+      "lat": 40.1982856,
+      "lon": -8.4879443,
+      "timestamp": "2020-11-21T16:07:18Z",
+      "version": 1,
+      "changeset": 94551232,
+      "user": "Robercin",
+      "uid": 699708
+    },
+    {
+      "type": "node",
+      "id": 8501324155,
+      "lat": 40.2725277,
+      "lon": -8.4800619,
+      "timestamp": "2021-03-09T20:45:06Z",
+      "version": 1,
+      "changeset": 100732732,
+      "user": "Josef K",
+      "uid": 47097
+    },
+    {
+      "type": "node",
+      "id": 12118351191,
+      "lat": 40.2724667,
+      "lon": -8.4811046,
+      "timestamp": "2024-08-18T13:13:44Z",
+      "version": 1,
+      "changeset": 155414415,
+      "user": "SilverKnight",
+      "uid": 1692086
+    },
+    {
+      "type": "node",
+      "id": 12118351192,
+      "lat": 40.272552,
+      "lon": -8.4816641,
+      "timestamp": "2024-08-18T13:13:44Z",
+      "version": 1,
+      "changeset": 155414415,
+      "user": "SilverKnight",
+      "uid": 1692086
+    },
+    {
+      "type": "node",
+      "id": 12812114638,
+      "lat": 40.1986056,
+      "lon": -8.4882942,
+      "timestamp": "2025-05-05T17:13:10Z",
+      "version": 1,
+      "changeset": 165856883,
+      "user": "dmfr",
+      "uid": 15324596
+    },
+    {
+      "type": "way",
+      "id": 915196784,
+      "timestamp": "2025-07-17T01:52:58Z",
+      "version": 4,
+      "changeset": 169038769,
+      "user": "SilverKnight",
+      "uid": 1692086,
+      "nodes": [
+        246781892,
+        8501324155
+      ],
+      "tags": {
+        "change:lanes": "yes|not_right|no",
+        "highway": "motorway",
+        "lanes": "3",
+        "lit": "yes",
+        "name": "Autoestrada do Baixo Mondego",
+        "oneway": "yes",
+        "ref": "A 14;IP 3",
+        "surface": "asphalt",
+        "toll": "yes"
+      }
+    }
+  ],
+  "captures": [
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/1030751158/history.json",
+      "sha256": "2913e81f58400331039b492358a670ec11bb8cd0a71c43a6db9c99fb2019f3fb"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/111381855/history.json",
+      "sha256": "693ba37a8af186cb1b5da1315b36b578716630befad3084b7d29f6b70bf9589d"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/12118351191/history.json",
+      "sha256": "f14cee6744b778fcbaca4f428db12a281fca622627838b3a428341b9c9087e17"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/12118351192/history.json",
+      "sha256": "f4e5d5b2e419e9c5d84b05101393480500dddf6cbf170ce544169625fafe0b8b"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/12812114638/history.json",
+      "sha256": "a1b29e88d28f8e4b8c1756308d9dc9d73a00a6957d570656f8f0515414e8454c"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/1712101310/history.json",
+      "sha256": "f8a658ab29e420bd94772d71d63b470e7b8ea86e91dabb617e362ff563b8369d"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/185839388/history.json",
+      "sha256": "920baa405ab4cb199c3b6ee8a987a2157962fa95cfe6bb477871f606c0c61c05"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/185839390/history.json",
+      "sha256": "de14e0dd1eab5ec991573479eaa5c87f0563332c6abf2e74298006e267922874"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/185839391/history.json",
+      "sha256": "27ee41ca19b2db89190d605bfc415c13a91ba49c9eb67722da3301d374c971a2"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/185839392/history.json",
+      "sha256": "ef6f8ae5d06552a64a016100862d34727c95f4bd39bd1e6e6a6c0e81090dd366"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/208625333/history.json",
+      "sha256": "fafd0d21323e0bdf0ade8d0329379aff52e555fac6c1b0d654f4cac346a1311c"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/208625335/history.json",
+      "sha256": "c950c978169043a626e6978de97d3a895651f4966def9099b04cb28aff9138b6"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/208710450/history.json",
+      "sha256": "da7548b1b0d49a1d08c3bb7fd7a662200cd1935a570ef9bb1c66907c93bd6c15"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/208710452/history.json",
+      "sha256": "baf46290766e462630b765df3623749ab7a556fb71e90a20b91e95fd3d83585e"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/208710453/history.json",
+      "sha256": "a5d4a96330e48066d4b406d82bb3bd7333592a0114ad5f40917914d05887876d"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/208710454/history.json",
+      "sha256": "3d97e64caa38833c483105a8aa37e6d33d9d7007a15f60851ce2a30d7facf819"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/208710455/history.json",
+      "sha256": "bb115fc85afee145dfa98ff81a9d0de3c7c2df7bbf1d1e3077fb96c2e36936fe"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/208710456/history.json",
+      "sha256": "cad3b9485bf4caba2792f4dd3e1c2d05ef5403020a063c247b5d708389b0a6fa"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/208710457/history.json",
+      "sha256": "f277f0c965b9e7edcb7e8fb3611719098015c9636903eb01ef8ad8d1cf43b3b4"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/208710458/history.json",
+      "sha256": "15b738de083e6557bb65c5ded8ebf05ee2d9af91ced2aea3a475a3bc9bcdaae8"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/208714131/history.json",
+      "sha256": "945e16f56c70406e9c1c5d7259f7a16c0b86b966f30db22c48fe7ccfca02afaf"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/246781892/history.json",
+      "sha256": "014be81f5348e247556ab7edbc75d1d82b3827a0268c9931b345b15cef73074d"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/3929311413/history.json",
+      "sha256": "200e857af5fa766747be222ff681023e78e98dff0311a3f3dffedc27dd2e6936"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/3929311415/history.json",
+      "sha256": "e796b443a057902ad3e32e6b51a8fec0a493e4663f21d2a09ee3a150f99e2bf4"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/3929311416/history.json",
+      "sha256": "a94258aab47a642b4615e22365b9d7e98c4f1a117ae0a07ad69428497dbdc88d"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/3929311417/history.json",
+      "sha256": "eb84998af85676f57b4da6ee93d8ded9db90ac97263adfdd895aec8588d016e7"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/3929311422/history.json",
+      "sha256": "0fead4e8d39f03fb0384b68469d5d998c1b0c16b2d48735ab59aa37a7b35d6c3"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/3929311423/history.json",
+      "sha256": "f39e08bb434aeca17cc6c8ac7de64b4c84666319eeba24f6a0d98312f7d41f8e"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/3929311425/history.json",
+      "sha256": "4113154d1aa2667ef9c8c83c32889fd4a331f6d928864ac7fcea674a8228219e"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/3929311427/history.json",
+      "sha256": "fea81ed6abc069c70ca775732bffa759e0ea133fe354632b10d0c9cce285989e"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/3929311429/history.json",
+      "sha256": "baff529ae6ac29f970378e09692234373eb44cd2e1e273869b24bbbab2d43fd8"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/3929311430/history.json",
+      "sha256": "49269494f02bdeb4e2064da58c8a725f2074b9141c9638ca7a24b6d96f955b3a"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/8149135734/history.json",
+      "sha256": "f3453fc7a86259c59dc0e046d25ad6d2d6209453109eb35dea8c6fdeb3f093ee"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/node/8501324155/history.json",
+      "sha256": "528e4c331e14aedddf6ef900f4a4582caaf1ab84b24bd51509492ca4ddd74069"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/way/1383814518/history.json",
+      "sha256": "07b5018858eb742a93d667f229dd9ad359ccf857392b29bfd3df6cddd9744b4d"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/way/19794890/history.json",
+      "sha256": "cdf3e78e60c4b85f291975faa8acec77c99db3d5ec4dd61f20a4724ca2b09f09"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/way/915196783/history.json",
+      "sha256": "00b353fa6aa5bbe1cd203bb7f99179a5512de9042776de1f87f40d0759b9d783"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/way/915196784/history.json",
+      "sha256": "09b6183da86511bdb11659c66451dc769692be146f5937721818edeacbc191cd"
+    }
+  ],
+  "schemaVersion": 1,
+  "country": "Portugal",
+  "reviewed": true,
+  "reviewedOn": "2026-12-02",
+  "evidence": "OSM history retains the deleted original directed A14 connector 915196784/v4, the pre-edit 19794890/v27, 915196783/v4 and 1383814518/v1. Original graph node coordinates identify this geometry; independent continuous compiler matching remains mandatory. No collection node or fare is introduced. Cutoff selects the source state immediately before changesets 190548857 and 190547959; it is not claimed as the whole graph build timestamp."
+}

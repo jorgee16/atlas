@@ -4,6 +4,29 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class NavigationCameraBehaviorTest {
+    @Test fun easedCameraSettlesInsteadOfSchedulingAnIdleLoop() {
+        // Small final errors produced eased increments below the old update
+        // thresholds, although the scheduler still considered them unsettled.
+        var zoomError=0.15
+        var tiltError=1.5
+        var headingError=1.0
+        val dt=1.0/30
+        val ease=1-kotlin.math.exp(-1.6*dt)
+        var updates=0
+        repeat(300) {
+            if(NavigationCameraBehavior.cameraNeedsUpdate(0.0,headingError,zoomError,tiltError)) {
+                zoomError*=1-ease
+                tiltError*=1-ease
+                headingError-=NavigationCameraBehavior.rotationDelta(headingError,2.8,dt)
+                updates++
+            }
+        }
+        assertTrue(updates>0)
+        assertFalse(NavigationCameraBehavior.shouldContinueFrame(true,false,
+            0.0,headingError,zoomError,tiltError))
+        assertFalse(NavigationCameraBehavior.shouldContinueFrame(false,false,
+            100.0,180.0,2.0,40.0))
+    }
     @Test fun wazeStyleCursorPointsForwardWhileMapRotates() {
         for (mapBearing in listOf(0.0, 58.0, 175.0, 265.0, 359.0)) {
             assertEquals(0.0, NavigationCameraBehavior.cursorAngle(

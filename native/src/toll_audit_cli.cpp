@@ -20,7 +20,7 @@ int main(int argc,char**argv){try{
   for(auto &v:r.legs){auto full=g.edge(v.edge).distanceDm/10.;legs.push_back({v.edge,v.from,v.to,std::max(0.,full-v.distance),full,v.road.ref,(v.road.flags&4)!=0});}
   std::string reason;auto proof=matcher.match(hashes,"Portugal",legs,&reason);
   bool fp=applyTollCharges(g,r,&fixed,&fares,matcher,hashes);
-  std::cout<<"{\"id\":"<<jsonString(id)<<",\"before\":"<<before<<",\"after\":"<<routeJson(r)<<",\"rejectionReason\":"<<jsonString(reason)<<",\"androidPrefilterWouldReject\":"<<(!proof||!proof->complete?"true":"false")<<",\"pricingApplied\":"<<(fp?"true":"false")<<",\"complete\":"<<(proof&&proof->complete?"true":"false")<<",\"events\":[";
+  std::cout<<"{\"id\":"<<jsonString(id)<<",\"before\":"<<before<<",\"after\":"<<routeJson(r)<<",\"rejectionReason\":"<<jsonString(reason)<<",\"legacyAndroidPrefilterWouldReject\":"<<(!proof||!proof->complete?"true":"false")<<",\"pricingApplied\":"<<(fp?"true":"false")<<",\"complete\":"<<(proof&&proof->complete?"true":"false")<<",\"events\":[";
   if(proof)for(size_t i=0;i<proof->chargeIds.size();++i){if(i)std::cout<<',';std::cout<<jsonString(proof->chargeIds[i]);}
   std::cout<<"],\"legs\":[";
   for(size_t i=0;i<legs.size();++i){auto &v=legs[i];auto p=matcher.match(hashes,"Portugal",{v});auto point=g.point(v.from);if(i)std::cout<<',';

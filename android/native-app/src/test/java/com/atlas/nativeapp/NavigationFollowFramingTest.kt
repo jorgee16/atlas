@@ -4,6 +4,22 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class NavigationFollowFramingTest {
+    @Test fun portraitCursorClearsRealBottomPanelAcrossSizes() {
+        for(height in listOf(640,960,1920)) for(panelFraction in listOf(.18,.28,.38,.50)) {
+            val panel=height*panelFraction
+            val clearance=height*.035
+            val p=NavigationFollowFraming.padding(432,height,true,true,false,panel,clearance)
+            val y=(height+p[1]-p[3])/2
+            assertTrue("cursor must clear HUD at $height / $panelFraction",y+clearance<=height-panel+.001)
+            assertTrue("preserve road ahead",y>=height*.25)
+        }
+    }
+    @Test fun followClearanceDoesNotChangeLandscapeOrExploration() {
+        assertArrayEquals(NavigationFollowFraming.padding(960,432,true,true,true),
+            NavigationFollowFraming.padding(960,432,true,true,true,250.0,28.0),0.0)
+        assertArrayEquals(doubleArrayOf(0.0,0.0,0.0,0.0),
+            NavigationFollowFraming.padding(432,960,false,true,false,400.0,28.0),0.0)
+    }
     @Test fun rotationChangesOnlyViewportPaddingNotPosition() {
         val portrait=NavigationFollowFraming.padding(432,960,true,true,false)
         val landscape=NavigationFollowFraming.padding(960,432,true,true,true)

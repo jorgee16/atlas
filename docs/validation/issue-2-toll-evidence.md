@@ -42,10 +42,10 @@ change. Pricing itself changes none of these fields.
 
 ## Added geographical evidence
 
-- 1,762 -> 5,920 reviewed directed graph edges (+4,158, 236.0%).
+- 1,762 -> 5,935 reviewed directed graph edges (+4,173, 236.8%).
   The original issue phase adds 1,860 edges through A9/A1/access reviews; the
   national Ascendi extension adds another 792, including A29 main carriageways.
-- 1,916 A1/station-approach edges, 1,889 bounded paid-network intervals and 32
+- 1,931 A1/station-approach edges, 1,902 bounded paid-network intervals and 44
   physical entry/exit events across 13 stations. Coimbra Norte is the A14/IP3 entry into the A1
   network, not an arbitrary nearest A1 point.
 - Station 0117 at OSM node 8501324196 -> station 0122 at node 319886078 follows
@@ -252,7 +252,7 @@ outside these reviewed main carriageways remains a separate requirement.
 ## A1 bulk correspondence review
 
 The A1 block replaces the single Coimbra Norte→Fátima stage with 13 named
-stations, 32 directed collection nodes, 1,916 witnessed edges and 1,889 paid
+stations, 44 directed collection nodes, 1,931 witnessed edges and 1,902 paid
 intervals. The original 85 km regression and all previous A5/A9/A16/A29 cases
 are retained. Only geography and monetary display metadata change; no native
 routing, GPS, camera or matching algorithm is modified.
@@ -267,10 +267,10 @@ ambiguous. The original compiler still requires each booth exactly once and
 preserves the continuous geometry bound. Private approaches remain excluded.
 
 All 156 directed pairs between these stations were attempted in class 1:
-**117 exact (75%), 39 incomplete (25%)**. Adjacent pairs and both end-to-end
-directions additionally cover classes 2–4: **177 exact and 57 incomplete cases
+**149 exact (95.5%), 7 incomplete (4.5%)**. Adjacent pairs and both end-to-end
+directions additionally cover classes 2–4: **224 exact and 10 incomplete cases
 out of 234**. `a1-network-coverage.json` records every case, its independently
-published fare and the blocking edge IDs. The 57 incomplete cases remain tests
+published fare and the blocking edge IDs. The 10 incomplete cases remain tests
 of the refusal contract; they do not gain confirmation by lowering tolerances
 or by replacing the expected fare with a partial sum. The fixture's unused zero
 expected-amount column on incomplete cases is a CLI-format placeholder, never
@@ -279,8 +279,9 @@ unavailable.
 
 Both Grijó PV→Torres Novas and the reverse are confirmed over approximately
 192 km, with 17.95/31.40/40.50/44.85 EUR in classes 1–4. This does not cover
-every A1 interchange. Remaining source/graph gaps are concentrated in some
-approach lanes around Albergaria, Aveiro Sul and Coimbra. Alverca's shared A9/A1
+every A1 interchange. Remaining incomplete cases start on the southbound
+Coimbra Sul approach but request a northbound destination; their actual route
+exits and re-enters at Condeixa via an unreviewed return loop. Alverca's shared A9/A1
 settlement boundary and the southern A1 continuation are outside this review;
 no second event is invented at a shared physical booth.
 
@@ -289,3 +290,154 @@ show Coimbra Norte→Fátima rather than provider codes. All 4,220 monetary rows
 are unchanged. The composer verifies that every label refers to an existing
 published provider/station and rejects malformed metadata. Offline/web catalog
 generation and the catalog audit are reproduced in CI.
+
+## Electronic station lanes after v0.2.18
+
+The v0.2.18 APK retains the previously validated 117/156 result. The separate
+follow-up fixes the source-preparation filter that considered `barrier=toll_booth`
+but omitted `highway=toll_gantry` on parallel electronic lanes. These are real
+OSM collection nodes, not synthetic access points. Twelve additional directed
+nodes at Albergaria, Aveiro Sul and Coimbra expand the reviewed A1 block to 44.
+Each station explicitly lists the accepted node IDs. Every other collection
+point in the capture remains a traversal barrier, including nearby A25 gantries;
+no operator or tariff is assigned merely from proximity or a road reference.
+
+The unchanged graph compiler witnesses every new point once under the same
+geometry bound. Fifteen additional graph edges and thirteen paid intervals
+restore thirty previously incomplete class/direction scenarios, including
+twenty-one class-1 station pairs. Every original fixture is retained, and all
+newly confirmed amounts equal their independently published directed matrix
+cells. The remaining 27 scenarios still require refusal of confirmation.
+The v0.2.18 release candidate and its signed APK are not changed by this work.
+
+
+## Completion follow-up against v0.2.18 (2026-12-02)
+
+The base branch was fetched and verified at `9ccc318e4168ab3759a87e9ff41853ea11e741df`.
+The already validated electronic-lane change `1dca4fd` (CI #338) is included in
+this PR; its Android results are historical evidence, not proof for the new head.
+The published v0.2.18 APK is unchanged. No new release or signing key is created.
+
+### Additional root cause in the actual graph
+
+Two source nodes were moved on October 15: 246781892 at Coimbra Norte and
+185839392 at Coimbra Sul. The A14 connector 915196784 was deleted and merged
+into neighbouring ways. The unchanged graph retains the original geometry.
+Using only current OSM captures therefore rejected edges 23122, 23123, 5930453
+and 176099 despite having the applicable official fares.
+
+`portugal-a1-coimbra-history.source.json` records original OSM API elements,
+versions, timestamps and capture URL/hashes. Versions 19794890/v27,
+915196783/v4, 915196784/v4 and 1383814518/v1 match the graph under the existing
+2 m + measured float quantization bound. The cutoff selects the state before
+those edits; it is **not** claimed as the whole graph's extraction timestamp.
+The compiler adds four edges and four paid intervals without adding or moving
+any collection event, changing a tariff, or weakening containment. All 5,935
+previous edges remain covered. Combined with the electronic lanes this PR adds
+19 edges and 12 real collection nodes over v0.2.18: 5,939 edges, 2,442 paid
+intervals and 123 events, of which four are barrier-free A9 boundaries.
+
+### Same-matrix results, not national percentages
+
+| Classification | v0.2.18, same 560 cases | Current native result |
+|---|---:|---:|
+| Confirmed | 475 (84.8%) | 522 (93.2%) |
+| Verified free | 18 (3.2%) | 18 (3.2%) |
+| Estimate, not confirmed | 58 (10.4%) | 11 (2.0%) |
+| Unavailable | 9 (1.6%) | 9 (1.6%) |
+
+All 560 route identities/endpoints/classes are retained. The 47 newly confirmed
+class/direction cases comprise 30 electronic-lane corrections and 17 historical
+source corrections. Every new amount agrees with its independently published
+directed fare cell. All six authoritative navigation fields are identical to
+the v0.2.18 result as well as before/after pricing. Monetary catalogs are byte
+identical. `completion-matrix-comparison.json` lists every improvement;
+`real-matrix-summary.json` binds all fixtures, graph/catalog hashes and per-route
+navigation digests. Raw routes are CI artifacts, not inflated repository data.
+
+The 13-station A1 matrix is now 149/156 confirmed class-1 pairs and 224/234
+class/direction cases. The ten remaining scenarios are seven northbound requests
+starting on the southbound Coimbra Sul lane (three repeated in classes 2–4).
+The real route crosses **entry 0118, exit 0119, entry 0119, requested exit**.
+For example 0118→0134 travels 114.88 km via a return at Condeixa; it is not the
+single-ticket 0118→0134 itinerary. The unreviewed A13-1/IC2 return loop prevents
+confirmation. We retain the refusal tests rather than move the fixture origin,
+copy the direct fare, or infer the loop is free from road flags. Next action:
+review that loop's complete source geometry, collection census and legal scope,
+then price the two observed journeys separately. Alverca/A9 shared settlement,
+southern A1 continuation and other national operators/accesses remain separate
+mapping work. A1 sample percentages must not be reported as nationwide coverage.
+
+The eight-origin/40-candidate IKEA matrix remains 14 exact, 16 estimates and
+10 unavailable; six of eight recommended routes are confirmed. It still records
+all alternative legs, first blockers, stale road flags and actual events.
+`legacyAndroidPrefilterWouldReject` explicitly describes the **removed** loader
+policy, not the current Android loader. No personal GPS origin or Via Verde
+simulator comparison is claimed. Remaining local approaches cannot gain a
+verified-free label merely because `hasTolls` is false.
+
+### Repeatable checks and CI gates
+
+```
+python3 tools/verify-real-toll-matrix.py --binary BUILD/atlas_toll_quote \
+  --graph GRAPH --output REPORT
+python3 tools/diagnose-toll-routes.py --binary BUILD/atlas_toll_audit \
+  --graph GRAPH --output IKEA_REPORT
+python3 tools/build-fixed-toll-corridors.py --graph GRAPH --check
+```
+
+The new native matrix runs before the existing emulator step, using up to four
+read-only workers and the same Android fixtures. It rejects missing/duplicate
+cases, changed navigation, wrong official totals, uncertified zero/free results
+and unexpected refusal reasons. It does not substitute for the existing 562 JNI
+cases, MapLibre/UI screenshots or GPS/camera smoke. Every original unavailable
+case remains exercised. Full GPS replay and persistent-signature/update gates
+remain mandatory before any future Release publication.
+
+Local validation passed: all five C++ suites, 24 routing and 88 search JS/native
+parity comparisons, 62 Python toll tests plus five section-fare tests, 33 JS
+routing/toll/UI/ETA tests, 560 real-graph native quotes, 40 IKEA candidate audits,
+source import/bundle/fare reproduction and byte-for-byte corridor regeneration.
+Android results for the new head must be recorded from CI before review is
+considered complete. This cloud instance has no Android SDK or `/dev/kvm`; no
+local emulator, real-driving, tunnel, or national field validation is claimed.
+
+### Issue #2 acceptance audit
+
+The branch already contains the atomic fixed-plus-entry/exit provider, native
+physical-evidence avoidance, independent Android evidence loading, explicit
+estimate/confirmed/unavailable labels and verified-free policy. This PR preserves
+those fixes and substantially increases **graph-bound** confirmed prices; it
+is not a label-only change. Existing tests retain Ranholas's stale flags,
+missing classes/fares, wrong hashes, repeated charges, partial network entries,
+A28/A4/A13 scope, A41 conflicts and direction-specific bridge refusal contracts.
+The remaining unreviewed paths and nationwide gaps are explicit limitations;
+this report does not claim complete nationwide pricing or justify closing the
+issue on that basis. No GPS, camera, matching, route search, map style or ETA
+production source is modified.
+
+
+### CI infrastructure failures found during the fresh validation
+
+Run #341 reached a successful Android build/unit-test/lint stage, then failed
+before the emulator: the FFmpeg archive did not match the previous configured
+SHA-256. The full-replay worker separately hit Maven Central HTTP 429 before
+compiling. These are not navigation assertion results. No test threshold is
+changed and no successful emulator result is claimed for that run.
+
+The video action now pins upstream GitHub asset **713907554**, rather than a
+replaceable release filename. Its SHA-256
+`d7a22611c3d6793d2939ff992db8feecfdb9c206a583aa31d9a887e0992502c8`
+agrees with GitHub's asset metadata, the publisher's `SHA256SUMS.txt` (asset
+713907354) and an independently downloaded archive. FFmpeg and FFprobe binary
+hashes are checked both before installation and on every cache hit. The cache
+namespace includes the asset ID. A changed archive still fails explicitly;
+there is no unchecked fallback or apt dependency tree.
+
+Cold download, offline warm-cache use, corrupt-cache rejection and rejection of
+a wrong archive were exercised locally. The check also reproduced a pre-existing
+shell failure: `-version | head -1` can return SIGPIPE/141 under `pipefail`.
+Using `sed -n '1p'` consumes the complete version output without that race.
+The Maven repositories, dependency versions and application source stay unchanged:
+the companion worker successfully resolved and compiled them. Fresh Android
+and complete replay validation must pass after the tooling correction.

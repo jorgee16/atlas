@@ -5,6 +5,14 @@ import org.junit.Test
 
 class NavigationStartPolicyTest {
     private val from=Coordinate(38.7215,-9.147)
+    @Test fun explicitStopVetoesThePreviousSmoothedDrivingHeading() {
+        val stopped=Fix(from,5.0,5.2,90.0,100.0,bearingAccuracy=5.0,
+            providerSpeed=0.0,motionConfirmed=true)
+        assertNull("Filter hysteresis is not current driving direction",NavigationStartPolicy.movingHeading(stopped))
+        assertEquals(90.0,NavigationStartPolicy.movingHeading(stopped.copy(providerSpeed=8.0))!!,.01)
+        assertEquals(90.0,NavigationStartPolicy.movingHeading(stopped.copy(providerSpeed=-1.0))!!,.01)
+        assertNull(NavigationStartPolicy.movingHeading(stopped.copy(providerSpeed=Double.NaN)))
+    }
 
     @Test fun recentGpsStartsEvenWithLowAccuracy() {
         assertTrue(NavigationStartPolicy.freshFix(110.0, 109.0, 5.0))

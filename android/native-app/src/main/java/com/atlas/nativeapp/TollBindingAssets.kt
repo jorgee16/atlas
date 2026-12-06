@@ -20,9 +20,6 @@ internal object TollBindingAssets {
     @Synchronized fun loadForGraph(context:Context,country:String,directory:File):TollBindingInput? {
         if(!TollTableAssets.safeCountry(country)||!directory.name.matches(Regex("[a-z0-9-]{1,64}")))return null
         return try {
-            val bytes=context.assets.open("toll-bindings/$country/${directory.name}.csv").use { input ->
-                input.readBytes().also { require(it.size in 1..2*1024*1024) }
-            }
             // Loading authentic graph evidence is not a price decision. The
             // native matcher retains uncovered intervals and rejects exact
             // pricing while still detecting known physical collection points.
@@ -31,6 +28,9 @@ internal object TollBindingAssets {
             val signature=files.map { it.length() to it.lastModified() }
             val key=country+"|"+directory.canonicalPath
             cache[key]?.takeIf { it.signature==signature }?.let { return it.input }
+            val bytes=context.assets.open("toll-bindings/$country/${directory.name}.csv").use { input ->
+                input.readBytes().also { require(it.size in 1..2*1024*1024) }
+            }
             val hashes=files.map { file ->
                 val digest=MessageDigest.getInstance("SHA-256")
                 file.inputStream().use { input ->

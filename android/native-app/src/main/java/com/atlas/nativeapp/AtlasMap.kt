@@ -72,6 +72,8 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
                     visualStyle else MapVisualStyle.STREETS
     var onMapSourceChanged: (() -> Unit)? = null
     internal var overviewInsets: (() -> IntArray)? = null
+    internal var followBottomOcclusion: (() -> Int)? = null
+    private var settledFollowBottomOcclusion=0
     private var chromeLayoutGeneration = 0L
     internal fun onChromeLayout() {
         // Navigation guidance is rebuilt at each GPS tick. Its Android views
@@ -80,13 +82,14 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
         // the moving cursor updates, even when the final UI bounds are equal.
         // Only refit AFTER all layout passes have settled, and only if the
         // requested padding actually differs from the installed padding.
-        if(cameraState.mode!=NavigationCameraState.Mode.OVERVIEW)return
         val generation=++chromeLayoutGeneration
         view.postDelayed({
-            if(generation!=chromeLayoutGeneration ||
-                cameraState.mode!=NavigationCameraState.Mode.OVERVIEW ||
-                styleLoading)return@postDelayed
-            val expected=overviewInsets?.invoke() ?: return@postDelayed
+            if(generation!=chromeLayoutGeneration)return@postDelayed
+            settledFollowBottomOcclusion=followBottomOcclusion?.invoke() ?: 0
+            if(cameraState.mode==NavigationCameraState.Mode.FREE || styleLoading)return@postDelayed
+            val expected=if(cameraState.mode==NavigationCameraState.Mode.FOLLOWING)
+                current?.let { followPadding(it).toList() } ?: return@postDelayed
+                else overviewInsets?.invoke()?.map { it.toDouble() } ?: return@postDelayed
             val actual=map?.cameraPosition?.padding ?: return@postDelayed
             if(expected.size!=4 || actual.size!=4)return@postDelayed
             if(expected.indices.all { abs(expected[it]-actual[it])<1.0 })return@postDelayed
@@ -236,7 +239,7 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
         val visibleTarget = NavigationCursorPresentation.choose(
             lastRenderedMarker,desiredPosition,s.fix,false)
         val position=presentedPosition.commit(visibleTarget,time,
-            StationaryMapPosition.visualSpeed(s.fix))
+            StationaryMapPosition.visualSpeed(s.fix),routeFrame?.let { renderInterpolator.correctionSpeed } ?: 0.0)
         val markerActive = (routeFrame?.active ?: freeFrame?.second ?: false) || presentedPosition.active
         val last = lastRenderedMarker
         if (last == null || distanceMeters(last,position) > 0.001) {
@@ -287,10 +290,13 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
                 center.latitude+(position.lat-center.latitude)*centerEase,
                 center.longitude+(position.lon-center.longitude)*centerEase
             )
-            if (distanceMeters(centerCoordinate,position)>0.12 ||
-                AtlasHeading.angleDifference(camera.bearing,angle)>0.25 ||
-                kotlin.math.abs(camera.zoom-zoom)>0.01 ||
-                kotlin.math.abs(camera.tilt-tilt)>0.1) {
+            // Compare against the final target, just as the frame scheduler
+            // does. Comparing only the eased step leaves a dead zone where
+            // frames run forever without moving the camera to its target.
+            if (NavigationCameraBehavior.cameraNeedsUpdate(
+                    distanceMeters(centerCoordinate,position),
+                    AtlasHeading.signedDelta(camera.bearing,desiredHeading),
+                    camera.zoom-framing.zoom,camera.tilt-framing.tilt)) {
                 ready.moveCamera(CameraUpdateFactory.newCameraPosition(
                     CameraPosition.Builder().target(LatLng(cameraPos.lat,cameraPos.lon))
                         .bearing(angle).zoom(zoom).tilt(tilt).padding(followPadding(s)).build()
@@ -354,7 +360,9 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
     }
     private fun followPadding(s: AtlasState): DoubleArray =
         NavigationFollowFraming.padding(view.width,view.height,
-            s.navigating,headingUp,view.width > view.height)
+            s.navigating,headingUp,view.width > view.height,
+            settledFollowBottomOcclusion.toDouble(),
+            44.0*context.resources.displayMetrics.density)
 
     /**
      * Orientation is a VIEWPORT change, never a fresh GPS epoch.
@@ -363,6 +371,7 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
      */
     internal fun onViewportConfigurationChanged() {
         view.post {
+            settledFollowBottomOcclusion=followBottomOcclusion?.invoke() ?: 0
             cameraState.viewportChanged()
             applyCameraMode()
             updatePositionPlacement()
@@ -435,9 +444,16 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
         if(geometry.size<2)return emptyList()
         val s=current
         if(s?.navigating!=true)return geometry
-        val segment=s.guidance?.optInt("segment",0)?.coerceIn(0,geometry.size-2) ?: 0
+        val g=s.guidance
+        val confirmed=g?.optDouble("predictionBaseAlong",g.optDouble("along",Double.NaN))
+            ?: Double.NaN
+        // Gap prediction can place the displayed cursor hundreds of metres
+        // ahead. It must not remove unconfirmed road from detached Overview:
+        // GPS recovery would then put that road behind the fitted UI bounds.
+        val segment=s.route?.let { preparedRoute(it,s.walking).originalSegmentAtProgress(
+            confirmed,it.optDouble("distanceMeters",Double.NaN)) } ?: 0
         val cursor=lastRenderedMarker?.let { LatLng(it.lat,it.lon) }
-        return listOf(cursor ?: geometry[segment])+geometry.drop(segment+1)
+        return listOf(cursor ?: geometry[segment])+geometry.drop(segment)
     }
     private fun applyCameraMode() {
         if(!cameraState.pending || styleLoading || view.width==0 || view.height==0)return
@@ -1030,6 +1046,11 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
                 resumeAnchorFixTime, fix.time, isPredictedGuidance)
             val guidanceUsable = guidanceCurrent &&
                 !suppressedPrediction && (!catchingUp || !isPredictedGuidance)
+            // Real GPS motion is observable while JNI is still checking the
+            // match. Confirm that evidence once per fix, independently of
+            // whether a route projection can already be rendered.
+            renderInterpolator.observeGpsMotion(fix.point,StationaryMapPosition.visualSpeed(fix),
+                fix.accuracy,fix.time,s.walking,fix.bearingAccuracy)
             val wasOffRoute = offRoutePresentation.active
             val enteredOffRoute = offRoutePresentation.observe(
                 s.navigating,fix,guidanceUsable && !isPredictedGuidance,
@@ -1112,10 +1133,14 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
                 val guidance=s.guidance!!
                 val along=guidance.optDouble("along",Double.NaN)
                 val predictedAt=guidance.optDouble("predictedAt",Double.NaN)
+                if(!wasRouteRendering && !isPredictedGuidance &&
+                    StationaryMapPosition.visualSpeed(fix)>=(if(s.walking).45 else 1.2))
+                    lastRenderedMarker?.let { renderInterpolator.continueFromVisible(it,along,nowSeconds) }
                 if (predictedAt.isFinite()) {
                     renderInterpolator.acceptGapPrediction(along,predictedAt,fix.accuracy,s.walking)
                 } else {
-                    renderInterpolator.acceptGps(along,display,StationaryMapPosition.visualSpeed(fix),fix.accuracy,fix.time,s.walking,fix.bearingAccuracy)
+                    renderInterpolator.acceptGps(along,display,StationaryMapPosition.visualSpeed(fix),fix.accuracy,fix.time,s.walking,fix.bearingAccuracy,
+                        distanceMeters(fix.point,display))
                     if (catchingUp && along.isFinite()) {
                         // The Activity was suspended while navigation advanced.
                         // Anchor the route renderer to the latest JNI-confirmed
@@ -1191,7 +1216,7 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
                 catchingUp || mustRebaseAfterStaleAnchor || initialAlignment ||
                     navigationStarting || enteredOffRoute || rejoinedRoute)
             val displayed=if(s.navigating)presentedPosition.commit(positionTarget,nowSeconds,
-                StationaryMapPosition.visualSpeed(fix)) else desiredDisplayed
+                StationaryMapPosition.visualSpeed(fix),if(smooth)renderInterpolator.correctionSpeed else 0.0) else desiredDisplayed
             val heading = travelHeading(s, fix)
             val position = LatLng(displayed.lat, displayed.lon)
             val markerAngle = NavigationCameraBehavior.cursorAngle(
@@ -1276,6 +1301,10 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
             put("offRoute",g?.optDouble("offRoute")); put("segment",g?.optInt("segment"))
             put("predictedAt",g?.optDouble("predictedAt")?.takeIf { it.isFinite() })
             put("routeRendering",routeRendering); put("follow",follow); put("headingUp",headingUp)
+            put("visualCorrectionSpeed",renderInterpolator.correctionSpeed)
+            put("routeVisualAlong",renderInterpolator.visualAlong)
+            put("gpsMotionConfirmed",f?.motionConfirmed)
+            put("followBottomOcclusion",settledFollowBottomOcclusion)
             put("cameraMode",cameraState.mode.name);put("cameraPending",cameraState.pending)
             put("cameraRevision",cameraState.revision);put("mapTilt",camera?.tilt)
             put("cameraPadding",camera?.padding?.let { JSONArray(it.toList()) })

@@ -31,7 +31,7 @@ internal class NavigationPositionInterpolator {
         val p=position ?: return null
         val goal=target ?: return null
         if (!now.isFinite()) return null
-        val dt=if(frameTime.isFinite())(now-frameTime).coerceIn(0.0,0.1) else 0.0
+        val dt=if(frameTime.isFinite())(now-frameTime).coerceIn(0.0,0.25) else 0.0
         frameTime=now
         val alpha=1-exp(-3.2*(30.0/accuracy.coerceAtLeast(10.0)).coerceIn(.15,1.0)*dt)
         val gap=hypot((p.lat-goal.lat)*111320.0,
