@@ -19,7 +19,7 @@ class NativeCore : AutoCloseable {
     private external fun find(handle: Long, query: ByteArray, lat: Double, lon: Double, nearby: Boolean, category: String): ByteArray
     private external fun calculate(handle: Long, a: Double, b: Double, c: Double, d: Double, walk: Boolean, avoid: Boolean, penalty: Double, vehicle: Int, heading: Double, alternativeSeedKey: Int, diversitySecondsPerKm: Double): ByteArray
     private external fun filter(handle: Long, lat: Double, lon: Double, accuracy: Double, speed: Double, heading: Double, time: Double): ByteArray
-    private external fun update(handle: Long, lat: Double, lon: Double, accuracy: Double, speed: Double, time: Double): ByteArray
+    private external fun update(handle: Long, lat: Double, lon: Double, accuracy: Double, speed: Double, heading: Double, time: Double): ByteArray
     fun remember(key: Int) = remember(handle, key)
     fun activate(key: Int) = activate(handle, key)
     fun graph(directory: String) = openGraph(handle, directory)
@@ -47,7 +47,7 @@ class NativeCore : AutoCloseable {
             providerSpeed = fix.providerSpeed ?: fix.speed,
             motionConfirmed = result.getBoolean("moving"))
     }
-    fun update(fix: Fix) = update(handle, fix.point.lat, fix.point.lon, fix.accuracy, fix.speed, fix.time).toString(Charsets.UTF_8)
+    fun update(fix: Fix) = update(handle, fix.point.lat, fix.point.lon, fix.accuracy, fix.speed, fix.bearing ?: -1.0, fix.time).toString(Charsets.UTF_8)
     override fun close() { if (handle != 0L) { destroy(handle); handle = 0 } }
 }
 data class Coordinate(val lat: Double, val lon: Double) {

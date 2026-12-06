@@ -16,8 +16,10 @@ struct Engine {
   std::map<int, atlas::Route> savedRoutes;
   atlas::GuidanceSession guidance;
   atlas::MotionFilter motion;
+  std::mutex motionGate;
+  double lastMotionTime=-std::numeric_limits<double>::infinity();
+  double motionHeadingCutoff=-std::numeric_limits<double>::infinity();
   std::optional<atlas::Profile> motionProfile;
-  std::optional<double> motionHeading;
   std::string graphPath, searchPath, routeGraphPath;
   std::optional<atlas::TollTariffs> tariffs;
   std::string tariffCountry;
@@ -28,14 +30,28 @@ struct Engine {
   std::string tollEvidenceFailure="missing_mapping";
 };
 std::mutex gate;
-std::map<jlong, std::unique_ptr<Engine>> engines;
+// Registry lookup/lifetime never waits for a route/search calculation. All
+// graph/guidance calls still own gate; only the independent motion lane leases
+// an Engine and takes its short motionGate. Lock order: gate -> registry/motion;
+// registry is released before motion and the motion lane never acquires gate.
+std::mutex registryGate;
+std::map<jlong, std::shared_ptr<Engine>> engines;
 jlong nextId = 1;
 std::atomic<uint64_t> cancellationGeneration{0};
-Engine &engine(jlong id) {
+std::shared_ptr<Engine> leaseEngine(jlong id) {
+  std::lock_guard<std::mutex> lock(registryGate);
   auto it = engines.find(id);
   if (it == engines.end())
     throw std::runtime_error("Native engine is closed");
-  return *it->second;
+  return it->second;
+}
+// Other callers hold gate, so destroy cannot invalidate this reference.
+Engine &engine(jlong id) { return *leaseEngine(id); }
+atlas::Motion filterMotion(Engine &e,const atlas::MotionFix &fix) {
+  std::lock_guard<std::mutex> lock(e.motionGate);
+  auto result=e.motion.update(fix);
+  e.lastMotionTime=std::max(e.lastMotionTime,fix.timestamp);
+  return result;
 }
 std::string string(JNIEnv *env, jstring value) {
   if (!value)
@@ -68,7 +84,8 @@ Java_com_atlas_nativeapp_NativeCore_create(JNIEnv *env, jobject) {
   try {
     std::lock_guard<std::mutex> lock(gate);
     auto id = nextId++;
-    engines.emplace(id, std::make_unique<Engine>());
+    std::lock_guard<std::mutex> registryLock(registryGate);
+    engines.emplace(id, std::make_shared<Engine>());
     return id;
   } catch (const std::exception &e) {
     error(env, e);
@@ -77,8 +94,14 @@ Java_com_atlas_nativeapp_NativeCore_create(JNIEnv *env, jobject) {
 }
 extern "C" JNIEXPORT void JNICALL
 Java_com_atlas_nativeapp_NativeCore_destroy(JNIEnv *, jobject, jlong id) {
-  std::lock_guard<std::mutex> lock(gate);
-  engines.erase(id);
+  std::shared_ptr<Engine> released;
+  {
+    std::lock_guard<std::mutex> lock(gate);
+    std::lock_guard<std::mutex> registryLock(registryGate);
+    auto it=engines.find(id);
+    if(it!=engines.end()) {released=std::move(it->second);engines.erase(it);}
+  }
+  // An in-flight GPS filter retains its lease until its motion lock is released.
 }
 extern "C" JNIEXPORT void JNICALL Java_com_atlas_nativeapp_NativeCore_openGraph(
     JNIEnv *env, jobject, jlong id, jstring directory) {
@@ -267,11 +290,14 @@ Java_com_atlas_nativeapp_NativeCore_calculate(JNIEnv *env, jobject, jlong id,
     // reject several genuine 1.5m/s fixes as impossible displacement.
     // Only reset when changing motion profile; reroutes in the same mode
     // retain their useful speed/heading evidence.
-    if (e.motionProfile && *e.motionProfile != op.profile) {
-      e.motion = atlas::MotionFilter{};
-      e.motionHeading.reset();
+    {
+      std::lock_guard<std::mutex> motionLock(e.motionGate);
+      if (e.motionProfile && *e.motionProfile != op.profile) {
+        e.motion = atlas::MotionFilter{};
+        e.motionHeadingCutoff=e.lastMotionTime;
+      }
+      e.motionProfile = op.profile;
     }
-    e.motionProfile = op.profile;
     e.route = std::move(next);
     e.routeGraphPath=e.graphPath;
     e.guidance.reset();
@@ -285,6 +311,7 @@ extern "C" JNIEXPORT jbyteArray JNICALL
 Java_com_atlas_nativeapp_NativeCore_update(JNIEnv *env, jobject, jlong id,
                                            jdouble lat, jdouble lon,
                                            jdouble accuracy, jdouble speed,
+                                           jdouble fixHeading,
                                            jdouble time) {
   try {
     std::lock_guard<std::mutex> lock(gate);
@@ -296,7 +323,10 @@ Java_com_atlas_nativeapp_NativeCore_update(JNIEnv *env, jobject, jlong id,
     double heading = std::numeric_limits<double>::quiet_NaN();
     if (e.route->points.size() > p.segment + 1)
       heading =
-          atlas::carHeading(e.motionHeading.value_or(heading),
+          // Heading belongs to this filtered fix, not a newer observation
+          // processed concurrently while this guidance request was queued.
+          atlas::carHeading(time>e.motionHeadingCutoff && std::isfinite(fixHeading) && fixHeading>=0
+                                ? fixHeading : heading,
                             atlas::bearing(e.route->points[p.segment],
                                            e.route->points[p.segment + 1]),
                             speed, accuracy, p.offRoute);
@@ -335,16 +365,14 @@ Java_com_atlas_nativeapp_NativeCore_filter(JNIEnv *env, jobject, jlong id,
                                            jdouble accuracy, jdouble speed,
                                            jdouble heading, jdouble time) {
   try {
-    std::lock_guard<std::mutex> lock(gate);
-    auto &e = engine(id);
+    auto leased = leaseEngine(id);
     atlas::MotionFix fix{
         {lat, lon},
         accuracy,
         time,
         speed >= 0 ? std::optional<double>(speed) : std::nullopt,
         heading >= 0 ? std::optional<double>(heading) : std::nullopt};
-    auto result = e.motion.update(fix);
-    e.motionHeading = result.heading;
+    auto result = filterMotion(*leased,fix);
     std::ostringstream s;
     s.precision(12);
     s << "{\"speed\":" << result.speed << ",\"heading\":";

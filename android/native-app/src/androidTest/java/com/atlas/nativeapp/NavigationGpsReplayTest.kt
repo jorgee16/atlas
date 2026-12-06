@@ -219,7 +219,13 @@ class NavigationGpsReplayTest {
         // Waiting for global idle while navigation keeps drawing can stall
         // this GPS-producing thread for tens of seconds, creating fake gaps.
         var cursor:android.graphics.PointF?=null
-        onMain(s) { cursor=map(it).debugCursorScreenCenter() }
+        var icon:android.graphics.Bitmap?=null
+        var cursorBearing=0.0
+        onMain(s) {
+            cursor=map(it).debugCursorScreenCenter()
+            icon=map(it).debugCursorBitmap()
+            cursorBearing=map(it).debugSnapshot().optDouble("cursorBearing",0.0)
+        }
         val screenshot=instrumentation.uiAutomation.takeScreenshot()
         // Retain the exact failing frame and state when a visual assertion fails.
         File(output,"$name.png").outputStream().use {
@@ -227,7 +233,10 @@ class NavigationGpsReplayTest {
         }
         File(output,"$name.json").writeText(snapshot(s).toString(2))
         if(name in listOf("drive-recenter","walking-compass-recenter")) {
-            val c=checkNotNull(cursor) { "Rendered cursor must be visible" }
+            val c=checkNotNull(CursorScreenshotEvidence.find(screenshot,
+                checkNotNull(cursor) { "Rendered cursor must be visible" },checkNotNull(icon),cursorBearing)) {
+                "Screenshot must contain the cursor arrow AND white disk within the actual cursor View: $name"
+            }
             val x=c.x.toInt().coerceIn(0,screenshot.width-1)
             val y=c.y.toInt().coerceIn(0,screenshot.height-1)
             val color=screenshot.getPixel(x,y)
@@ -1592,6 +1601,45 @@ class NavigationGpsReplayTest {
     }
     @Test fun cameraModesAndStationaryWalkingThroughAndroidLocation() = runReplay(true)
     @Test fun portugalTripThroughAndroidLocationServiceJniAndMapLibre() = runReplay(false)
+    /** A controlled routing-queue stall, not a route-performance benchmark.
+     * Real Android Location -> Service -> model -> JNI motion must still run.
+     * The host JNI test separately holds the actual native graph lock.
+     */
+    private fun gpsAcquisitionDuringRoutingContention() {
+        phase="routing-contention"
+        val active=checkNotNull(model)
+        val position=checkNotNull(active.updates.value.fix).point
+        val worker=AtlasModel::class.java.getDeclaredField("worker").apply {isAccessible=true}
+            .get(active) as kotlinx.coroutines.CoroutineDispatcher
+        val entered=java.util.concurrent.CountDownLatch(1)
+        val release=java.util.concurrent.CountDownLatch(1)
+        val stalled=kotlinx.coroutines.CoroutineScope(worker).launch {
+            entered.countDown()
+            check(release.await(15,java.util.concurrent.TimeUnit.SECONDS))
+        }
+        val accepted=JSONArray()
+        var latest=0.0
+        try {
+            assertTrue(entered.await(3,java.util.concurrent.TimeUnit.SECONDS))
+            repeat(4) {
+                SystemClock.sleep(1050)
+                latest=fix(position,0.0,0.0)
+                await("GPS must publish while routing worker is occupied",2) {
+                    (active.updates.value.fix?.time?:0.0)>=latest
+                }
+                val latency=SystemClock.elapsedRealtime()/1000.0-latest
+                accepted.put(JSONObject().put("fixTime",latest).put("publishedLatencySeconds",latency))
+                assertFalse("Routing stall must still be held",stalled.isCompleted)
+            }
+        } finally {release.countDown()}
+        await("Guidance must resume from latest filtered GPS, not replay queued fixes",5) {
+            (active.updates.value.guidance?.optDouble("gpsFixTime",0.0)?:0.0)>=latest
+        }
+        File(output,"routing-contention.json").writeText(JSONObject()
+            .put("kind","controlled-routing-worker-stall")
+            .put("fixes",accepted).put("finalGuidanceFixTime",active.updates.value.guidance!!.getDouble("gpsFixTime"))
+            .toString(2))
+    }
     @Suppress("DEPRECATION")
     private fun runReplay(cameraOnly:Boolean) {
         enforceTrajectory=!cameraOnly
@@ -1613,6 +1661,7 @@ class NavigationGpsReplayTest {
                 var drive=plan(s,Coordinate(38.7215,-9.147),Coordinate(38.728,-9.152),false)
                 assertTrue("Portugal drive must include a roundabout",drive.getJSONArray("maneuvers").objects()
                     .any{it.optString("type")=="roundabout"})
+                gpsAcquisitionDuringRoutingContention()
                 if(cameraOnly) {
                     verifyParkedCarWithBadGps(s,drive)
                     parkedRotationSmoke(s)

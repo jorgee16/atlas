@@ -15,6 +15,9 @@ import java.io.File
 import java.io.InputStream
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.locks.ReentrantReadWriteLock
+import kotlin.concurrent.read
+import kotlin.concurrent.write
 import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.cos
@@ -57,17 +60,21 @@ data class TrailSummary(
 
 /** On-device GPX library ported from the legacy tracks-store.js. */
 class TrailStore(context: Context) {
-    private val root=File(context.filesDir,"trails").apply{mkdirs()}
-    fun all(): List<Trail> = root.listFiles()?.asSequence()
+    private val root=File(context.filesDir,"trails")
+    companion object { private val libraryLock=ReentrantReadWriteLock() }
+    init { libraryLock.write { AtlasBackupArchive.recover(context);check(root.isDirectory || root.mkdirs()) } }
+    internal fun <T> snapshot(block:(File)->T):T=libraryLock.read {block(root)}
+    internal fun <T> transaction(block:(File)->T):T=libraryLock.write {block(root)}
+    fun all(): List<Trail> = libraryLock.read { root.listFiles()?.asSequence()
         ?.filter { it.extension == "json" }
         ?.mapNotNull { runCatching { deserialize(it.readText()) }.getOrNull() }
-        ?.sortedByDescending { it.importedAt }?.toList().orEmpty()
+        ?.sortedByDescending { it.importedAt }?.toList().orEmpty() }
 
     /** IO thread only. Existing libraries migrate lazily, one full track at a
      * time; subsequent opens read small sidecars instead of all point arrays.
      * Sidecars are disposable. The original JSON stays authoritative.
      */
-    fun summaries():List<TrailSummary> = root.listFiles().orEmpty()
+    fun summaries():List<TrailSummary> = libraryLock.write { root.listFiles().orEmpty()
         .filter { it.extension=="json" && validId(it.nameWithoutExtension) }
         .mapNotNull { source -> runCatching {
             val cached=File(root,"${source.nameWithoutExtension}.summary")
@@ -83,13 +90,13 @@ class TrailStore(context: Context) {
             metadata ?: load(source.nameWithoutExtension).let { trail ->
                 TrailSummary.from(trail).also { writeSummary(source,it) }
             }
-        }.getOrNull() }.sortedByDescending { it.importedAt }
+        }.getOrNull() }.sortedByDescending { it.importedAt } }
 
-    fun load(id:String):Trail {
+    fun load(id:String):Trail = libraryLock.read {
         require(validId(id))
         val source=File(root,"$id.json")
         require(source.length() in 1..32L*1024*1024) { "Invalid stored trail size" }
-        return deserialize(source.readText()).also { require(it.id==id) }
+        return@read deserialize(source.readText()).also { require(it.id==id) }
     }
 
     private fun validId(id:String)=id.matches(Regex("[0-9a-f-]{36}"))
@@ -152,7 +159,7 @@ class TrailStore(context: Context) {
         return build(parsed)
     }
 
-    fun save(track: Trail): Trail {
+    fun save(track: Trail): Trail = libraryLock.write {
         require(track.id.matches(Regex("[0-9a-f-]{36}")))
         val temporary = File(root, "${track.id}.tmp")
         val destination = File(root, "${track.id}.json")
@@ -162,7 +169,7 @@ class TrailStore(context: Context) {
             check(temporary.renameTo(destination)) { "Unable to save trail" }
         } finally { temporary.delete() }
         writeSummary(destination,TrailSummary.from(track))
-        return track
+        return@write track
     }
 
     /** Kept for any existing call sites importing GPX directly. */
@@ -194,7 +201,7 @@ class TrailStore(context: Context) {
             System.currentTimeMillis(), file.format)
     }
 
-    fun setCover(id:String,input:InputStream) {
+    fun setCover(id:String,input:InputStream):Unit = libraryLock.write {
         require(id.matches(Regex("[0-9a-f-]{36}")) && File(root,"$id.json").isFile)
         val out=java.io.ByteArrayOutputStream()
         val block=ByteArray(8192)
@@ -223,11 +230,11 @@ class TrailStore(context: Context) {
 
     fun thumbnail(trail:Trail): Bitmap = thumbnail(trail.id,trail.polyline)
     fun thumbnail(trail:TrailSummary): Bitmap = thumbnail(trail.id,trail.preview)
-    private fun thumbnail(id:String,coords:List<Coordinate>):Bitmap {
+    private fun thumbnail(id:String,coords:List<Coordinate>):Bitmap = libraryLock.read {
         val file=File(root,"$id.jpg")
         if(file.isFile){
             val options=BitmapFactory.Options().apply{inSampleSize=2}
-            BitmapFactory.decodeFile(file.absolutePath,options)?.let{return it}
+            BitmapFactory.decodeFile(file.absolutePath,options)?.let{return@read it}
         }
         val bitmap=Bitmap.createBitmap(192,144,Bitmap.Config.ARGB_8888)
         val canvas=Canvas(bitmap)
@@ -251,9 +258,9 @@ class TrailStore(context: Context) {
         }
         p.strokeWidth=7f;p.color=Color.rgb(16,30,43);canvas.drawPath(path,p)
         p.strokeWidth=4f;p.color=Color.rgb(49,94,251);canvas.drawPath(path,p)
-        return bitmap
+        return@read bitmap
     }
-    fun remove(id:String){
+    fun remove(id:String):Unit= libraryLock.write {
         require(id.matches(Regex("[0-9a-f-]{36}")))
         val source=File(root,"$id.json")
         check(!source.exists() || source.delete()) { "Could not remove trail" }
@@ -314,7 +321,7 @@ class TrailStore(context: Context) {
             System.currentTimeMillis())
     }
 
-    private fun serialize(t:Trail)=JSONObject()
+    internal fun serialize(t:Trail)=JSONObject()
         .put("id",t.id).put("name",t.name)
         .put("distance",t.distanceMeters).put("ascent",t.ascentMeters)
         .put("descent",t.descentMeters).put("duration",t.durationMillis)
@@ -324,7 +331,7 @@ class TrailStore(context: Context) {
             put(JSONArray().put(p.point.lon).put(p.point.lat).put(p.elevation).put(p.time))
         }}).toString()
 
-    private fun deserialize(text:String):Trail {
+    internal fun deserialize(text:String):Trail {
         val o=JSONObject(text);val id=o.getString("id")
         require(id.matches(Regex("[0-9a-f-]{36}")))
         val arr=o.getJSONArray("points")

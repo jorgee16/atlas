@@ -128,7 +128,7 @@ jobs:
       - name: Generate search expectations from the original app
         run: node native/tests/generate-search-fixtures.mjs /tmp/atlas-search-parity
       - name: Build native C++ core
-        run: cmake -S native -B /tmp/atlas-build -DCMAKE_BUILD_TYPE=Debug && cmake --build /tmp/atlas-build -j2
+        run: cmake -S native -B /tmp/atlas-build -DCMAKE_BUILD_TYPE=Debug -DATLAS_REQUIRE_JNI_TESTS=ON && cmake --build /tmp/atlas-build -j2
       - name: Native tests
         run: ctest --test-dir /tmp/atlas-build --output-on-failure
       - name: Compare with JavaScript routing

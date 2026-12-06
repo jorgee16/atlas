@@ -19,12 +19,12 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class NavigationFixPipelineTest {
-    @Test fun fixAlreadyWaitingBehindRoutingIsReplacedBeforeJniFiltering() {
+    @Test fun fixAlreadyWaitingForMotionLaneIsReplacedBeforeJniFiltering() {
         val instrumentation=InstrumentationRegistry.getInstrumentation()
         val application=ApplicationProvider.getApplicationContext<android.app.Application>()
         lateinit var model:AtlasModel
         instrumentation.runOnMainSync { model=AtlasModel(application) }
-        val dispatcher=AtlasModel::class.java.getDeclaredField("worker").apply {
+        val dispatcher=AtlasModel::class.java.getDeclaredField("motionWorker").apply {
             isAccessible=true
         }.get(model) as CoroutineDispatcher
         val blocked=CountDownLatch(1)
@@ -49,7 +49,8 @@ class NavigationFixPipelineTest {
             val newest=first.copy(point=Coordinate(38.7223,-9.1392),time=102.0)
             instrumentation.runOnMainSync { model.fix(first) }
             // The main-thread pump has taken the first item and is now
-            // suspended waiting for the occupied native worker.
+            // suspended waiting for the occupied motion lane. Routing no
+            // longer blocks this lane (covered through real Android GPS in replay).
             instrumentation.waitForIdleSync()
             instrumentation.runOnMainSync {
                 model.fix(first.copy(time=101.0))
@@ -59,7 +60,7 @@ class NavigationFixPipelineTest {
             instrumentation.waitForIdleSync()
             resume.countDown()
             assertTrue("Latest GPS fix was not published",received.await(5,TimeUnit.SECONDS))
-            assertEquals("Must not replay the fix taken before routing completed",
+            assertEquals("Must not replay the fix taken before the motion lane became available",
                 newest.time,firstPublished.get().time,0.0)
             assertEquals(newest.point,firstPublished.get().point)
             assertEquals(5.0,firstPublished.get().accuracy,0.0)

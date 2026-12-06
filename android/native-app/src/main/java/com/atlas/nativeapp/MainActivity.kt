@@ -169,19 +169,14 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
     private val importBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if(uri!=null) lifecycleScope.launch {
             try {
-                val data=withContext(Dispatchers.IO) {
+                withContext(Dispatchers.IO) {
                     contentResolver.openInputStream(uri)!!.use { input ->
-                        val bytes=java.io.ByteArrayOutputStream()
-                        val buf=ByteArray(8192)
-                        while(true) {
-                            val n=input.read(buf);if(n<0)break
-                            require(bytes.size()+n<=10*1024*1024) { "Backup exceeds 10 MB" }
-                            bytes.write(buf,0,n)
+                        AtlasBackupArchive(this@MainActivity,trails).restore(input,model::validateUserBackup) { data,transaction ->
+                            model.importUserBackup(data,transaction)
                         }
-                        bytes.toString("UTF-8")
                     }
                 }
-                model.importUserBackup(data)
+                model.status("Atlas backup restored")
                 recreate()
             } catch (e:Exception) {
                 model.status(e.message ?: "Unable to import Atlas backup")
@@ -189,14 +184,16 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         }
     }
     private val exportBackup = registerForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri!=null) lifecycleScope.launch {
             try {
-                val text=model.exportUserBackup()
                 withContext(Dispatchers.IO) {
-                    contentResolver.openOutputStream(uri,"w")!!.use {
-                        it.write(text.toByteArray(Charsets.UTF_8))
-                    }
+                    val stage=java.io.File.createTempFile("atlas-backup-",".zip",cacheDir)
+                    try {
+                        stage.outputStream().use { out ->AtlasBackupArchive(this@MainActivity,trails).write(
+                            model::exportUserBackup,out) }
+                        contentResolver.openOutputStream(uri,"w")!!.use { out ->stage.inputStream().use {it.copyTo(out)}}
+                    } finally {stage.delete()}
                 }
                 model.status("Atlas backup exported")
             } catch(e:Exception) {
@@ -458,8 +455,8 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         snackbar = ui.text("",13f,Color.WHITE).apply { background=ui.shape(Color.rgb(24,32,47),16);setPadding(ui.dp(16),ui.dp(13),ui.dp(16),ui.dp(13));elevation=ui.dp(24).toFloat();visibility=View.GONE }
         root.addView(snackbar,FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM))
         pages = AtlasPages(this,ui,model,::selectDestination,::openPage,{importTrip.launch(arrayOf("application/json","text/*"))}, { theme -> model.theme=theme; recreate() },::confirm,{atlasMap.center(it)},
-            { importBackup.launch(arrayOf("application/json","text/*")) },
-            { exportBackup.launch("atlas-backup.json") })
+            { importBackup.launch(arrayOf("application/zip","application/octet-stream","application/json","text/*")) },
+            { exportBackup.launch("atlas-backup.zip") })
         // A map style callback must not rebuild interactive chrome: doing so
         // can detach a search button between Android touch down and click.
         atlasMap.onMapSourceChanged = { updateMapSourceIndicators() }
