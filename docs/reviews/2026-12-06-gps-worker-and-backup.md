@@ -76,3 +76,30 @@ coverage remain unverified. Toll fixture coverage remains 522 confirmed,
 this work does not claim national completion. UI work should follow validation,
 starting with route-choice clarity, status-message interruptions and navigation
 information hierarchy, without adding tariff implementation jargon.
+
+### First Android run and harness corrections
+
+Run 47660518096 passed native/JNI, Kotlin/lint and all seven new backup tests,
+including the 100k-point byte-preserving round trip and journal recovery. The
+controlled Android routing stall accepted all four fixes while still blocked
+(publication latency 0.102–0.154 s) and guidance resumed from the last fix.
+The independent producer delivered 85 fixes with a maximum continuous interval
+of 1.186 s. This run did **not** pass the complete trip.
+
+Two harness assumptions failed. The old queue-conflation test occupied the
+routing executor and expected the first fix to remain unpublished. Acquisition
+is now deliberately independent of that executor. The unchanged old-fix and
+out-of-order assertions now occupy the actual motion executor; real Android
+routing contention remains separately tested.
+
+The full replay failed its single-pixel cursor assertion at drive-recenter.
+The retained screenshot visibly contains the arrow; the sampled pre-capture
+coordinate is white after a compositor/frame shift. The test now checks the
+actual opaque blue-arrow/white-disk pattern within the expected cursor View,
+then retains the original blue-pixel assertion at the detected centre. It does
+not pause presentation, redraw an overlay for the test or search the whole map.
+The search limit is derived from the opaque disk fitting inside its View.
+A cropped real failing frame and its actual exported cursor asset reproduce the
+failure. Negative cases reject a missing cursor, blue road, blue rectangle and
+an arrow outside the expected View. Geographic, heading, frame-step, recovery
+and recenter assertions are unchanged. A new complete replay is still required.

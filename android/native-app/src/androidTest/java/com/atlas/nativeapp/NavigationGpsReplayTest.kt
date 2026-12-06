@@ -219,7 +219,13 @@ class NavigationGpsReplayTest {
         // Waiting for global idle while navigation keeps drawing can stall
         // this GPS-producing thread for tens of seconds, creating fake gaps.
         var cursor:android.graphics.PointF?=null
-        onMain(s) { cursor=map(it).debugCursorScreenCenter() }
+        var icon:android.graphics.Bitmap?=null
+        var cursorBearing=0.0
+        onMain(s) {
+            cursor=map(it).debugCursorScreenCenter()
+            icon=map(it).debugCursorBitmap()
+            cursorBearing=map(it).debugSnapshot().optDouble("cursorBearing",0.0)
+        }
         val screenshot=instrumentation.uiAutomation.takeScreenshot()
         // Retain the exact failing frame and state when a visual assertion fails.
         File(output,"$name.png").outputStream().use {
@@ -227,7 +233,10 @@ class NavigationGpsReplayTest {
         }
         File(output,"$name.json").writeText(snapshot(s).toString(2))
         if(name in listOf("drive-recenter","walking-compass-recenter")) {
-            val c=checkNotNull(cursor) { "Rendered cursor must be visible" }
+            val c=checkNotNull(CursorScreenshotEvidence.find(screenshot,
+                checkNotNull(cursor) { "Rendered cursor must be visible" },checkNotNull(icon),cursorBearing)) {
+                "Screenshot must contain the cursor arrow AND white disk within the actual cursor View: $name"
+            }
             val x=c.x.toInt().coerceIn(0,screenshot.width-1)
             val y=c.y.toInt().coerceIn(0,screenshot.height-1)
             val color=screenshot.getPixel(x,y)
