@@ -22,6 +22,20 @@ class RoutePreviewTest {
         assertEquals("+5 min",RouteChoices.comparison(slower,fast))
         assertEquals("",RouteChoices.comparison(fast,fast))
     }
+    @Test fun entryAndExitLabelsRequireBothExplicitVerifiedNames() {
+        val fare=JSONObject().put("road","A3").put("entryName","Maia")
+            .put("exitName","Braga Sul").put("amount",3.85).put("pricing","exact")
+        val input=route(true,600.0,10000.0,1).put("tollCurrency","EUR")
+            .put("tollRoads",JSONArray().put(fare))
+        val detail=RouteChoices.tollDetails(input).single()
+        assertEquals("Maia",detail.entry)
+        assertEquals("Braga Sul",detail.exit)
+        assertEquals("Confirmed",detail.price.status)
+        fare.put("pricing","estimate")
+        assertNull(RouteChoices.tollDetails(input).single().entry)
+        fare.put("pricing","exact").remove("exitName")
+        assertNull(RouteChoices.tollDetails(input).single().entry)
+    }
     @Test fun mixedTollEvidenceIsDisplayedEvenWhenTotalIsUnavailable() {
         val input=route(true,600.0,10000.0,1).put("tollCurrency","EUR")
             .put("tollPricing","unavailable").put("tollRoads",JSONArray()
