@@ -7,6 +7,10 @@ if [[ "$mode" == camera ]]; then
   collection=atlas-camera-smoke
   metrics_dir=ui-preview/camera-smoke
   method=cameraModesAndStationaryWalkingThroughAndroidLocation
+elif [[ "$mode" == motorway ]]; then
+  collection=atlas-motorway-camera
+  metrics_dir=ui-preview/motorway-camera
+  method=motorwayExitFramingInActiveFollow
 elif [[ "$mode" == tolls ]]; then
   collection=atlas-toll-review
   metrics_dir=ui-preview/toll-review
@@ -77,7 +81,7 @@ if [[ "$result" -eq 0 ]]; then
     python3 tools/verify-toll-android-proof.py "$metrics_dir" || result=$?
   elif [[ "$mode" == visual ]]; then
     python3 tools/analyze-route-visual-review.py "$metrics_dir" || result=$?
-  else
+  elif [[ "$mode" != motorway ]]; then
     python3 tools/analyze-native-gps-replay.py "$mode" || result=$?
     if [[ "$mode" == camera && "$result" -eq 0 ]]; then
       python3 tools/analyze-camera-turns.py "$metrics_dir" || result=$?

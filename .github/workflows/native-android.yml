@@ -11,6 +11,10 @@ concurrency:
 on:
   workflow_dispatch:
     inputs:
+      motorway_camera_only:
+        description: Capture active following on the A1 at 10 km and near the same exit
+        type: boolean
+        default: false
       full_gps_replay:
         description: 'Release validation: complete Portugal GPS trip and videos'
         type: boolean
@@ -225,10 +229,12 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY || secrets.R2_SECRET_ACCESS_KEY }}
         run: python3 tools/prepare-native-gps-replay.py
       - name: Reproduce reviewed free-corridor evidence against the installed graph
+        if: ${{ inputs.motorway_camera_only != true }}
         run: |
           python3 tools/build-free-toll-corridors.py --graph .native-gps-routing --check --report ui-preview/free-toll-corridor-proof.json
           python3 tools/build-fixed-toll-corridors.py --graph .native-gps-routing --check --report ui-preview/fixed-toll-corridor-proof.json
       - name: Audit issue-2 prices and navigation against the distributed graph
+        if: ${{ inputs.motorway_camera_only != true }}
         run: |
           cmake -S native -B /tmp/atlas-toll-audit -DCMAKE_BUILD_TYPE=Release
           cmake --build /tmp/atlas-toll-audit --target atlas_toll_audit atlas_toll_quote -j2
@@ -242,6 +248,7 @@ jobs:
       - name: Native Android UI and focused GPS/camera smoke
         env:
           ATLAS_ROUTE_VISUAL_REVIEW: ${{ contains(github.event.head_commit.message, '[route-visual-review]') }}
+          ATLAS_MOTORWAY_CAMERA_ONLY: ${{ inputs.motorway_camera_only == true }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -251,6 +258,10 @@ jobs:
           emulator-options: -no-window -gpu software -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: |
+            if [ "$ATLAS_MOTORWAY_CAMERA_ONLY" = true ]; then
+              bash tools/native-android-gps-replay.sh motorway
+              exit $?
+            fi
             bash tools/native-android-smoke.sh
             bash tools/native-android-gps-replay.sh camera
             bash tools/native-android-gps-replay.sh tolls
