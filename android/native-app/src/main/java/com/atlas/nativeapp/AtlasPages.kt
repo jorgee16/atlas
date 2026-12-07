@@ -260,6 +260,7 @@ class AtlasPages(
                 "settingsTolls" -> {
                     addView(rowAction("car","Vehicle class","Class ${model.vehicleClass} · Country tariff table"){open("vehicle")})
                     addView(ui.rule());addView(rowAction("car","Published plaza tariffs","Official charges per crossing · Current route country"){open("tollcharges")})
+                    addView(ui.rule());addView(rowAction("compass","Graph integrity","Verify downloaded routing data and toll mapping"){open("graphIntegrity")})
                     addView(ui.rule());addView(rowAction("download","Update toll tariffs",model.tollCountry?.let { "$it · Optional data download" } ?: "Calculate a route to select its country"){model.updateTollTariffs()})
                     addView(ui.rule());addView(rowAction("download","Update entry/exit tariffs",model.tollCountry?.let { "$it · Published entry/exit prices" } ?: "Calculate a route to select its country"){model.updateTollTariffs(kind=TollCatalogKind.ENTRY_EXIT)})
                     if(model.canRollbackEntryExitTolls){addView(ui.rule());addView(rowAction("download","Previous entry/exit tariffs","Restore the previous valid local table"){model.updateTollTariffs(true,TollCatalogKind.ENTRY_EXIT)})}
@@ -275,6 +276,44 @@ class AtlasPages(
                 }
             }
         },lp(12))
+    })
+    fun graphIntegrity(state:AtlasState):View=scroll(ui.column().apply {
+        addView(ui.heading("Graph integrity","Read-only SHA-256 verification. Does not delete, replace or download routing files."))
+        for(region in model.regions.regions.filter { model.regions.installed(it) }) {
+            val routing=region.assets.getJSONObject("routing")
+            val partitions=routing.optJSONArray("partitions")?.objects() ?: listOf(routing)
+            addView(ui.card().apply {
+                addView(ui.text(region.name,17f,bold=true))
+                addView(paragraph("Installed v${model.regions.installedVersion(region)} · Catalog v${region.version}"),lp(6))
+                for(partition in partitions) {
+                    val name=partition.optString("nodes").substringBeforeLast('/').substringAfterLast('/')
+                    addView(ui.action("Verify $name","check",false) {
+                        model.inspectGraphIntegrity(region,partition)
+                    }.apply { isEnabled=!model.graphIntegrityRunning; alpha=if(isEnabled)1f else .5f },lp(10))
+                }
+            },lp(14))
+        }
+        if(model.regions.regions.none { model.regions.installed(it) })
+            addView(paragraph("Download a region before verifying its graph."),lp(14))
+        if(model.graphIntegrityRunning) addView(paragraph("Checking installed files and public catalog…"),lp(14))
+        model.graphIntegrityReport?.let { report ->
+            addView(ui.card().apply {
+                addView(ui.text("Verification report",17f,bold=true))
+                addView(ui.action("Copy report",primary=false) {
+                    val clipboard=context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Atlas graph integrity",report))
+                    model.status("Graph report copied")
+                },lp(10))
+                addView(ui.text(report,12f,ui.muted).apply { setTextIsSelectable(true) },lp(12))
+            },lp(14))
+        }
+        state.route?.let { route ->
+            addView(ui.card().apply {
+                addView(ui.text("Current route",17f,bold=true))
+                addView(paragraph(RouteChoices.previewTollLabel(route)),lp(6))
+                addView(paragraph(RouteChoices.tollDiagnostic(route)),lp(8))
+            },lp(14))
+        }
     })
     fun diagnostics(state: AtlasState): View=scroll(ui.column().apply {
         addView(ui.heading("Navigation diagnostics",
