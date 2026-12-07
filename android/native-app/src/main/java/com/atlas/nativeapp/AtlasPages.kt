@@ -246,6 +246,8 @@ class AtlasPages(
                     addView(ui.rule());addView(rowAction("layers","Map appearance",when(model.mapVisualStyle){
                         MapVisualStyle.SATELLITE -> "Satellite · Online imagery"
                         MapVisualStyle.HYBRID -> "Hybrid · Imagery with labels"
+                        MapVisualStyle.STREETS_LIGHT -> "Streets Light"
+                        MapVisualStyle.STREETS_DARK -> "Streets Dark"
                         else -> "Streets · Atlas cartography"
                     }){open("mapLayers")})
                     addView(ui.rule());addView(rowAction("map","Map connection",when(model.mapSourceMode){
