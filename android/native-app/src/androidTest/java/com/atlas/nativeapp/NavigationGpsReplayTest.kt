@@ -1604,6 +1604,109 @@ class NavigationGpsReplayTest {
 
     @Test
     @Suppress("DEPRECATION")
+    fun motorwayCameraZoomTiltMatrix() {
+        output.listFiles()?.forEach { it.delete() }
+        locations.addTestProvider(LocationManager.GPS_PROVIDER,false,false,false,false,true,true,true,
+            Criteria.POWER_LOW,Criteria.ACCURACY_FINE)
+        locations.setTestProviderEnabled(LocationManager.GPS_PROVIDER,true)
+        val report = JSONArray()
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { s ->
+                attach(s)
+                onMain(s) { model!!.mapSourceMode = MapSourcePolicy.OFFLINE }
+                val destination = Coordinate(38.956,-8.991)
+                val cases = listOf(
+                    Triple("far", Coordinate(38.8985953,-9.0457342), listOf(
+                        15.2 to 25.0, 14.8 to 25.0, 14.4 to 25.0, 14.4 to 12.0, 14.4 to 38.0)),
+                    Triple("exit", Coordinate(38.9668305,-8.9839700), listOf(
+                        17.25 to 56.0, 17.25 to 42.0, 17.25 to 28.0, 16.9 to 42.0))
+                )
+                for ((name, start, variants) in cases) {
+                    val route = plan(s,start,destination,false)
+                    val path = points(route)
+                    val first = path.first()
+                    val exit = route.getJSONArray("maneuvers").getJSONObject(1)
+                    assertEquals("slight-right",exit.getString("type"))
+                    val exitDistance = exit.getDouble("at")
+                    assertTrue(if(name=="far")exitDistance in 9800.0..10300.0 else exitDistance in 450.0..750.0)
+                    val heading = bearing(first,at(path,8.0))
+                    // Fixed, freshly delivered GPS at each comparison point keeps
+                    // road curvature, position and heading constant across variants.
+                    // Reference framing comes from the earlier moving replay.
+                    val running = java.util.concurrent.atomic.AtomicBoolean(true)
+                    val failure = java.util.concurrent.atomic.AtomicReference<Throwable>()
+                    phase = "motorway-matrix-$name"
+                    val producer = Thread({
+                        try {
+                            while (running.get()) {
+                                fix(first,0.0,heading)
+                                SystemClock.sleep(1050)
+                            }
+                        } catch(t:Throwable) { failure.set(t) }
+                    },"Atlas fixed A1 GPS").apply { start() }
+                    try {
+                        for ((index, variant) in variants.withIndex()) {
+                            val (zoom, tilt) = variant
+                            val id = "a1-matrix-$name-${index+1}"
+                            onMain(s) { activity ->
+                                map(activity).debugCameraFramingOverride = NavigationCameraFraming.Target(zoom,tilt)
+                                map(activity).recenter()
+                            }
+                            await("Active FOLLOWING view at zoom $zoom and tilt $tilt",10) {
+                                val d = snapshot(s)
+                                d.optString("cameraMode")=="FOLLOWING" && d.optBoolean("headingUp") &&
+                                    d.optBoolean("routeRendering") && d.optBoolean("cursorVisible") &&
+                                    abs(d.optDouble("mapZoom",0.0)-zoom)<0.035 && abs(d.optDouble("mapTilt",0.0)-tilt)<0.2
+                            }
+                            assertCursorClearsHud(s,id)
+                            capture(s,id)
+                            onMain(s) { activity ->
+                                val atlas = map(activity)
+                                val mapField = AtlasMap::class.java.getDeclaredField("map").apply { isAccessible = true }
+                                val libre = mapField.get(atlas) as org.maplibre.android.maps.MapLibreMap
+                                val banner = MainActivity::class.java.getDeclaredField("guidance")
+                                    .apply { isAccessible = true }.get(activity) as View
+                                val rect = android.graphics.Rect()
+                                check(banner.getGlobalVisibleRect(rect))
+                                val mapOrigin = IntArray(2)
+                                atlas.view.getLocationOnScreen(mapOrigin)
+                                val firstY = rect.bottom-mapOrigin[1]
+                                // Count the continuous route until it first leaves the
+                                // unobstructed area, by projecting real route samples.
+                                var visibleMeters = 0
+                                var rampInView = false
+                                for (meters in 0..route.getDouble("distanceMeters").toInt() step 5) {
+                                    val point = at(path,meters.toDouble())
+                                    val screen = libre.projection.toScreenLocation(
+                                        org.maplibre.android.geometry.LatLng(point.lat,point.lon))
+                                    if (screen.x<0 || screen.x>=atlas.view.width || screen.y<firstY) break
+                                    visibleMeters = meters
+                                    if (meters>=exitDistance) rampInView = true
+                                }
+                                report.put(atlas.debugSnapshot().put("id",id).put("scenario",name)
+                                    .put("targetZoom",zoom).put("targetTilt",tilt)
+                                    .put("exitDistanceMeters",exitDistance)
+                                    .put("visibleAheadMeters",visibleMeters).put("rampInVisiblePrefix",rampInView))
+                            }
+                        }
+                    } finally {
+                        running.set(false)
+                        producer.join(2000)
+                        onMain(s) { map(it).debugCameraFramingOverride = null }
+                    }
+                    failure.get()?.let { throw it }
+                }
+            }
+        } finally {
+            instrumentation.runOnMainSync { stateObserver?.cancel(); model?.endNavigation() }
+            locations.removeTestProvider(LocationManager.GPS_PROVIDER)
+            File(output,"a1-camera-matrix.json").writeText(report.toString(2))
+            exportEvidence()
+        }
+    }
+
+    @Test
+    @Suppress("DEPRECATION")
     fun motorwayExitFramingInActiveFollow() {
         output.listFiles()?.forEach { it.delete() }
         locations.addTestProvider(LocationManager.GPS_PROVIDER,false,false,false,false,true,true,true,

@@ -207,6 +207,9 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
     private val presentedPosition = NavigationPositionLimiter()
     /** Installed only by instrumented debug replay; no JSON work in production frames. */
     internal var onDebugFrame: ((JSONObject) -> Unit)? = null
+    // Controlled visual comparisons can change only zoom/tilt while the normal
+    // GPS, active route, heading, cursor and navigation UI remain in charge.
+    internal var debugCameraFramingOverride: NavigationCameraFraming.Target? = null
     private var debugFrameCount = 0L
     private var lastMarkerAngle = Double.NaN
     private var cameraRouteTangent: Double? = null
@@ -385,6 +388,7 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
      */
     private fun desiredFraming(s: AtlasState): NavigationCameraFraming.Target {
         if (!s.navigating) return NavigationCameraFraming.Target(15.0, 0.0)
+        if (BuildConfig.DEBUG) debugCameraFramingOverride?.let { return it }
         if (s.walking) return NavigationCameraFraming.target(true, 0.0, null)
         val guidance = s.guidance
         val fix = s.fix

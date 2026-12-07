@@ -10,7 +10,7 @@ if [[ "$mode" == camera ]]; then
 elif [[ "$mode" == motorway ]]; then
   collection=atlas-motorway-camera
   metrics_dir=ui-preview/motorway-camera
-  method=motorwayExitFramingInActiveFollow
+  method=motorwayCameraZoomTiltMatrix
 elif [[ "$mode" == tolls ]]; then
   collection=atlas-toll-review
   metrics_dir=ui-preview/toll-review
