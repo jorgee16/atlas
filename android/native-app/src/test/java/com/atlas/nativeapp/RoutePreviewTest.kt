@@ -10,6 +10,30 @@ class RoutePreviewTest {
         JSONObject().put("hasTolls",paid).put("durationSeconds",seconds)
             .put("distanceMeters",meters).put("edgeIndexes",JSONArray(edges.toList()))
 
+    @Test fun comparisonsNeverClaimSavingsFromEstimatedOrMissingPrices() {
+        val fast=route(true,600.0,10000.0,1).put("tollCurrency","EUR")
+            .put("tollPricing","exact").put("tollAmount",5.0)
+        val slower=route(true,900.0,12000.0,2).put("tollCurrency","EUR")
+            .put("tollPricing","estimate").put("tollAmount",2.0)
+        assertEquals("+5 min",RouteChoices.comparison(slower,fast))
+        slower.put("tollPricing","exact")
+        assertTrue(RouteChoices.comparison(slower,fast).contains("Save"))
+        slower.put("tollCurrency","GBP")
+        assertEquals("+5 min",RouteChoices.comparison(slower,fast))
+        assertEquals("",RouteChoices.comparison(fast,fast))
+    }
+    @Test fun mixedTollEvidenceIsDisplayedEvenWhenTotalIsUnavailable() {
+        val input=route(true,600.0,10000.0,1).put("tollCurrency","EUR")
+            .put("tollPricing","unavailable").put("tollRoads",JSONArray()
+                .put(JSONObject().put("road","A1").put("pricing","exact").put("amount",3.0))
+                .put(JSONObject().put("road","A8").put("pricing","estimate").put("amount",2.0))
+                .put(JSONObject().put("road","A9").put("pricing","unavailable")))
+        val details=RouteChoices.previewTollDetails(input)
+        assertTrue(details.contains("Toll price unavailable"))
+        assertTrue(details.contains("A1 · € 3,00 · Confirmed"))
+        assertTrue(details.contains("A8 · ≈ € 2,00 · Estimated"))
+        assertTrue(details.contains("A9 · Price unavailable"))
+    }
     @Test fun slowerFreeRouteIsNotRejectedAsAnExcessivePaidDetour() {
         val paid=route(true,2520.0,64400.0,1,2,3)
         val free=route(false,5280.0,73700.0,1,4,5)
