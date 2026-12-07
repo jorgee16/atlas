@@ -217,54 +217,62 @@ class AtlasPages(
         return scroll(body)
     }
     fun settings(): View {
-        val body=ui.column();body.addView(ui.text("MAKE ATLAS YOURS",11f,ui.muted,true),lp(16))
-        body.addView(ui.card(padding=5).apply{
-            addView(rowAction("volume","Voice guidance",if(model.voice)"On · Speak upcoming turns" else "Off · Quiet navigation"){model.voice=!model.voice})
-            addView(ui.rule());addView(rowAction("compass","Diagnostics",if(model.diagnosticsEnabled)"GPS overlay enabled" else "Inspect GPS, heading and positioning"){open("diagnostics")})
-            addView(ui.rule());addView(rowAction("sun","Appearance",model.theme.replaceFirstChar{it.titlecase()}){open("appearance")})
-            addView(ui.rule());addView(rowAction("car","Vehicle class","Class ${model.vehicleClass} · Country tariff table"){open("vehicle")})
-            addView(ui.rule());addView(rowAction("car","Published plaza tariffs",
-                "Official charges per crossing · Current route country"){open("tollcharges")})
-            addView(ui.rule());addView(rowAction("download","Update toll tariffs",
-                model.tollCountry?.let { "$it · Optional data download" } ?: "Calculate a route to select its country"){model.updateTollTariffs()})
-            addView(ui.rule());addView(rowAction("download","Update entry/exit tariffs",
-                model.tollCountry?.let { "$it · Published entry/exit prices" } ?: "Calculate a route to select its country"){
-                model.updateTollTariffs(kind=TollCatalogKind.ENTRY_EXIT)})
-            if(model.canRollbackEntryExitTolls){addView(ui.rule());addView(rowAction("download","Previous entry/exit tariffs",
-                "Restore the previous valid local table"){model.updateTollTariffs(true,TollCatalogKind.ENTRY_EXIT)})}
-            if(model.canRollbackTolls){addView(ui.rule());addView(rowAction("download","Previous toll tariffs",
-                "Restore the previous valid local table"){model.updateTollTariffs(true)})}
-            addView(ui.rule());addView(rowAction("layers","Map appearance",when(model.mapVisualStyle){
-                MapVisualStyle.SATELLITE -> "Satellite · Online imagery"
-                MapVisualStyle.HYBRID -> "Hybrid · Imagery with labels"
-                else -> "Streets · Atlas cartography"
-            }){open("mapLayers")})
-            addView(ui.rule());addView(rowAction("map","Map connection",when(model.mapSourceMode){
-                MapSourcePolicy.ONLINE -> "Online · internet maps"
-                MapSourcePolicy.OFFLINE -> "Offline · downloaded maps only"
-                else -> "Automatic · prefer downloaded maps"
-            }){open("mapSource")})
-        },lp(12))
-        body.addView(ui.card(padding=5).apply{
-            addView(rowAction("download","Offline regions","Manage downloads and storage"){open("regions")})
-            addView(ui.rule());addView(rowAction("bookmark","Saved places","Your favourite places"){open("bookmarks")})
-            addView(ui.rule());addView(rowAction("trip","Your trips","Import and organise itineraries"){open("trips")})
-            if (model.canResumePreviousNavigation) {
-                addView(ui.rule());addView(rowAction("navigate","Resume interrupted trip",
-                    "Recalculate the route from current GPS"){model.resumePreviousNavigation()})
-            }
-        },lp(16))
+        val body=ui.column()
+        body.addView(ui.text("MAKE ATLAS YOURS",11f,ui.muted,true),lp(16))
         body.addView(ui.card(padding=5).apply {
-            addView(rowAction("download","Import Atlas backup",
-                "Merge saved places, trips and preferences from a JSON export"){importBackup()})
-            addView(ui.rule())
-            addView(rowAction("upload","Export Atlas backup",
-                "Save a private JSON copy of your Atlas data"){exportBackup()})
-        },lp(16))
+            addView(rowAction("navigate","Navigation","Voice guidance and GPS diagnostics"){open("settingsNavigation")})
+            addView(ui.rule());addView(rowAction("layers","Map & appearance","Theme, map style and connection"){open("settingsMap")})
+            addView(ui.rule());addView(rowAction("car","Vehicle & tolls","Vehicle class and tariff data"){open("settingsTolls")})
+            addView(ui.rule());addView(rowAction("download","Offline regions","Manage downloads and storage"){open("regions")})
+            addView(ui.rule());addView(rowAction("bookmark","Saved places & trips","Favourites and itineraries"){open("settingsPlaces")})
+            addView(ui.rule());addView(rowAction("upload","Backup & storage","Import or export Atlas data"){open("settingsBackup")})
+        },lp(12))
         body.addView(ui.text("ATLAS",14f,ui.muted,true).apply{letterSpacing=.18f;gravity=Gravity.CENTER},lp(40))
         body.addView(ui.text("Explore with a little more freedom.",12f,ui.muted).apply{gravity=Gravity.CENTER},lp(8))
         return scroll(body)
     }
+    fun settingsSection(section:String): View=scroll(ui.column().apply {
+        addView(ui.card(padding=5).apply {
+            when(section) {
+                "settingsNavigation" -> {
+                    addView(rowAction("volume","Voice guidance",if(model.voice)"On · Speak upcoming turns" else "Off · Quiet navigation"){model.voice=!model.voice})
+                    addView(ui.rule());addView(rowAction("compass","Diagnostics",if(model.diagnosticsEnabled)"GPS overlay enabled" else "Inspect GPS, heading and positioning"){open("diagnostics")})
+                    if(model.canResumePreviousNavigation) {
+                        addView(ui.rule());addView(rowAction("navigate","Resume interrupted trip","Recalculate the route from current GPS"){model.resumePreviousNavigation()})
+                    }
+                }
+                "settingsMap" -> {
+                    addView(rowAction("sun","Appearance",model.theme.replaceFirstChar{it.titlecase()}){open("appearance")})
+                    addView(ui.rule());addView(rowAction("layers","Map appearance",when(model.mapVisualStyle){
+                        MapVisualStyle.SATELLITE -> "Satellite · Online imagery"
+                        MapVisualStyle.HYBRID -> "Hybrid · Imagery with labels"
+                        else -> "Streets · Atlas cartography"
+                    }){open("mapLayers")})
+                    addView(ui.rule());addView(rowAction("map","Map connection",when(model.mapSourceMode){
+                        MapSourcePolicy.ONLINE -> "Online · internet maps"
+                        MapSourcePolicy.OFFLINE -> "Offline · downloaded maps only"
+                        else -> "Automatic · prefer downloaded maps"
+                    }){open("mapSource")})
+                }
+                "settingsTolls" -> {
+                    addView(rowAction("car","Vehicle class","Class ${model.vehicleClass} · Country tariff table"){open("vehicle")})
+                    addView(ui.rule());addView(rowAction("car","Published plaza tariffs","Official charges per crossing · Current route country"){open("tollcharges")})
+                    addView(ui.rule());addView(rowAction("download","Update toll tariffs",model.tollCountry?.let { "$it · Optional data download" } ?: "Calculate a route to select its country"){model.updateTollTariffs()})
+                    addView(ui.rule());addView(rowAction("download","Update entry/exit tariffs",model.tollCountry?.let { "$it · Published entry/exit prices" } ?: "Calculate a route to select its country"){model.updateTollTariffs(kind=TollCatalogKind.ENTRY_EXIT)})
+                    if(model.canRollbackEntryExitTolls){addView(ui.rule());addView(rowAction("download","Previous entry/exit tariffs","Restore the previous valid local table"){model.updateTollTariffs(true,TollCatalogKind.ENTRY_EXIT)})}
+                    if(model.canRollbackTolls){addView(ui.rule());addView(rowAction("download","Previous toll tariffs","Restore the previous valid local table"){model.updateTollTariffs(true)})}
+                }
+                "settingsPlaces" -> {
+                    addView(rowAction("bookmark","Saved places","Your favourite places"){open("bookmarks")})
+                    addView(ui.rule());addView(rowAction("trip","Your trips","Import and organise itineraries"){open("trips")})
+                }
+                "settingsBackup" -> {
+                    addView(rowAction("download","Import Atlas backup","Merge saved places, trips, Trails and preferences from an export"){importBackup()})
+                    addView(ui.rule());addView(rowAction("upload","Export Atlas backup","Save a private copy of your Atlas data"){exportBackup()})
+                }
+            }
+        },lp(12))
+    })
     fun diagnostics(state: AtlasState): View=scroll(ui.column().apply {
         addView(ui.heading("Navigation diagnostics",
             "Inspect actual GNSS measurements independently of filtered route tracking."),lp(8))
