@@ -1448,7 +1448,7 @@ class NavigationGpsReplayTest {
                         .first { it.text.toString()=="€ 1,60" }
                     assertTrue("The same price card must retain its confirmation",
                         allViews.any { it.tag=="route-option" && it.contentDescription?.contains("€ 1,60 · confirmed")==true })
-                    val planner=allViews.first { it.tag=="route-option" }.parent as android.view.View
+                    val planner=allViews.first { it.tag=="bounded-route-planner" }
                     val plannerBounds=android.graphics.Rect()
                     assertTrue(planner.getGlobalVisibleRect(plannerBounds))
                     val windowBounds=android.graphics.Rect().also { a.window.decorView.getWindowVisibleDisplayFrame(it) }
@@ -1456,6 +1456,10 @@ class NavigationGpsReplayTest {
                         plannerBounds.top-windowBounds.top >= (48*a.resources.displayMetrics.density).toInt())
                     val priceBounds=android.graphics.Rect()
                     assertTrue("Confirmed price must be visible",price.getGlobalVisibleRect(priceBounds))
+                    val start=allViews.first { it.contentDescription=="Start navigation" }
+                    val startBounds=android.graphics.Rect()
+                    assertTrue("Start action must remain visible outside the scrolling options",start.getGlobalVisibleRect(startBounds))
+                    assertEquals("Start action must not be clipped",start.height,startBounds.height())
                     val mapActions=setOf("Recenter on my location","Full map","Switch to heading up","Switch to north up")
                     allViews.filter { it.contentDescription?.toString() in mapActions ||
                         it.contentDescription?.toString()?.startsWith("Map appearance:")==true }.forEach { control ->
