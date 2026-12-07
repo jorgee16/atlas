@@ -51,8 +51,9 @@ internal object RouteChoices {
             route.optString("tollTariffVersion").takeIf { it.isNotBlank() }?.let { "Revision $it" }.orEmpty())
             .filter { it.isNotBlank() }.joinToString(" · ")
         val confirmed=route.optString("tollPricing")=="exact"
-        val roads=if(confirmed) tollRoadSummary(route) else emptyList()
-        val notice=if(confirmed) "Published prices; special discounts are not included."
+        val roads=tollRoadSummary(route)
+        val notice=if(verifiedFree(route)) "No tolls verified for this route."
+            else if(confirmed) "Published prices; special discounts are not included."
             else if(route.optString("tollPricing")=="estimate")
                 "${if(route.optString("tollPricingConfidence")=="low")"Low-confidence reference" else "Section-average"} estimate, not a confirmed trip price. Fixed fees and exemptions can change the total."
             else pricingReason(route)
@@ -113,11 +114,39 @@ internal object RouteChoices {
             val ref=road.optString("road").takeIf { it.isNotBlank() } ?: return@mapNotNull null
             val name=road.optString("name").takeIf { it.isNotBlank() }?.let { "$ref · $it" } ?: ref
             val amount=road.optDouble("amount",Double.NaN)
-            if(road.optString("pricing") != "exact" || road.isNull("amount") || !amount.isFinite() || amount<0)
-                "$name · price not confirmed"
-            else "$name · "+(if(road.optString("pricing")=="exact")"" else "≈ ")+money(amount,route)+
-                (if(road.optString("pricingConfidence")=="low")" · low confidence" else "")
+            when {
+                road.isNull("amount") || !amount.isFinite() || amount<0 -> "$name · Price unavailable"
+                road.optString("pricing")=="exact" -> "$name · "+money(amount,route)+" · Confirmed"
+                road.optString("pricing")=="estimate" && amount>0 -> "$name · ≈ "+money(amount,route)+" · Estimated"+
+                    (if(road.optString("pricingConfidence")=="low")" (low confidence)" else "")
+                else -> "$name · Price unavailable"
+            }
         }
+    }
+
+    /** Compare only complete, confirmed amounts in the same currency. */
+    fun comparison(route:JSONObject,baseline:JSONObject):String {
+        if(route===baseline)return ""
+        val parts=mutableListOf<String>()
+        val delta=route.optDouble("durationSeconds",Double.NaN)-baseline.optDouble("durationSeconds",Double.NaN)
+        if(delta.isFinite() && kotlin.math.abs(delta)>=60) {
+            val minutes=kotlin.math.round(kotlin.math.abs(delta)/60).toLong()
+            parts.add((if(delta>0)"+" else "−")+"$minutes min")
+        }
+        fun exactAmount(r:JSONObject):Double? {
+            if(verifiedFree(r))return 0.0
+            return r.optDouble("tollAmount",Double.NaN).takeIf {
+                r.optString("tollPricing")=="exact" && it.isFinite() && it>=0
+            }
+        }
+        val currency=baseline.optString("tollCurrency")
+        if(currency.isNotBlank() && currency==route.optString("tollCurrency")) {
+            val base=exactAmount(baseline)
+            val chosen=exactAmount(route)
+            if(base!=null && chosen!=null && base-chosen>=0.01)
+                parts.add("Save "+money(base-chosen,baseline))
+        }
+        return parts.joinToString(" · ")
     }
 
     fun roadSummary(route: JSONObject): String {
