@@ -1393,7 +1393,7 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
             model.regions.installed(it)&&it.contains(model.anchor)
         }
         topSourceBadge?.text=compactMapSourceLabel(state.downloading,state.downloadPercent)
-        topSourceBadge?.contentDescription=mapSourceLabel() + if(region!=null) " · Offline routes available" else ""
+        topSourceBadge?.contentDescription="Map connection: "+mapSourceLabel() + if(region!=null) " · Offline routes available" else ""
     }
     private fun compactMapSourceLabel(downloading:String?,percent:Int):String = when {
         downloading!=null -> "Downloading $percent%"
