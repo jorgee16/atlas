@@ -1378,7 +1378,7 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
             MapSourcePolicy.UNAVAILABLE -> "OFFLINE MAP UNAVAILABLE"
             else -> "MAP · LOADING"
         }
-        val imagery=atlasMap.activeVisualStyle!=MapVisualStyle.STREETS
+        val imagery=MapVisualStyle.isImagery(atlasMap.activeVisualStyle)
         credit.text=if(imagery)"© Esri · Imagery contributors"
             else "© OpenStreetMap · OpenFreeMap"
         credit.setOnClickListener {
@@ -1413,11 +1413,15 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
     private fun mapVisualLabel():String = when(atlasMap.activeVisualStyle) {
         MapVisualStyle.SATELLITE -> "Satellite"
         MapVisualStyle.HYBRID -> "Hybrid"
+        MapVisualStyle.STREETS_LIGHT -> "Streets Light"
+        MapVisualStyle.STREETS_DARK -> "Streets Dark"
         else -> "Streets"
     }
     private fun showMapLayersOptions() {
         val choices=listOf(
-            Triple("Streets · Atlas cartography",MapVisualStyle.STREETS,"map"),
+            Triple("Streets · Match app theme",MapVisualStyle.STREETS,"map"),
+            Triple("Streets Light",MapVisualStyle.STREETS_LIGHT,"map"),
+            Triple("Streets Dark",MapVisualStyle.STREETS_DARK,"map"),
             Triple("Satellite · aerial imagery (online)",MapVisualStyle.SATELLITE,"layers"),
             Triple("Hybrid · aerial imagery with labels (online)",MapVisualStyle.HYBRID,"layers")
         )
@@ -1425,7 +1429,7 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
             (if(model.mapVisualStyle==style)"✓  " else "")+label to icon
         }, "What the map looks like. Satellite and Hybrid need internet; Streets can work offline.") { selected ->
             val chosen=choices[selected].second
-            if(chosen!=MapVisualStyle.STREETS && model.mapSourceMode==MapSourcePolicy.OFFLINE) {
+            if(MapVisualStyle.isImagery(chosen) && model.mapSourceMode==MapSourcePolicy.OFFLINE) {
                 model.status("Satellite needs internet. Switch the map source to Auto or Online.")
                 return@showChoices
             }
