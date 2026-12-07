@@ -1044,7 +1044,13 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         },linear(17))
     }
     private fun planner(s: AtlasState): View {
-        val card=ui.card(if(landscape)14 else 18,true)
+        val compact=(previewCollapsed||landscape)&&s.route!=null
+        val bounded=if(!compact && !s.arrived && !s.busy && !s.walking &&
+            s.mode=="drive" && s.destination!=null && s.route!=null)
+            RoutePlannerPanel(ui) { topInset + ui.dp(48) + top.measuredHeight + ui.dp(12) }
+            else null
+        val card=bounded ?: ui.card(if(landscape)14 else 18,true)
+        val content=bounded?.body ?: card
         if(s.destination==null){
             card.setPadding(ui.dp(13),ui.dp(13),ui.dp(13),ui.dp(13))
             card.addView(ui.row().apply {
@@ -1059,7 +1065,6 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
             })
             return card
         }
-        val compact=(previewCollapsed||landscape)&&s.route!=null
         val title=ui.row().apply{
             addView(ui.tileIcon(if(s.arrived)"check" else "pin",if(s.arrived)ui.green else ui.blue),LinearLayout.LayoutParams(ui.dp(38),ui.dp(38)))
             addView(ui.column().apply{
@@ -1069,6 +1074,7 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
             if(compact && !landscape) addView(ui.iconButton("plus","Expand route"){previewCollapsed=false;rebuildChrome()},LinearLayout.LayoutParams(ui.dp(38),ui.dp(38)))
             addView(ui.iconButton("close","Cancel route"){endNavigation()},LinearLayout.LayoutParams(ui.dp(44),ui.dp(44)))
         };card.addView(title)
+        bounded?.addScrollableBody()
         if(s.arrived){
             model.nextTripStop()?.let{next->card.addView(ui.action("Next stop","navigate"){selectDestination(next)},linear(16))}
             card.addView(ui.action("Back to exploring","explore",false){endNavigation()},linear(10));return card
@@ -1076,8 +1082,8 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         if(!compact){
             val modes=ui.row();listOf(Triple("drive","Drive","car"),Triple("walk","Walk","walk"),Triple("transit","Transit","transit")).forEach{(mode,label,icon)->
                 modes.addView(ui.chip(label,icon,s.mode==mode){model.mode(mode);model.calculate()},LinearLayout.LayoutParams(0,ui.dp(39),1f).apply{rightMargin=ui.dp(5)})
-            };card.addView(modes,linear(15))
-            card.addView(ui.row().apply{
+            };content.addView(modes,linear(15))
+            content.addView(ui.row().apply{
                 addView(ui.text(if(s.origin==null)"Start: My location" else "Start: Selected location",12f,ui.muted).apply{setPadding(0,ui.dp(9),0,ui.dp(9));setOnClickListener{originOptions()};contentDescription="Change starting point"},LinearLayout.LayoutParams(0,-2,1f))
                 addView(ui.text("Change",12f,ui.blue,true).apply{setPadding(ui.dp(8),ui.dp(9),0,ui.dp(9));setOnClickListener{originOptions()}})
             },linear(3))
@@ -1110,12 +1116,12 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
                         val selected=choice===route
                         val label=if(!choice.optBoolean("hasTolls")) RouteChoices.freeRouteName(choice)
                             else if(index==0) "Recommended" else "Alternative"
-                        card.addView(RouteOptionView(ui,choice,label,selected,fastest?.let { RouteChoices.comparison(choice,it) }.orEmpty()) {
+                        content.addView(RouteOptionView(ui,choice,label,selected,fastest?.let { RouteChoices.comparison(choice,it) }.orEmpty()) {
                             model.chooseRoute(choice)
                         },linear(7))
                     }
                     if(route.optBoolean("hasTolls") || !RouteChoices.verifiedFree(route)) {
-                        card.addView(ui.text("Toll details",12f,ui.blue).apply {
+                        content.addView(ui.text("Toll details",12f,ui.blue).apply {
                             setPadding(0,ui.dp(8),0,ui.dp(8))
                             setOnClickListener {
                                 val dialog=AlertDialog.Builder(this@MainActivity).setTitle("Toll details")
@@ -1132,7 +1138,7 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
                     }
                 }
                 RoadsideArrivalNotice.text(route.optDouble("destinationAccessMeters",0.0))?.let { note ->
-                    card.addView(ui.text(note,12f,ui.muted).apply{maxLines=3},linear(8))
+                    content.addView(ui.text(note,12f,ui.muted).apply{maxLines=3},linear(8))
                 }
                 card.addView(ui.action(if(s.origin==null)"Start navigation" else "View route","navigate"){if(s.origin==null)startNavigation()else atlasMap.overview()},linear(15))
             }
