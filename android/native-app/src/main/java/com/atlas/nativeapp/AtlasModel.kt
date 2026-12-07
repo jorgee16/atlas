@@ -78,6 +78,26 @@ internal fun AtlasState.afterEndingNavigation(): AtlasState = copy(
 
 class AtlasModel(application: Application) : AndroidViewModel(application) {
     val regions = RegionStore(application)
+    internal var graphIntegrityReport: String? = null
+        private set
+    internal var graphIntegrityRunning=false
+        private set
+    internal fun inspectGraphIntegrity(region:Region,partition:JSONObject) {
+        if(graphIntegrityRunning)return
+        graphIntegrityRunning=true
+        graphIntegrityReport=null
+        refresh()
+        viewModelScope.launch {
+            try {
+                graphIntegrityReport=GraphIntegrity.inspect(getApplication(),regions,region,partition).reportText()
+            } catch(e:CancellationException) { throw e }
+              catch(e:Exception) { graphIntegrityReport="Verification failed: "+(e.message ?: "Unknown error") }
+            finally {
+                graphIntegrityRunning=false
+                refresh()
+            }
+        }
+    }
     private val worker = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
     private val motionWorker = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
     /** Debug-only monotonic timings; no coordinates, no release logging.
