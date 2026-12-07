@@ -10,6 +10,18 @@ class RoutePreviewTest {
         JSONObject().put("hasTolls",paid).put("durationSeconds",seconds)
             .put("distanceMeters",meters).put("edgeIndexes",JSONArray(edges.toList()))
 
+    @Test fun estimatedPriceExplainsGraphMismatchOrUnreviewedEdges() {
+        val input=route(true,600.0,10000.0,1).put("tollCurrency","EUR")
+            .put("tollPricing","estimate").put("tollAmount",1.48)
+            .put("tollPricingReason","graph_hash")
+        assertTrue(RouteChoices.previewTollDetails(input).contains("graph_hash"))
+        assertEquals("estimated",RouteChoices.previewPrice(input).status)
+        input.put("tollPricingReason","unreviewed_edge")
+            .put("tollUnreviewedEdges",3).put("firstUnreviewedTollEdge",1234)
+        assertTrue(RouteChoices.tollDiagnostic(input).contains("Unreviewed graph edges: 3"))
+        assertTrue(RouteChoices.tollDiagnostic(input).contains("First unreviewed edge: 1234"))
+    }
+
     @Test fun comparisonsNeverClaimSavingsFromEstimatedOrMissingPrices() {
         val fast=route(true,600.0,10000.0,1).put("tollCurrency","EUR")
             .put("tollPricing","exact").put("tollAmount",5.0)
