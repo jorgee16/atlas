@@ -70,6 +70,54 @@ class LaunchTest {
         }
     }
 
+    @Test fun routePreviewCanBeDismissedByCloseAndBack() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            fun select() {
+                scenario.onActivity { activity ->
+                    val model=(activity.application as AtlasApplication).model
+                    model.endNavigation()
+                    model.select(JSONObject().put("id","cancel-test").put("name","Test destination")
+                        .put("lat",38.727).put("lon",-9.134))
+                }
+            }
+            fun assertCleared() {
+                scenario.onActivity { activity ->
+                    val state=(activity.application as AtlasApplication).model.updates.value
+                    org.junit.Assert.assertNull(state.destination)
+                    org.junit.Assert.assertNull(state.route)
+                    org.junit.Assert.assertFalse(state.busy)
+                    assertEquals("Explore",state.tab)
+                }
+            }
+            select()
+            onView(withContentDescription("Cancel route")).perform(click())
+            assertCleared()
+            select()
+            onView(withContentDescription("Cancel route")).check(matches(isDisplayed()))
+            androidx.test.espresso.Espresso.pressBack()
+            assertCleared()
+        }
+    }
+
+    @Test fun settingsCategoriesExposeMapAndTollPreferences() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { (it.application as AtlasApplication).model.endNavigation() }
+            onView(withContentDescription("Open menu")).perform(click())
+            onView(withText("Settings")).perform(click())
+            capture("settings-categories")
+            onView(withText("Map & appearance")).perform(click())
+            capture("settings-map")
+            onView(withText("Map appearance")).perform(click())
+            onView(withText(containsString("Streets Dark"))).check(matches(isDisplayed()))
+            capture("map-style-options")
+            androidx.test.espresso.Espresso.pressBack()
+            onView(withContentDescription("Back")).perform(click())
+            onView(withText("Vehicle & tolls")).perform(click())
+            capture("settings-tolls")
+            onView(withText("Vehicle class")).check(matches(isDisplayed()))
+        }
+    }
+
     @Test fun trailImportSheetAndMapControlsDoNotOverlapPanel() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { (it.application as AtlasApplication).model.endNavigation() }
