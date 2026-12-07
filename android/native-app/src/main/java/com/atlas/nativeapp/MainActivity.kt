@@ -1105,11 +1105,12 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
             if(!compact){
                 if(!s.walking) {
                     val options=RouteChoices.previewOptions(s.routeOptions.ifEmpty { listOf(route) })
+                    val fastest=options.minByOrNull { it.optDouble("durationSeconds",Double.POSITIVE_INFINITY) }
                     options.forEachIndexed { index, choice ->
                         val selected=choice===route
                         val label=if(!choice.optBoolean("hasTolls")) RouteChoices.freeRouteName(choice)
                             else if(index==0) "Recommended" else "Alternative"
-                        card.addView(RouteOptionView(ui,choice,label,selected) {
+                        card.addView(RouteOptionView(ui,choice,label,selected,fastest?.let { RouteChoices.comparison(choice,it) }.orEmpty()) {
                             model.chooseRoute(choice)
                         },linear(7))
                     }
