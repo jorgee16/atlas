@@ -1119,7 +1119,7 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
                             setPadding(0,ui.dp(8),0,ui.dp(8))
                             setOnClickListener {
                                 val dialog=AlertDialog.Builder(this@MainActivity).setTitle("Toll details")
-                                    .setMessage(RouteChoices.previewTollDetails(route))
+                                    .setView(tollDetailsView(route))
                                     .setPositiveButton("Close",null)
                                 route.optString("tollTariffSource").takeIf { it.startsWith("https://") }?.let { source ->
                                     dialog.setNeutralButton("Source") { _,_ ->
@@ -1142,6 +1142,36 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
             else card.addView(ui.action("Calculate route","route"){model.calculate()},linear(15))
         }
         return card
+    }
+    private fun tollDetailsView(route:JSONObject): View {
+        val body=ui.column().apply {
+            setPadding(ui.dp(20),ui.dp(12),ui.dp(20),ui.dp(20))
+            val price=RouteChoices.previewPrice(route)
+            addView(ui.text(price.value,26f,bold=true))
+            addView(ui.text(price.status,13f,ui.muted),linear(4))
+            val meta=listOf("Class "+route.optInt("tollVehicleClass",1),
+                route.optString("tollCountry"),route.optString("tollTariffYear"))
+                .filter { it.isNotBlank() }.joinToString(" · ")
+            addView(ui.text(meta,12f,ui.muted),linear(8))
+            RouteChoices.tollDetails(route).forEach { detail ->
+                addView(ui.rule(),linear(12))
+                addView(ui.text(detail.road,15f,bold=true),linear(12))
+                if(detail.entry!=null && detail.exit!=null) {
+                    addView(ui.text("Entry: "+detail.entry,13f),linear(5))
+                    addView(ui.text("Exit: "+detail.exit,13f),linear(4))
+                } else if(detail.name.isNotBlank()) {
+                    addView(ui.text(detail.name,13f),linear(5))
+                }
+                addView(ui.text(detail.price.value+" · "+detail.price.status,13f,ui.muted),linear(6))
+            }
+            // Keep the existing provenance/coverage explanation, without repeating
+            // the list of roads in the structured breakdown.
+            val paragraphs=RouteChoices.previewTollDetails(route).split("\n\n")
+            val explanation=paragraphs.drop(2+RouteChoices.tollDetails(route).size)
+                .joinToString("\n\n")
+            if(explanation.isNotBlank())addView(ui.text(explanation,12f,ui.muted),linear(16))
+        }
+        return android.widget.ScrollView(this).apply { addView(body) }
     }
     private fun updateJourneySummary(s: AtlasState) {
         val seconds=s.guidance?.optDouble("seconds")?:s.route?.optDouble("durationSeconds")?:0.0
