@@ -107,21 +107,31 @@ internal object RouteChoices {
              else if(reference>0)"\nReference rates come from the available official country tables; this is not an official trip quote."
              else "\nSection-average estimates exclude special discounts and exemptions.")
     }
-    fun tollRoadSummary(route:JSONObject):List<String> {
+    data class TollDetail(val road:String,val name:String,val entry:String?,val exit:String?,
+        val price:PreviewPrice)
+    fun tollDetails(route:JSONObject):List<TollDetail> {
         val entries=route.optJSONArray("tollRoads") ?: return emptyList()
         return (0 until entries.length()).mapNotNull { index ->
             val road=entries.optJSONObject(index) ?: return@mapNotNull null
             val ref=road.optString("road").takeIf { it.isNotBlank() } ?: return@mapNotNull null
-            val name=road.optString("name").takeIf { it.isNotBlank() }?.let { "$ref · $it" } ?: ref
             val amount=road.optDouble("amount",Double.NaN)
-            when {
-                road.isNull("amount") || !amount.isFinite() || amount<0 -> "$name · Price unavailable"
-                road.optString("pricing")=="exact" -> "$name · "+money(amount,route)+" · Confirmed"
-                road.optString("pricing")=="estimate" && amount>0 -> "$name · ≈ "+money(amount,route)+" · Estimated"+
-                    (if(road.optString("pricingConfidence")=="low")" (low confidence)" else "")
-                else -> "$name · Price unavailable"
+            val price=when {
+                road.isNull("amount") || !amount.isFinite() || amount<0 -> PreviewPrice("—","Price unavailable")
+                road.optString("pricing")=="exact" -> PreviewPrice(money(amount,route),"Confirmed")
+                road.optString("pricing")=="estimate" && amount>0 -> PreviewPrice("≈ "+money(amount,route),
+                    if(road.optString("pricingConfidence")=="low")"Estimated (low confidence)" else "Estimated")
+                else -> PreviewPrice("—","Price unavailable")
             }
+            val exact=road.optString("pricing")=="exact"
+            val entry=road.optString("entryName").takeIf { exact && it.isNotBlank() }
+            val exit=road.optString("exitName").takeIf { exact && it.isNotBlank() }
+            TollDetail(ref,road.optString("name"),entry?.takeIf { exit!=null },exit?.takeIf { entry!=null },price)
         }
+    }
+    fun tollRoadSummary(route:JSONObject):List<String> = tollDetails(route).map { detail ->
+        val name=if(detail.name.isBlank())detail.road else detail.road+" · "+detail.name
+        if(detail.price.value=="—") "$name · "+detail.price.status
+        else "$name · "+detail.price.value+" · "+detail.price.status
     }
 
     /** Compare only complete, confirmed amounts in the same currency. */
