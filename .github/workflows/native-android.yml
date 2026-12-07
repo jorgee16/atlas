@@ -258,14 +258,11 @@ jobs:
           emulator-options: -no-window -gpu software -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: |
-            if [ "$ATLAS_MOTORWAY_CAMERA_ONLY" = true ]; then
-              bash tools/native-android-gps-replay.sh motorway
-              exit $?
-            fi
-            bash tools/native-android-smoke.sh
-            bash tools/native-android-gps-replay.sh camera
-            bash tools/native-android-gps-replay.sh tolls
-            if [ "$ATLAS_ROUTE_VISUAL_REVIEW" = true ]; then bash tools/native-android-gps-replay.sh visual; fi
+            if [ "$ATLAS_MOTORWAY_CAMERA_ONLY" = true ]; then bash tools/native-android-gps-replay.sh motorway; fi
+            if [ "$ATLAS_MOTORWAY_CAMERA_ONLY" != true ]; then bash tools/native-android-smoke.sh; fi
+            if [ "$ATLAS_MOTORWAY_CAMERA_ONLY" != true ]; then bash tools/native-android-gps-replay.sh camera; fi
+            if [ "$ATLAS_MOTORWAY_CAMERA_ONLY" != true ]; then bash tools/native-android-gps-replay.sh tolls; fi
+            if [ "$ATLAS_MOTORWAY_CAMERA_ONLY" != true ] && [ "$ATLAS_ROUTE_VISUAL_REVIEW" = true ]; then bash tools/native-android-gps-replay.sh visual; fi
       - name: Require requested Android route visual evidence
         if: ${{ contains(github.event.head_commit.message, '[route-visual-review]') }}
         run: python3 tools/analyze-route-visual-review.py ui-preview/route-visual-review
