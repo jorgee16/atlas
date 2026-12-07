@@ -57,8 +57,24 @@ internal object RouteChoices {
             else if(route.optString("tollPricing")=="estimate")
                 "${if(route.optString("tollPricingConfidence")=="low")"Low-confidence reference" else "Section-average"} estimate, not a confirmed trip price. Fixed fees and exemptions can change the total."
             else pricingReason(route)
-        return (listOf(previewTollLabel(route),metadata) + roads + notice +
+        val diagnostics=if(!confirmed && !verifiedFree(route)) listOf(tollDiagnostic(route)) else emptyList()
+        return (listOf(previewTollLabel(route),metadata) + roads + notice + diagnostics +
             listOf(route.optString("tollTariffSource")).filter { it.isNotBlank() }).joinToString("\n\n")
+    }
+    fun tollDiagnostic(route:JSONObject):String = buildString {
+        if(verifiedFree(route) || route.optString("tollPricing")=="exact") {
+            append("Route price verified.")
+        } else {
+            append(pricingReason(route))
+            val reason=route.optString("tollPricingReason")
+            if(reason.isNotBlank()) append(" ($reason)")
+            val count=route.optInt("tollUnreviewedEdges",0)
+            if(count>0) {
+                append("\nUnreviewed graph edges: $count")
+                val first=route.optLong("firstUnreviewedTollEdge",-1)
+                if(first>=0)append("\nFirst unreviewed edge: $first")
+            }
+        }
     }
     private fun pricingReason(route:JSONObject):String = when(route.optString("tollPricingReason")) {
         "unreviewed_edge","missing_mapping" -> "Some crossings or entry/exit points have not been verified for this route."
