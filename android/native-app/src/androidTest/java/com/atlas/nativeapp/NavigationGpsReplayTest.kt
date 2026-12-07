@@ -1171,7 +1171,9 @@ class NavigationGpsReplayTest {
         val cruise=NavigationCameraFraming.target(false,110.0/3.6,10_000.0)
         val exit=NavigationCameraFraming.target(false,110.0/3.6,150.0)
         val before=NavigationCameraFraming.Target(16.007142857,60.0)
-        for((name,target) in listOf("before" to before,"after" to cruise,"exit" to exit)) {
+        val previousCruise=NavigationCameraFraming.Target(15.2,cruise.tilt)
+        val intermediate=NavigationCameraFraming.Target(14.8,cruise.tilt)
+        for((name,target) in listOf("before" to before,"reference-15-2" to previousCruise,"intermediate-14-8" to intermediate,"after" to cruise,"exit" to exit)) {
             val rendered=java.util.concurrent.CountDownLatch(1)
             val listener=org.maplibre.android.maps.MapView.OnDidFinishRenderingFrameListener { _,_,_ ->
                 rendered.countDown()
@@ -1309,6 +1311,10 @@ class NavigationGpsReplayTest {
                                 assertEquals(1,charges.length())
                                 val pair=if(row[0].startsWith("a1-network-"))row[0].split('-').let { "${it[2]}:${it[3]}" } else "0117:0122"
                                 assertEquals("brisa-published:$pair",charges.getJSONObject(0).getString("chargeId"))
+                                val charge=charges.getJSONObject(0)
+                                assertTrue(charge.getString("entryName").isNotBlank())
+                                assertTrue(charge.getString("exitName").isNotBlank())
+                                assertEquals(charge.getString("entryName")+" → "+charge.getString("exitName"),charge.getString("name"))
                                 assertTrue(after.getBoolean("tollFreeVerified").not())
                             } else {
                                 assertEquals("One physical plaza, independent of lane",1,charges.length())
@@ -1601,6 +1607,84 @@ class NavigationGpsReplayTest {
     }
     @Test fun cameraModesAndStationaryWalkingThroughAndroidLocation() = runReplay(true)
     @Test fun portugalTripThroughAndroidLocationServiceJniAndMapLibre() = runReplay(false)
+    @Test
+    @Suppress("DEPRECATION")
+    fun motorwayExitFramingInActiveFollow() {
+        output.listFiles()?.forEach { it.delete() }
+        locations.addTestProvider(LocationManager.GPS_PROVIDER,false,false,false,false,true,true,true,
+            Criteria.POWER_LOW,Criteria.ACCURACY_FINE)
+        locations.setTestProviderEnabled(LocationManager.GPS_PROVIDER,true)
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { s ->
+                attach(s)
+                onMain(s) { model!!.mapSourceMode=MapSourcePolicy.OFFLINE }
+                val destination=Coordinate(38.956,-8.991)
+                val speeds=110.0/3.6
+                for ((name,start) in listOf(
+                    "10-km" to Coordinate(38.8985953,-9.0457342),
+                    "near-exit" to Coordinate(38.9668305,-8.9839700)
+                )) {
+                    val route=plan(s,start,destination,false)
+                    val maneuvers=route.getJSONArray("maneuvers")
+                    val exit=maneuvers.getJSONObject(1)
+                    assertEquals("slight-right",exit.getString("type"))
+                    val distance=exit.getDouble("at")
+                    assertTrue("Unexpected distance to A1 exit: $distance",
+                        if(name=="10-km")distance in 9800.0..10300.0 else distance in 450.0..750.0)
+                    File(output,"a1-$name-route.json").writeText(route.toString(2))
+                    phase="motorway-$name"
+                    val path=points(route)
+                    val running=java.util.concurrent.atomic.AtomicBoolean(true)
+                    val failure=java.util.concurrent.atomic.AtomicReference<Throwable>()
+                    val producer=Thread({
+                        try {
+                            var along=0.0
+                            while(running.get() && along<450.0) {
+                                along+=speeds
+                                val p=at(path,along)
+                                fix(p,speeds,bearing(p,at(path,along+3)))
+                                SystemClock.sleep(1050)
+                            }
+                        } catch(t:Throwable) {failure.set(t)}
+                    },"Atlas motorway GPS").apply {start()}
+                    try {
+                        await("Active FOLLOWING view with rendered A1 route ($name)",12) {
+                            val d=snapshot(s)
+                            d.optString("cameraMode")=="FOLLOWING" && d.optBoolean("headingUp") &&
+                                d.optBoolean("routeRendering") && d.optBoolean("cursorVisible") &&
+                                d.optDouble("speed",0.0)>26 && d.optDouble("fixAgeSeconds",99.0)<1.9 &&
+                                (if(name=="10-km") d.optDouble("mapTilt",90.0) in 22.0..30.0 && d.optDouble("mapZoom",20.0) in 14.35..14.65
+                                 else d.optDouble("mapTilt",0.0)>46 && d.optDouble("mapZoom",0.0)>17)
+                        }
+                        assertCursorClearsHud(s,"motorway-$name")
+                        val rendered=java.util.concurrent.CountDownLatch(1)
+                        val listener=org.maplibre.android.maps.MapView.OnDidFinishRenderingFrameListener { _,_,_ ->
+                            rendered.countDown()
+                        }
+                        onMain(s) { map(it).view.addOnDidFinishRenderingFrameListener(listener) }
+                        try {
+                            assertTrue("A real MapLibre frame must be rendered before capture",
+                                rendered.await(5,java.util.concurrent.TimeUnit.SECONDS))
+                        } finally {
+                            onMain(s) { map(it).view.removeOnDidFinishRenderingFrameListener(listener) }
+                        }
+                        capture(s,"a1-follow-$name")
+                        val captured=snapshot(s)
+                        assertEquals("FOLLOWING",captured.getString("cameraMode"))
+                        assertTrue(captured.getBoolean("routeRendering"))
+                        File(output,"a1-$name-evidence.json").writeText(captured
+                            .put("nativeExitDistanceAtStartMeters",distance).toString(2))
+                    } finally { running.set(false);producer.join(2000) }
+                    failure.get()?.let {throw it}
+                }
+            }
+        } finally {
+            instrumentation.runOnMainSync { stateObserver?.cancel();model?.endNavigation() }
+            locations.removeTestProvider(LocationManager.GPS_PROVIDER)
+            File(output,"fixes.ndjson").writeText(synchronized(fixes){fixes.joinToString("\n")})
+            exportEvidence()
+        }
+    }
     /** A controlled routing-queue stall, not a route-performance benchmark.
      * Real Android Location -> Service -> model -> JNI motion must still run.
      * The host JNI test separately holds the actual native graph lock.
