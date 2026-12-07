@@ -30,6 +30,20 @@ class NavigationEndStateTest {
         assertEquals("Explore", ended.tab)
     }
 
+    @Test fun closingPreviewClearsFixedOriginAndTransitJourney() {
+        val journey=JSONObject().put("id","journey")
+        val ended=AtlasState(tab="Navigation",origin=Coordinate(40.0,-8.0),
+            destination=JSONObject().put("id","destination"),busy=true,
+            journeys=listOf(journey),journey=journey,journeyLeg=2,journeyPhase="walking")
+            .afterEndingNavigation()
+        assertNull(ended.origin)
+        assertNull(ended.destination)
+        assertTrue(ended.journeys.isEmpty())
+        assertNull(ended.journey)
+        assertEquals(-1,ended.journeyLeg)
+        assertEquals("",ended.journeyPhase)
+        assertFalse(ended.busy)
+    }
     @Test fun endingNavigationPreservesPositionAndExplorerPreferences() {
         val fix = Fix(Coordinate(40.0, -8.0), 7.0, 0.0, null, 120.0)
         val state = AtlasState(navigating = true, fix = fix)
