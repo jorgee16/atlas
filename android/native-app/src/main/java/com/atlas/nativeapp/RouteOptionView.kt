@@ -17,6 +17,7 @@ internal class RouteOptionView(
     route: JSONObject,
     label: String,
     selected: Boolean,
+    comparison: String = "",
     onSelect: () -> Unit
 ) : LinearLayout(ui.context) {
     private val duration = AtlasPages.formatTime(route.optDouble("durationSeconds"))
@@ -58,6 +59,10 @@ internal class RouteOptionView(
         minimumHeight = ui.dp(60)
         isSelected = selected
         addView(header, LayoutParams(-1, -2))
+        if(comparison.isNotBlank()) {
+            addView(ui.space(5))
+            addView(ui.text(comparison,11f,ui.muted),LayoutParams(-1,-2))
+        }
         // Announce the whole choice once; retain the individual visible labels.
         contentDescription = "$label, $duration, ${AtlasPages.formatDistance(route.optDouble("distanceMeters"))}, ${RouteChoices.previewTollLabel(route)}, $roads"
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
