@@ -678,6 +678,7 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
             else MapSourcePolicy.resolve(sourceMode,file!=null)
         val navigating=current?.navigating==true
         val mapDark=MapVisualStyle.mapDark(visualStyle,dark)
+        val outdoor=visualStyle==MapVisualStyle.OUTDOOR
         val key="$selection:$sourceMode:$visualStyle:${file?.absolutePath ?: ""}:$dark:$navigating:$onlineFailed"
         if (key == styleKey) return styleLoading
         styleKey = key
@@ -700,7 +701,7 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
         route = null; destination = null; options = null; nearby = null
         val builder = when {
             selection == MapSourcePolicy.OFFLINE -> Style.Builder().fromJson(
-                AtlasCartography.offlineStyle("pmtiles://file://" + file!!.absolutePath, mapDark, navigating))
+                AtlasCartography.offlineStyle("pmtiles://file://" + file!!.absolutePath, mapDark, navigating, outdoor))
             selection == MapSourcePolicy.UNAVAILABLE -> Style.Builder().fromJson(
                 """{"version":8,"sources":{},"layers":[{"id":"atlas-no-offline-map","type":"background","paint":{"background-color":"${if (mapDark) "#1D2B38" else "#F0F2EF"}"}}]}""")
             imagery && !onlineFailed -> Style.Builder().fromJson(
@@ -716,7 +717,7 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
         map?.setStyle(builder) { style ->
             if (generation!=styleGeneration || key!=styleKey) return@setStyle
             if (selection == MapSourcePolicy.ONLINE && !onlineFailed && !imagery) {
-                AtlasCartography.enhanceOnline(style, mapDark, navigating)
+                AtlasCartography.enhanceOnline(style, mapDark, navigating, outdoor)
             }
             // A render may have happened while style loading; purge any
             // transient annotations before restoring exactly one live cursor.
