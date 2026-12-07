@@ -18,7 +18,7 @@ internal class RoutePlannerPanel(
         isFillViewport = false
         isVerticalScrollBarEnabled = true
         clipToPadding = false
-        addView(body, ScrollView.LayoutParams(-1, -2))
+        addView(body, android.widget.FrameLayout.LayoutParams(-1, -2))
     }
 
     init {
