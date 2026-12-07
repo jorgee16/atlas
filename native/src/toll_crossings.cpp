@@ -317,7 +317,9 @@ bool applyTollCharges(const Graph &graph,Route &route,const TollTariffs *fixed,
   for(const auto &j:journeys){auto value=fares->entryExitFare(j,route.tollVehicleClass);if(!value)return fail("missing_fare");
     units+=std::llround(*value*scale);
     TollRoadCharge charge;charge.road=fares->networkName(j.network);
-    charge.name=fares->stationName(j.network,j.entry)+" → "+fares->stationName(j.network,j.exit);
+    charge.entryName=fares->stationName(j.network,j.entry);
+    charge.exitName=fares->stationName(j.network,j.exit);
+    charge.name=charge.entryName+" → "+charge.exitName;
     charge.chargeId=j.network+":"+j.entry+":"+j.exit;charge.amount=*value;charge.exact=true;breakdown.push_back(std::move(charge));
   }
   // Preserve the legacy none state for a fully reviewed genuinely free path.
@@ -325,7 +327,16 @@ bool applyTollCharges(const Graph &graph,Route &route,const TollTariffs *fixed,
   route.tollEuros=double(units)/scale;route.tollPriceExact=true;route.tollPriceComplete=true;
   route.tollPricingReason.clear();route.pricedTollMeters=route.tolledMeters;route.referenceTollMeters=0;
   const auto *usedIdentity=needsTickets&&fixedIds.empty()?fares:fixed?fixed:fares;
-  route.tollRoads=std::move(breakdown);route.tollCountry=usedIdentity->country;route.tollCurrency=usedIdentity->currency;
+  // Preserve itinerary encounter order even when fixed and ticket systems mix.
+  // Ticket fares are positioned at the entry event; repeated journeys stay separate.
+  std::vector<TollRoadCharge> ordered;
+  ordered.reserve(breakdown.size());
+  std::size_t nextFixed=0,nextTicket=fixedIds.size();
+  for(const auto &event:proof->chargeIds) {
+    if(event.rfind("entry:",0)==0)ordered.push_back(std::move(breakdown.at(nextTicket++)));
+    else if(event.rfind("exit:",0)!=0)ordered.push_back(std::move(breakdown.at(nextFixed++)));
+  }
+  route.tollRoads=std::move(ordered);route.tollCountry=usedIdentity->country;route.tollCurrency=usedIdentity->currency;
   route.tollYear=usedIdentity->year;route.tollFractionDigits=usedIdentity->fractionDigits;
   route.tollVehicleClasses=usedIdentity->classes;route.tollSource=usedIdentity->source;route.tollVersion=usedIdentity->version;
   if(fixed&&fares&&!fixedIds.empty()&&needsTickets)
