@@ -55,7 +55,7 @@ class LaunchTest {
             scenario.onActivity {
                 (it.application as AtlasApplication).model.mapSourceMode=MapSourcePolicy.AUTO
             }
-            onView(allOf(withContentDescription("Map connection: online or offline"),isDisplayed())).perform(click())
+            onView(allOf(withContentDescription(org.hamcrest.Matchers.startsWith("Streets · Online")),isDisplayed())).perform(click())
             onView(withText(containsString("Online · use internet maps"))).perform(click())
             scenario.onActivity {
                 assertEquals(MapSourcePolicy.ONLINE,
