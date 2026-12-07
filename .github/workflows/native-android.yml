@@ -284,14 +284,7 @@ jobs:
           disable-animations: true
           script: |
             bash tools/native-android-smoke.sh
-            if [ "$ATLAS_VALIDATION_LEVEL" = focused ]; then
-              bash tools/native-android-gps-replay.sh planner
-            else
-              bash tools/native-android-gps-replay.sh camera
-              bash tools/native-android-gps-replay.sh motorway
-              bash tools/native-android-gps-replay.sh tolls
-              if [ "$ATLAS_ROUTE_VISUAL_REVIEW" = true ]; then bash tools/native-android-gps-replay.sh visual; fi
-            fi
+            bash -ec 'if [ "$ATLAS_VALIDATION_LEVEL" = focused ]; then bash tools/native-android-gps-replay.sh planner; else bash tools/native-android-gps-replay.sh camera; bash tools/native-android-gps-replay.sh motorway; bash tools/native-android-gps-replay.sh tolls; if [ "$ATLAS_ROUTE_VISUAL_REVIEW" = true ]; then bash tools/native-android-gps-replay.sh visual; fi; fi'
       - name: Require requested Android route visual evidence
         if: ${{ needs.evidence-scope.outputs.validation_level == 'full' && contains(github.event.head_commit.message, '[route-visual-review]') }}
         run: python3 tools/analyze-route-visual-review.py ui-preview/route-visual-review
