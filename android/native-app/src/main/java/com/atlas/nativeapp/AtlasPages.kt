@@ -248,6 +248,7 @@ class AtlasPages(
                         MapVisualStyle.HYBRID -> "Hybrid · Imagery with labels"
                         MapVisualStyle.STREETS_LIGHT -> "Streets Light"
                         MapVisualStyle.STREETS_DARK -> "Streets Dark"
+                        MapVisualStyle.OUTDOOR -> "Outdoor · Paths and nature"
                         else -> "Streets · Atlas cartography"
                     }){open("mapLayers")})
                     addView(ui.rule());addView(rowAction("map","Map connection",when(model.mapSourceMode){
