@@ -506,7 +506,7 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
             layoutChrome();insets
         }
         onBackPressedDispatcher.addCallback(this,object:OnBackPressedCallback(true){override fun handleOnBackPressed(){
-            when { page!=null -> backPage(); fullMap -> {fullMap=false;rebuildChrome()}; selectedPlace!=null -> {selectedPlace=null;rebuildChrome()}; model.updates.value.navigating -> confirm("End this navigation?"){endNavigation()}; model.updates.value.tab!="Explore" -> model.tab("Explore"); else -> {isEnabled=false;onBackPressedDispatcher.onBackPressed()} }
+            when { page!=null -> backPage(); fullMap -> {fullMap=false;rebuildChrome()}; selectedPlace!=null -> {selectedPlace=null;rebuildChrome()}; model.updates.value.navigating -> confirm("End this navigation?"){endNavigation()}; pickingOrigin -> {pickingOrigin=false;model.tab("Navigation");rebuildChrome()}; model.updates.value.destination!=null -> endNavigation(); model.updates.value.tab!="Explore" -> model.tab("Explore"); else -> {isEnabled=false;onBackPressedDispatcher.onBackPressed()} }
         }})
         // Guidance TTS is owned by NavigationService, not by an Activity that
         // Android can destroy while the user opens another application.
@@ -732,11 +732,7 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
             };categories.addView(row);top.addView(categories,linear(12))
         }
         val info=ui.row().apply{setPadding(ui.dp(2),ui.dp(10),0,0)}
-        val region=model.regions.regions.firstOrNull{model.regions.installed(it)&&it.contains(model.anchor)}
-        val label=mapSourceLabel() +
-            (if(s.downloading!=null)" · Downloading ${s.downloadPercent}%"
-             else if(region!=null&&atlasMap.activeMapSource==MapSourcePolicy.ONLINE)" · Offline routes"
-             else "")
+        val label=compactMapSourceLabel(s.downloading,s.downloadPercent)
         val badge=ui.badge(label,atlasMap.activeMapSource==MapSourcePolicy.OFFLINE).apply{
             contentDescription="Map connection: online or offline"
             setOnClickListener{showMapSourceOptions()}
@@ -1070,18 +1066,20 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
                 addView(ui.text(if(s.arrived)"You have arrived" else s.destination.optString("name"),if(compact)16f else 18f,bold=true).apply{maxLines=1;ellipsize=android.text.TextUtils.TruncateAt.END})
                 addView(ui.space(5));addView(ui.text(if(s.origin==null)"From your location" else "From selected start",12f,ui.muted))
             },LinearLayout.LayoutParams(0,-2,1f).apply{leftMargin=ui.dp(11)})
-            addView(ui.iconButton(if(compact)"plus" else "close",if(compact)"Expand route" else "Change destination"){if(compact){previewCollapsed=false;rebuildChrome()}else openSearch()},LinearLayout.LayoutParams(ui.dp(38),ui.dp(38)))
+            if(compact && !landscape) addView(ui.iconButton("plus","Expand route"){previewCollapsed=false;rebuildChrome()},LinearLayout.LayoutParams(ui.dp(38),ui.dp(38)))
+            addView(ui.iconButton("close","Cancel route"){endNavigation()},LinearLayout.LayoutParams(ui.dp(44),ui.dp(44)))
         };card.addView(title)
         if(s.arrived){
             model.nextTripStop()?.let{next->card.addView(ui.action("Next stop","navigate"){selectDestination(next)},linear(16))}
-            card.addView(ui.action("Back to exploring","explore",false){model.clearDestination();model.tab("Explore")},linear(10));return card
+            card.addView(ui.action("Back to exploring","explore",false){endNavigation()},linear(10));return card
         }
         if(!compact){
             val modes=ui.row();listOf(Triple("drive","Drive","car"),Triple("walk","Walk","walk"),Triple("transit","Transit","transit")).forEach{(mode,label,icon)->
                 modes.addView(ui.chip(label,icon,s.mode==mode){model.mode(mode);model.calculate()},LinearLayout.LayoutParams(0,ui.dp(39),1f).apply{rightMargin=ui.dp(5)})
             };card.addView(modes,linear(15))
             card.addView(ui.row().apply{
-                addView(ui.text("Starting point",12f,ui.muted).apply{setPadding(0,ui.dp(9),0,ui.dp(9));setOnClickListener{originOptions()}},LinearLayout.LayoutParams(0,-2,1f))
+                addView(ui.text(if(s.origin==null)"Start: My location" else "Start: Selected location",12f,ui.muted).apply{setPadding(0,ui.dp(9),0,ui.dp(9));setOnClickListener{originOptions()};contentDescription="Change starting point"},LinearLayout.LayoutParams(0,-2,1f))
+                addView(ui.text("Change",12f,ui.blue,true).apply{setPadding(ui.dp(8),ui.dp(9),0,ui.dp(9));setOnClickListener{originOptions()}})
             },linear(3))
         }
         if(s.busy){
@@ -1115,7 +1113,7 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
                             model.chooseRoute(choice)
                         },linear(7))
                     }
-                    if(route.optBoolean("hasTolls")) {
+                    if(route.optBoolean("hasTolls") || !RouteChoices.verifiedFree(route)) {
                         card.addView(ui.text("Toll details",12f,ui.blue).apply {
                             setPadding(0,ui.dp(8),0,ui.dp(8))
                             setOnClickListener {
@@ -1342,6 +1340,8 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         }
     }
     private fun endNavigation() {
+        pickingOrigin = false
+        searchTarget = "destination"
         selectedPlace = null
         previewCollapsed = false
         fullMap = false
@@ -1391,10 +1391,14 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         val region=model.regions.regions.firstOrNull {
             model.regions.installed(it)&&it.contains(model.anchor)
         }
-        topSourceBadge?.text=mapSourceLabel() +
-            (if(state.downloading!=null)" · Downloading ${state.downloadPercent}%"
-             else if(region!=null&&atlasMap.activeMapSource==MapSourcePolicy.ONLINE)" · Offline routes"
-             else "")
+        topSourceBadge?.text=compactMapSourceLabel(state.downloading,state.downloadPercent)
+        topSourceBadge?.contentDescription=mapSourceLabel() + if(region!=null) " · Offline routes available" else ""
+    }
+    private fun compactMapSourceLabel(downloading:String?,percent:Int):String = when {
+        downloading!=null -> "Downloading $percent%"
+        atlasMap.activeMapSource==MapSourcePolicy.OFFLINE -> "Offline"
+        atlasMap.activeMapSource==MapSourcePolicy.ONLINE -> "Online"
+        else -> mapSourceLabel()
     }
     private fun mapSourceLabel(): String = when(atlasMap.activeMapSource) {
         MapSourcePolicy.OFFLINE -> "Offline streets"
@@ -1437,7 +1441,7 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         )
         showChoices("Map connection",choices.map { (title, mode, icon) ->
             (if(model.mapSourceMode==mode)"✓  " else "")+title to icon
-        }, "Where map tiles come from. This does not change offline routing or search.") { selected ->
+        }, mapSourceLabel()+". Where map tiles come from. This does not change offline routing or search.") { selected ->
             val mode=choices[selected].second
             val state=model.updates.value
             val point=if(state.navigating&&state.fix!=null)state.fix.point else atlasMap.centerPoint
