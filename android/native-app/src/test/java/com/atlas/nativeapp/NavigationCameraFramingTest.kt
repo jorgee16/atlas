@@ -45,12 +45,12 @@ class NavigationCameraFramingTest {
 
     @Test fun tenKilometreCruiseDoesNotHideTheExitOnApproach() {
         val cruise=drive(10_000.0,110.0)
-        assertTrue(cruise.zoom in 14.8..15.3)
+        assertEquals(14.4,cruise.zoom,0.06)
         assertTrue(cruise.tilt in 22.0..30.0)
         val exit=drive(150.0,110.0)
         assertTrue(exit.zoom>18.0)
         assertEquals(53.0,exit.tilt,0.0)
-        for(boundary in listOf(1_000.0,3_000.0,7_000.0,12_000.0)) {
+        for(boundary in listOf(1_000.0,3_000.0,7_000.0,10_000.0,12_000.0)) {
             val before=drive(boundary+1,110.0)
             val after=drive(boundary-1,110.0)
             assertTrue(kotlin.math.abs(before.zoom-after.zoom)<0.01)
@@ -58,6 +58,13 @@ class NavigationCameraFramingTest {
         }
     }
 
+    @Test fun wideCruiseIsRestrictedToHighSpeedAndDistantManeuvers() {
+        assertTrue(drive(10_000.0,50.0).zoom>15.0)
+        assertTrue(drive(10_000.0,90.0).zoom>drive(10_000.0,110.0).zoom)
+        assertTrue(drive(500.0,110.0).zoom>17.0)
+        assertTrue(drive(12_000.0,150.0).zoom>=14.4)
+        assertEquals(53.0,drive(150.0,110.0).tilt,0.0)
+    }
     @Test fun missingStaleOrCorruptCueNeverCausesJunctionZoom() {
         val fallback = NavigationCameraFraming.target(false, 0.0, null)
         assertEquals(17.4, fallback.zoom, 0.0)
