@@ -751,8 +751,11 @@ std::string routeJson(const Route &r) {
       << ",\"pricingConfidence\":" << jsonString(!road.complete?"unavailable":road.exact?"exact":road.referenceMeters>0?"low":"standard")
       << ",\"pricing\":" << jsonString(road.complete?(road.exact?"exact":"estimate"):"unavailable")
       << ",\"chargeId\":" << jsonString(road.chargeId)
-      << ",\"name\":" << jsonString(road.name)
-      << ",\"amount\":";
+      << ",\"name\":" << jsonString(road.name);
+    if(!road.entryName.empty()&&!road.exitName.empty())
+      s << ",\"entryName\":" << jsonString(road.entryName)
+        << ",\"exitName\":" << jsonString(road.exitName);
+    s << ",\"amount\":";
     if(road.complete)s << roundedMoney(road.amount,road.referenceMeters);
     else s << "null";
     s << '}';
