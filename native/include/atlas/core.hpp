@@ -128,6 +128,8 @@ struct TollRoadCharge {
   bool complete = true;
   bool exact = false;
   std::string chargeId, name;
+  // Optional display-only evidence from a matched published entry/exit fare.
+  std::string entryName, exitName;
 };
 struct Route {
   std::vector<TollRoadCharge> tollRoads;
