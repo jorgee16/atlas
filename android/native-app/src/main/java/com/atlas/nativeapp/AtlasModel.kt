@@ -265,7 +265,7 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
         state.update { it.copy(destination = item, tab = "Navigation", results = emptyList(), route = null,
             routeOptions = emptyList(), guidance = null, arrived = false, journeys = emptyList(), journey = null, journeyLeg = -1) }
     }
-    fun clearDestination() { stop(); state.update { it.copy(destination = null, route = null, routeOptions = emptyList(), arrived = false) } }
+    fun clearDestination() = endNavigation()
     fun recents(): List<JSONObject> = storedArray("recents")
     fun origin(point: Coordinate?) { invalidateRoute(); state.update { it.copy(origin = point) } }
     fun mode(value: String) {
@@ -491,7 +491,7 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
                     state.update { it.copy(route = choices.first { route -> route.optInt("key",-1)==0 }, routeOptions = choices, guidance = null, navigating = startAfter && snapshot.origin == null) }
                     if (startAfter && snapshot.origin == null) recordNavigation()
                 }
-            } catch (e: Throwable) { failure(e) }
+            } catch (e: Throwable) { if (generation == routeGeneration) failure(e) }
             finally { if (generation == routeGeneration) state.update { it.copy(busy = false) } }
         }
     }
@@ -565,6 +565,8 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
 
     /** Explicitly ending navigation removes its route and destination atomically. */
     fun endNavigation() {
+        preparedLiveRouteOrigin = null
+        preparedLiveRouteHeading = null
         cancelCurrentRouteWork()
         lastSpoken = -1
         state.update { it.afterEndingNavigation() }
