@@ -253,6 +253,7 @@ jobs:
           script: |
             bash tools/native-android-smoke.sh
             bash tools/native-android-gps-replay.sh camera
+            bash tools/native-android-gps-replay.sh motorway
             bash tools/native-android-gps-replay.sh tolls
             if [ "$ATLAS_ROUTE_VISUAL_REVIEW" = true ]; then bash tools/native-android-gps-replay.sh visual; fi
       - name: Require requested Android route visual evidence
