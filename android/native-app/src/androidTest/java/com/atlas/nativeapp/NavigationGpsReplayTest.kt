@@ -1652,6 +1652,13 @@ class NavigationGpsReplayTest {
                                  else d.optDouble("mapTilt",0.0)>46 && d.optDouble("mapZoom",0.0)>17)
                         }
                         assertCursorClearsHud(s,"motorway-$name")
+                        onMain(s) { activity ->
+                            val panel = MainActivity::class.java.getDeclaredField("bottom")
+                                .apply { isAccessible = true }.get(activity) as android.view.View
+                            val density = activity.resources.displayMetrics.density
+                            assertTrue("Compact driving panel must leave space for the map",
+                                panel.height / density <= 80)
+                        }
                         capture(s,"a1-follow-$name")
                         val captured=snapshot(s)
                         assertEquals("FOLLOWING",captured.getString("cameraMode"))

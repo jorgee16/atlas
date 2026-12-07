@@ -121,9 +121,8 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
     // Keep navigation controls attached while 1 Hz GPS/guidance updates refresh
     // their labels. Detaching the Overview button can silently cancel touch UP.
     private var navigationSummaryCard: View? = null
-    private var navigationArrival: TextView? = null
     private var navigationRemaining: TextView? = null
-    private var navigationDistance: TextView? = null
+    private var navigationTripDetails: TextView? = null
     private var navigationVoiceIcon: AtlasIcon? = null
     private var lastRoute: JSONObject? = null
     private var previewCollapseTicket = 0L
@@ -804,9 +803,8 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         // Only rebuild the bottom panel on navigation-mode changes, never for
         // a GPS tick. The cached card cannot outlive an active route.
         navigationSummaryCard = null
-        navigationArrival = null
         navigationRemaining = null
-        navigationDistance = null
+        navigationTripDetails = null
         navigationVoiceIcon = null
         bottom.removeAllViews()
         selectedPlace?.let{place->bottom.addView(placePeek(place));return}
@@ -1148,51 +1146,70 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         val seconds=s.guidance?.optDouble("seconds")?:s.route?.optDouble("durationSeconds")?:0.0
         val meters=s.guidance?.optDouble("remaining")?:s.route?.optDouble("distanceMeters")?:0.0
         val eta=SimpleDateFormat("HH:mm",Locale.getDefault()).format(Date(System.currentTimeMillis()+(seconds*1000).toLong()))
-        navigationArrival?.text=eta
-        navigationRemaining?.text=AtlasPages.formatTime(seconds)
-        navigationDistance?.text=AtlasPages.formatDistance(meters)
+        navigationRemaining?.text = "${AtlasPages.formatTime(seconds)} left"
+        navigationTripDetails?.text = "${AtlasPages.formatDistance(meters)} · ETA $eta"
         navigationVoiceIcon?.let { icon ->
             val required = if(model.voice)"volume" else "mute"
             if(icon.name!=required) { icon.name=required;icon.invalidate() }
+            (icon.parent as? View)?.contentDescription = if (model.voice) "Mute voice guidance" else "Unmute voice guidance"
         }
     }
     private fun journeySummary(s: AtlasState): View {
         navigationSummaryCard?.let { return it }
-        val card=ui.card(16,true)
-        val stats=ui.row()
-        val arrival=ui.stat("","ARRIVAL")
-        val time=ui.stat("","REMAINING")
-        val distance=ui.stat("","DISTANCE")
-        navigationArrival=arrival.getChildAt(0) as TextView
-        navigationRemaining=time.getChildAt(0) as TextView
-        navigationDistance=distance.getChildAt(0) as TextView
-        stats.addView(arrival,LinearLayout.LayoutParams(0,-2,1f))
-        stats.addView(time,LinearLayout.LayoutParams(0,-2,1f))
-        stats.addView(distance,LinearLayout.LayoutParams(0,-2,1f))
-        card.addView(stats)
-        val actions=ui.row()
-        actions.addView(ui.chip("Overview","route"){
-            atlasMap.overview()
-            // Never detach Overview just after its click while another
-            // guidance/StateFlow emission is queued.
-            rebuildChrome()
-        },LinearLayout.LayoutParams(0,-2,1f))
-        val voice=ui.iconButton(if(model.voice)"volume" else "mute","Toggle voice guidance"){
-            model.voice=!model.voice
-            navigationVoiceIcon?.let { icon ->
-                icon.name=if(model.voice)"volume" else "mute"
-                icon.invalidate()
+        val card = ui.card(10, true)
+        val largeText = resources.configuration.fontScale > 1.15f
+        val compact = !largeText && (landscape || resources.configuration.screenWidthDp >= 360)
+        val stats = ui.column().apply {
+            addView(ui.text("", 20f, bold = true).also { navigationRemaining = it })
+            addView(ui.space(3))
+            addView(ui.text("", 13f, ui.muted).also { navigationTripDetails = it })
+        }
+        val overview = ui.column().apply {
+            gravity = Gravity.CENTER
+            minimumHeight = ui.dp(48)
+            ui.ripple(this@apply, ui.soft, 14)
+            contentDescription = "Overview"
+            addView(ui.icon("route", ui.blue, 18))
+            addView(ui.text("Overview", 10f, ui.blue, true).apply { gravity = Gravity.CENTER })
+            setOnClickListener {
+                atlasMap.overview()
+                // Keep the control attached while GPS updates refresh the labels.
+                rebuildChrome()
             }
         }
-        navigationVoiceIcon=voice.getChildAt(0) as AtlasIcon
-        actions.addView(voice,LinearLayout.LayoutParams(ui.dp(42),ui.dp(42)).apply{leftMargin=ui.dp(7)})
-        actions.addView(ui.text("End",13f,ui.red,true).apply{
-            gravity=Gravity.CENTER
-            setPadding(ui.dp(18),ui.dp(12),ui.dp(5),ui.dp(12))
-            contentDescription="End navigation"
-            setOnClickListener{confirm("End this navigation?"){endNavigation()}}
-        })
-        card.addView(actions,linear(14))
+        val voice = ui.iconButton(if (model.voice) "volume" else "mute", "Toggle voice guidance") {
+            model.voice = !model.voice
+            updateJourneySummary(model.updates.value)
+        }.apply { elevation = 0f }
+        navigationVoiceIcon = voice.getChildAt(0) as AtlasIcon
+        val end = ui.text("End", 14f, ui.red, true).apply {
+            gravity = Gravity.CENTER
+            minimumWidth = ui.dp(48)
+            minimumHeight = ui.dp(48)
+            ui.ripple(this@apply, ui.surface, 12)
+            contentDescription = "End navigation"
+            setOnClickListener { confirm("End this navigation?") { endNavigation() } }
+        }
+        val actions = ui.row().apply {
+            addView(overview, LinearLayout.LayoutParams(
+                if (compact) ui.dp(64) else 0, -2, if (compact) 0f else 1f))
+            addView(voice, LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)).apply {
+                leftMargin = ui.dp(4)
+            })
+            addView(end, LinearLayout.LayoutParams(-2, -2))
+        }
+        if (compact) {
+            card.addView(ui.row().apply {
+                addView(stats, LinearLayout.LayoutParams(0, -2, 1f).apply {
+                    rightMargin = ui.dp(8)
+                })
+                addView(actions, LinearLayout.LayoutParams(-2, -2))
+            })
+        } else {
+            // Give large text and narrow screens the full width before the actions.
+            card.addView(stats)
+            card.addView(actions, linear(6))
+        }
         navigationSummaryCard=card
         updateJourneySummary(s)
         return card
