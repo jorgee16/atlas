@@ -69,7 +69,7 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
         get()=if(styleLoading)"loading"
             else if(loadedSource==MapSourcePolicy.ONLINE &&
                 MapVisualStyle.usesImagery(visualStyle,sourceMode) && !onlineFailed)
-                    visualStyle else MapVisualStyle.STREETS
+                    visualStyle else if(MapVisualStyle.isImagery(visualStyle)) MapVisualStyle.STREETS else visualStyle
     var onMapSourceChanged: (() -> Unit)? = null
     internal var overviewInsets: (() -> IntArray)? = null
     internal var followBottomOcclusion: (() -> Int)? = null
@@ -677,6 +677,7 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
         val selection=if(imagery)MapSourcePolicy.ONLINE
             else MapSourcePolicy.resolve(sourceMode,file!=null)
         val navigating=current?.navigating==true
+        val mapDark=MapVisualStyle.mapDark(visualStyle,dark)
         val key="$selection:$sourceMode:$visualStyle:${file?.absolutePath ?: ""}:$dark:$navigating:$onlineFailed"
         if (key == styleKey) return styleLoading
         styleKey = key
@@ -699,12 +700,12 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
         route = null; destination = null; options = null; nearby = null
         val builder = when {
             selection == MapSourcePolicy.OFFLINE -> Style.Builder().fromJson(
-                AtlasCartography.offlineStyle("pmtiles://file://" + file!!.absolutePath, dark, navigating))
+                AtlasCartography.offlineStyle("pmtiles://file://" + file!!.absolutePath, mapDark, navigating))
             selection == MapSourcePolicy.UNAVAILABLE -> Style.Builder().fromJson(
-                """{"version":8,"sources":{},"layers":[{"id":"atlas-no-offline-map","type":"background","paint":{"background-color":"${if (dark) "#1D2B38" else "#F0F2EF"}"}}]}""")
+                """{"version":8,"sources":{},"layers":[{"id":"atlas-no-offline-map","type":"background","paint":{"background-color":"${if (mapDark) "#1D2B38" else "#F0F2EF"}"}}]}""")
             imagery && !onlineFailed -> Style.Builder().fromJson(
                 AtlasCartography.satelliteStyle(visualStyle==MapVisualStyle.HYBRID))
-            !onlineFailed -> Style.Builder().fromUri(AtlasCartography.onlineUri(dark, navigating))
+            !onlineFailed -> Style.Builder().fromUri(AtlasCartography.onlineUri(mapDark, navigating))
             else -> Style.Builder().fromJson("""{"version":8,
                 "sources":{"osm":{"type":"raster",
                 "tiles":["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
@@ -715,7 +716,7 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
         map?.setStyle(builder) { style ->
             if (generation!=styleGeneration || key!=styleKey) return@setStyle
             if (selection == MapSourcePolicy.ONLINE && !onlineFailed && !imagery) {
-                AtlasCartography.enhanceOnline(style, dark, navigating)
+                AtlasCartography.enhanceOnline(style, mapDark, navigating)
             }
             // A render may have happened while style loading; purge any
             // transient annotations before restoring exactly one live cursor.
