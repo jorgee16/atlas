@@ -1416,6 +1416,7 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         MapVisualStyle.HYBRID -> "Hybrid"
         MapVisualStyle.STREETS_LIGHT -> "Streets Light"
         MapVisualStyle.STREETS_DARK -> "Streets Dark"
+        MapVisualStyle.OUTDOOR -> "Outdoor"
         else -> "Streets"
     }
     private fun showMapLayersOptions() {
@@ -1423,6 +1424,7 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
             Triple("Streets · Match app theme",MapVisualStyle.STREETS,"map"),
             Triple("Streets Light",MapVisualStyle.STREETS_LIGHT,"map"),
             Triple("Streets Dark",MapVisualStyle.STREETS_DARK,"map"),
+            Triple("Outdoor · Paths and nature",MapVisualStyle.OUTDOOR,"trail"),
             Triple("Satellite · aerial imagery (online)",MapVisualStyle.SATELLITE,"layers"),
             Triple("Hybrid · aerial imagery with labels (online)",MapVisualStyle.HYBRID,"layers")
         )
