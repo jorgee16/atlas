@@ -40,6 +40,22 @@ class AtlasCartographyTest {
         }
     }
 
+    @Test fun outdoorPathsUseRealTransportationLayerAndStayOutOfDrivingView() {
+        for(dark in listOf(false,true)) {
+            val url="pmtiles://file:///tmp/atlas.pmtiles"
+            val outdoor=JSONObject(AtlasCartography.offlineStyle(url,dark,false,true))
+            val layers=outdoor.getJSONArray("layers")
+            val path=(0 until layers.length()).map { layers.getJSONObject(it) }
+                .first { it.getString("id")=="atlas-outdoor-paths" }
+            assertEquals("transportation",path.getString("source-layer"))
+            assertTrue(path.getJSONArray("filter").toString().contains("path"))
+            val driving=AtlasCartography.offlineStyle(url,dark,true,true)
+            assertFalse(driving.contains("atlas-outdoor-paths"))
+        }
+        assertTrue(MapVisualStyle.valid(MapVisualStyle.OUTDOOR))
+        assertFalse(MapVisualStyle.usesImagery(MapVisualStyle.OUTDOOR,MapSourcePolicy.ONLINE))
+    }
+
     @Test fun satelliteAndHybridHaveRasterLayersAndAttribution() {
         val satellite=JSONObject(AtlasCartography.satelliteStyle(false))
         val hybrid=JSONObject(AtlasCartography.satelliteStyle(true))
