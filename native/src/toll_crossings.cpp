@@ -1,5 +1,6 @@
 #include "atlas/toll_crossings.hpp"
 #include "atlas/core.hpp"
+#include "portugal_local_toll_policy.hpp"
 #include <sstream>
 #include <limits>
 #include <algorithm>
@@ -53,7 +54,7 @@ TollCrossingMatcher::TollCrossingMatcher(TollGraphDigests graph,std::string coun
   }
 }
 std::optional<TollCrossingSequence> TollCrossingMatcher::match(const TollGraphDigests &loaded,
-    const std::string &country,const std::vector<TollEdgeTraversal> &traversals,std::string *reason) const {
+    const std::string &country,const std::vector<TollEdgeTraversal> &traversals,std::string *reason,const Graph *localGraph) const {
   const auto reject=[&](const char *why)->std::optional<TollCrossingSequence>{if(reason)*reason=why;return std::nullopt;};
   if(reason)reason->clear();
   if(!reviewed_)return reject("unreviewed_mapping");
@@ -66,7 +67,32 @@ std::optional<TollCrossingSequence> TollCrossingMatcher::match(const TollGraphDi
     if(previous && *previous!=leg.from)return reject("direction");
     previous=leg.to;
     if(!std::isfinite(leg.beginMeters)||!std::isfinite(leg.endMeters)||leg.beginMeters<0||leg.endMeters<leg.beginMeters||leg.from==leg.to)return reject("interval");
-    if(!coveredEdges_.count(leg.edge)){result.complete=false;result.unreviewedEdges.push_back(leg.edge);}
+    if(!coveredEdges_.count(leg.edge)) {
+      bool local=false;
+      // Do not infer free roads from a missing toll flag alone. The local
+      // policy is scoped to the seven exact mainland hashes and independent
+      // collection census. Explicit bindings always take precedence.
+      if(localGraph&&country=="Portugal"&&loaded==portugal_local_policy::graphIdentity&&
+          !leg.tolled&&!openNetwork&&leg.from<localGraph->nodeCount()&&
+          leg.edge>=localGraph->offset(leg.from)&&leg.edge<localGraph->offset(leg.from+1)) {
+        const auto edge=localGraph->edge(leg.edge);
+        if(edge.target==leg.to&&leg.endMeters<=edge.distanceDm/10.+.000001&&
+            portugal_local_policy::eligibleRoad(edge,localGraph->road(edge.road),false)) {
+          const auto from=localGraph->point(leg.from);
+          const auto length=edge.distanceDm/10.;
+          if(portugal_local_policy::clearOfCollections(from,length)) {
+            try {
+              local=!localGraph->nearPotentialTollInfrastructure(from,length+250.);
+            } catch(const std::exception&) {
+              // Risk index unavailable: fail closed, do not certify the edge.
+              local=false;
+            }
+          }
+        }
+      }
+      if(local)result.automaticLocalEdges.push_back(leg.edge);
+      else {result.complete=false;result.unreviewedEdges.push_back(leg.edge);}
+    }
     const auto network=networks_.find(leg.edge);
     if(network!=networks_.end())for(const auto &v:network->second){
       if(v.from!=leg.from||v.to!=leg.to)return reject("direction");
@@ -273,7 +299,7 @@ bool applyTollCharges(const Graph &graph,Route &route,const TollTariffs *fixed,
   std::vector<TollEdgeTraversal> traversal;
   for(const auto &leg:route.legs){const auto full=graph.edge(leg.edge).distanceDm/10.;
     traversal.push_back({leg.edge,leg.from,leg.to,std::clamp(full-leg.distance,0.,full),full,leg.road.ref,(leg.road.flags&4)!=0});}
-  const auto proof=matcher.match(actualGraph,route.tollCountry,traversal,&route.tollPricingReason);
+  const auto proof=matcher.match(actualGraph,route.tollCountry,traversal,&route.tollPricingReason,&graph);
   if(!proof)return fail(route.tollPricingReason.c_str());
   route.tollCoverageVerified=proof->complete;
   route.tollCrossingsVerified=!proof->chargeIds.empty();route.tollNetworkTraversal=!proof->networks.empty();
