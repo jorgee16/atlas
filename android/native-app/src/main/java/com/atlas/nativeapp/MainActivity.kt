@@ -1159,6 +1159,22 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
                 route.optString("tollCountry"),route.optString("tollTariffYear"))
                 .filter { it.isNotBlank() }.joinToString(" · ")
             addView(ui.text(meta,12f,ui.muted),linear(8))
+            val confirmedCrossings=RouteChoices.confirmedFixedDetails(route)
+            if(confirmedCrossings.isNotEmpty()) {
+                addView(ui.text("Confirmed crossings",15f,bold=true),linear(16))
+                confirmedCrossings.forEach { detail ->
+                    val label=listOf(detail.road,detail.name).filter { it.isNotBlank() }.joinToString(" · ")
+                    addView(ui.text(label,14f),linear(9))
+                    addView(ui.text(detail.price.value+" · "+detail.price.status,13f,ui.muted),linear(4))
+                }
+                addView(ui.text("These crossing charges are verified. The total is not confirmed; do not add these prices to the route estimate.",12f,ui.muted),linear(9))
+                val source=route.optString("confirmedFixedTollSource")
+                val version=route.optString("confirmedFixedTollVersion")
+                if(version.isNotBlank())addView(ui.text("Crossing tariff revision "+version,11f,ui.muted),linear(5))
+                if(source.isNotBlank())addView(ui.text(source,11f,ui.muted),linear(4))
+                if(RouteChoices.tollDetails(route).isNotEmpty())
+                    addView(ui.text("Route estimate breakdown",15f,bold=true),linear(16))
+            }
             RouteChoices.tollDetails(route).forEach { detail ->
                 addView(ui.rule(),linear(12))
                 addView(ui.text(detail.road,15f,bold=true),linear(12))
