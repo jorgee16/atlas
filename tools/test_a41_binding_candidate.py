@@ -29,4 +29,15 @@ class CandidateTests(unittest.TestCase):
         self.assertIsNone(a41.mainline_path(graph,1,3,299))
 
 
+class GraphWitnessTests(unittest.TestCase):
+    def test_exact_coordinate_and_direction_endpoint_rule(self):
+        spec=importlib.util.spec_from_file_location("geometry",ROOT/"tools/audit-national-collection-geometry.py")
+        geometry=importlib.util.module_from_spec(spec);spec.loader.exec_module(geometry)
+        self.assertNotEqual(geometry.key(41.2,-8.6),geometry.key(41.2,-8.6001))
+        self.assertEqual([(10,"start",None),(12,"interior",1),(11,"end",None)],
+            geometry.endpoint_matches({1:[10],2:[11]},1,2,[(10,0),(12,1),(11,2)],False,3))
+        self.assertEqual([(10,"start",None),(12,"interior",2),(11,"end",None)],
+            geometry.endpoint_matches({1:[10],2:[11]},1,2,[(12,0)],True,3))
+
+
 if __name__=="__main__":unittest.main()

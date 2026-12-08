@@ -192,9 +192,10 @@ def run(graph,pbf,output):
             "Incomplete directed graph binding")
     require(set(x["chargeId"] for x in report["crossings"])=={f"ascendi:grande-porto:{i:02d}" for i in range(3,10)},
             "Unexpected fixed tariff identity")
-    old=[l for l in SEED.read_text().splitlines() if l.startswith(("crossing;","network;"))]
-    new=[l for l in candidate.splitlines() if l.startswith(("crossing;","network;"))]
-    require(new[:len(old)]==old and len(new)==len(old)+14,"Existing paid evidence changed")
+    for kind,additional in (("crossing;",14),("network;",0)):
+        old=[l for l in SEED.read_text().splitlines() if l.startswith(kind)]
+        new=[l for l in candidate.splitlines() if l.startswith(kind)]
+        require(new[:len(old)]==old and len(new)==len(old)+additional,"Existing paid evidence changed: "+kind)
     (output/"Portugal-mainland.candidate.csv").write_text(candidate)
     (output/"geometry-proof.json").write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(dict(status="candidate-only",mappedDevices=len(identities),mappedFacilities=7,

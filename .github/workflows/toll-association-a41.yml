@@ -7,6 +7,7 @@ on:
       - 'tools/prepare-a41-binding-candidate.py'
       - 'tools/toll-binding-config/portugal-a41-device-candidates.json'
       - 'tools/test_a41_binding_candidate.py'
+      - 'tools/audit-national-collection-geometry.py'
       - '.github/workflows/toll-association-a41.yml'
 concurrency:
   group: a41-evidence-${{ github.event.pull_request.number || github.ref }}
@@ -27,6 +28,8 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID || secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY || secrets.R2_SECRET_ACCESS_KEY }}
         run: python3 tools/prepare-native-gps-replay.py
+      - name: Locate all retained national candidates on actual graph vertices
+        run: python3 tools/audit-national-collection-geometry.py --graph .native-gps-routing --output a41-evidence/national-collection-geometry.json
       - name: Collect source geometry and compile candidate binding
         run: |
           python3 -m pip install 'osmium==4.1.1'
