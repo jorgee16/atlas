@@ -761,6 +761,21 @@ std::string routeJson(const Route &r) {
     s << '}';
   }
   s << ']';
+  s << ",\"confirmedFixedTollCharges\":[";
+  for(std::size_t i=0;i<r.confirmedFixedTollCharges.size();++i) {
+    if(i)s<<',';
+    const auto &charge=r.confirmedFixedTollCharges[i];
+    s << "{\"road\":" << jsonString(charge.road)
+      << ",\"name\":" << jsonString(charge.name)
+      << ",\"chargeId\":" << jsonString(charge.chargeId)
+      << ",\"pricing\":\"exact\",\"amount\":" << charge.amount << '}';
+  }
+  s << ']';
+  if(!r.confirmedFixedTollCharges.empty())
+    s << ",\"confirmedFixedTollCurrency\":" << jsonString(r.confirmedFixedTollCurrency)
+      << ",\"confirmedFixedTollFractionDigits\":" << r.confirmedFixedTollFractionDigits
+      << ",\"confirmedFixedTollSource\":" << jsonString(r.confirmedFixedTollSource)
+      << ",\"confirmedFixedTollVersion\":" << jsonString(r.confirmedFixedTollVersion);
   s << ",\"tollFreeVerified\":" << (freeVerified?"true":"false")
     << ",\"tollEvidenceStatus\":" << jsonString(r.tollCoverageVerified&&r.tollPriceComplete?"complete":freeVerified?"legal_exemption":r.tollCoverageVerified||r.tollPricingReason=="unreviewed_edge"?"incomplete":"unverified")
     << ",\"tollGeometryVerified\":" << (r.tollCoverageVerified?"true":"false")
