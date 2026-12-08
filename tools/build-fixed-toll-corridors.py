@@ -305,7 +305,13 @@ def generate_catalog(graph, catalog_path):
             review, source = directory / entry['review'], directory / entry['source']
             if json.loads(review.read_text())['country'] != catalog['country']:
                 raise ValueError('Cross-country corridor composition')
-            text, stage = (free.generate if entry.get('kind') == 'free' else generate)(graph, review, source, seed)
+            if entry.get('kind') == 'terminal-spur':
+                spec = importlib.util.spec_from_file_location('terminal_spur_review', ROOT / 'tools/review-terminal-toll-spur.py')
+                terminal = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(terminal)
+                text, stage = terminal.generate(graph, review, source, seed)
+            else:
+                text, stage = (free.generate if entry.get('kind') == 'free' else generate)(graph, review, source, seed)
             stages.append(stage)
             seed = Path(tmp) / (str(i) + '.csv')
             seed.write_text(text)
