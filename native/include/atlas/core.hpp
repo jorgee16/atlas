@@ -153,6 +153,7 @@ struct Route {
   bool tollFlagsDisproved = false;
   std::string tollPricingReason = "missing_mapping";
   uint32_t tollUnreviewedEdges = 0;
+  uint32_t tollAutomaticLocalEdges = 0;
   int64_t firstUnreviewedTollEdge = -1;
   std::string tollCountry, tollCurrency, tollYear, tollSource, tollVersion;
   int tollFractionDigits = 2, tollVehicleClass = 1;
