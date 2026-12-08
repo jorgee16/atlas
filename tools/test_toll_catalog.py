@@ -187,13 +187,32 @@ class ActivatedBindingIntegrityTests(unittest.TestCase):
         report=json.loads((ROOT.parent/'docs/data/issue-2/composed-binding-proof.json').read_text())
         original=json.loads((ROOT.parent/'docs/data/portugal-fixed-binding-audit-20261101.json').read_text())
         self.assertEqual(original['bindingsSha256'], report['stages'][1]['bindingsSha256'])
-        self.assertEqual(report['bindingsSha256'],hashlib.sha256(asset.read_bytes()).hexdigest())
+        # Retain the immutable historical composer report and check the new
+        # additive stage independently, including the exact predecessor bytes.
+        extension=json.loads((ROOT.parent/'docs/data/issue-2/elvas-terminal-proof.json').read_text())
+        self.assertEqual(report['bindingsSha256'],extension['seedSha256'])
+        self.assertEqual(extension['bindingsSha256'],hashlib.sha256(asset.read_bytes()).hexdigest())
+        review=ROOT/'toll-binding-config/portugal-elvas-terminal-review.json'
+        source=ROOT/'toll-binding-config/portugal-cascais-approaches.source.json'
+        self.assertEqual(extension['reviewSha256'],hashlib.sha256(review.read_bytes()).hexdigest())
+        self.assertEqual(extension['sourceSha256'],hashlib.sha256(source.read_bytes()).hexdigest())
+        additional={int(i) for i in extension['edgeWitnesses']}
+        self.assertEqual({303310,373662},additional)
+        self.assertEqual(2,extension['additionalCoveredEdges'])
+        self.assertEqual([],extension['crossings'])
+        self.assertEqual([],extension['networks'])
+        tag='# reviewedTerminalSpur.portugal-elvas-terminal-review='+extension['sourceSha256']
+        raw=asset.read_text()
+        self.assertEqual(1,raw.splitlines().count(tag))
+        remove={tag,*('coverage;'+str(i)+';;;;;' for i in additional)}
+        predecessor=''.join(line for line in raw.splitlines(keepends=True) if line.rstrip('\n') not in remove)
+        self.assertEqual(extension['seedSha256'],hashlib.sha256(predecessor.encode()).hexdigest())
         self.assertEqual(report['seedSha256'],hashlib.sha256(seed.read_bytes()).hexdigest())
         lines=asset.read_text().splitlines()
         old=seed.read_text().splitlines()
         old_edges={int(s.split(';')[1]) for s in old if s.startswith('coverage;')}
         new_edges={int(s.split(';')[1]) for s in lines if s.startswith('coverage;')}
-        self.assertEqual(old_edges|{int(e) for stage in report['stages'] for e in stage.get('edgeWitnesses',stage.get('freeEdgeWitnesses',{}))},new_edges)
+        self.assertEqual(old_edges|{int(e) for stage in report['stages'] for e in stage.get('edgeWitnesses',stage.get('freeEdgeWitnesses',{}))}|additional,new_edges)
         old_events=[s for s in old if s.startswith('crossing;')]
         self.assertEqual(old_events,[s for s in lines if s.startswith('crossing;')][:len(old_events)])
         self.assertEqual([4,6,44,0,4,37,0,4,6,8,6],[len(s.get('crossings',[])) for s in report['stages']])
