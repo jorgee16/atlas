@@ -133,6 +133,11 @@ struct TollRoadCharge {
 };
 struct Route {
   std::vector<TollRoadCharge> tollRoads;
+  // Separate, independently proven fixed charges when the trip total is unverified.
+  // Never sum these with the legacy route estimate.
+  std::vector<TollRoadCharge> confirmedFixedTollCharges;
+  std::string confirmedFixedTollCurrency, confirmedFixedTollSource, confirmedFixedTollVersion;
+  int confirmedFixedTollFractionDigits = 2;
   std::vector<uint32_t> nodes, edges;
   std::vector<Point> points;
   std::vector<Leg> legs;
