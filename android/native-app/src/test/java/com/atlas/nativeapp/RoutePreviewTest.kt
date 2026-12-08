@@ -22,6 +22,26 @@ class RoutePreviewTest {
         assertTrue(RouteChoices.tollDiagnostic(input).contains("First unreviewed edge: 1234"))
     }
 
+    @Test fun fixedCrossingsDoNotPromoteOrChangeEstimatedTotal() {
+        val input=route(true,600.0,10000.0,1).put("tollCurrency","EUR")
+            .put("tollPricing","estimate").put("tollAmount",1.48)
+            .put("tollPricingReason","unreviewed_edge")
+            .put("confirmedFixedTollCurrency","EUR")
+            .put("confirmedFixedTollFractionDigits",2)
+            .put("confirmedFixedTollCharges",JSONArray()
+                .put(JSONObject().put("road","A5").put("name","Carcavelos PV")
+                    .put("pricing","exact").put("amount",1.60))
+                .put(JSONObject().put("road","A9").put("pricing","estimate").put("amount",2.0)))
+        val crossing=RouteChoices.confirmedFixedDetails(input).single()
+        assertEquals("Carcavelos PV",crossing.name)
+        assertEquals("€ 1,60",crossing.price.value)
+        assertEquals("Confirmed",crossing.price.status)
+        assertEquals("≈ € 1,48",RouteChoices.previewPrice(input).value)
+        assertEquals("estimated",RouteChoices.previewPrice(input).status)
+        assertFalse(RouteChoices.verifiedFree(input))
+        assertTrue(RouteChoices.tollDetails(input).isEmpty())
+    }
+
     @Test fun comparisonsNeverClaimSavingsFromEstimatedOrMissingPrices() {
         val fast=route(true,600.0,10000.0,1).put("tollCurrency","EUR")
             .put("tollPricing","exact").put("tollAmount",5.0)
