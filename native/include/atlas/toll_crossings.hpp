@@ -76,5 +76,5 @@ bool applyEntryExitTollCharges(const Graph &graph,Route &route,const TollTariffs
 // Invalidates financial state only; route points, legs and guidance are retained.
 void invalidateTollQuote(Route &route,const std::string &reason,bool dropGraphEvidence=false);
 bool applyTollCharges(const Graph &graph,Route &route,const TollTariffs *fixed,
-    const TollTariffs *fares,const TollCrossingMatcher &matcher,const TollGraphDigests &actualGraph);
+    const TollTariffs *fares,const TollCrossingMatcher &matcher,const TollGraphDigests &actualGraph,bool classifyLocal=true);
 } // namespace atlas
