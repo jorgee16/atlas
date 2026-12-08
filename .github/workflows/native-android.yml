@@ -251,6 +251,9 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID || secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY || secrets.R2_SECRET_ACCESS_KEY }}
         run: python3 tools/prepare-native-gps-replay.py
+      - name: Inspect reported toll coverage gap 373662
+        if: ${{ needs.evidence-scope.outputs.validation_level != 'quick' }}
+        run: python3 tools/inspect-toll-edge.py --graph .native-gps-routing --edge 373662 --output ui-preview/toll-edge-373662.json
       - name: Reproduce reviewed free-corridor evidence against the installed graph
         if: ${{ needs.evidence-scope.outputs.validation_level == 'full' }}
         run: |
