@@ -1235,6 +1235,7 @@ class NavigationGpsReplayTest {
         val oldSource=appModel.mapSourceMode
         try {
             verifyIkeaLouresRoutingPricingParity()
+            verifyElvasTerminalAccessQuote()
             NativeCore().use { core ->
                 val directory=appModel.regions.graph(Coordinate(38.7215,-9.147),Coordinate(38.728,-9.152))
                 assertTrue("Real Portugal graph must be installed",File(directory,"nodes.bin").isFile)
@@ -1496,12 +1497,44 @@ class NavigationGpsReplayTest {
                 attach(s)
                 verifyRealRoutePlanner(s,appModel,row)
             }
+            verifyElvasTerminalAccessQuote()
         } finally {
             instrumentation.runOnMainSync {
                 stateObserver?.cancel();appModel.endNavigation();appModel.origin(null)
                 appModel.vehicleClass=oldClass;appModel.mapSourceMode=oldSource
             }
             exportEvidence()
+        }
+    }
+
+    /** Public road geometry from the graph audit, not a recorded user GPS fix. */
+    private fun verifyElvasTerminalAccessQuote() {
+        val appModel=(context.applicationContext as AtlasApplication).model
+        val from=Coordinate(38.72248077392578,-9.412611961364746)
+        val to=Coordinate(38.81741,-9.14814)
+        val directory=appModel.regions.graph(from,to)
+        NativeCore().use { core ->
+            core.graph(directory.path)
+            core.tariffs("Portugal",TollTableAssets.read(context,"Portugal"))
+            core.fixedTariffs("Portugal",TollTableAssets.repository(context,TollCatalogKind.FIXED_CROSSING).load("Portugal")!!.csv)
+            core.entryExitTariffs("Portugal",TollTableAssets.repository(context,TollCatalogKind.ENTRY_EXIT).load("Portugal")!!.csv)
+            core.tollBindings("Portugal",directory.path,null)
+            val before=JSONObject(core.route(from,to,false,false,0.0,1))
+            val proof=TollBindingAssets.loadForRoute(context,"Portugal",directory,before)
+            assertTrue("Real Elvas graph-bound mapping must load",core.tollBindings("Portugal",directory.path,proof))
+            val after=JSONObject(core.priceCurrentRoute())
+            File(output,"elvas-terminal-route-proof.json").writeText(JSONObject().put("before",before).put("after",after).toString(2))
+            val edges=after.getJSONArray("edgeIndexes")
+            assertTrue("Public fixture must traverse the reported directed edge",
+                (0 until edges.length()).any { edges.getInt(it)==373662 })
+            assertEquals("exact",after.optString("tollPricing"))
+            assertEquals(0,after.getInt("tollUnreviewedEdges"))
+            assertEquals(1.60,after.getDouble("tollAmount"),1e-9)
+            val charges=after.getJSONArray("tollRoads")
+            assertEquals(1,charges.length())
+            assertEquals("brisa:0501",charges.getJSONObject(0).getString("chargeId"))
+            for(field in listOf("points","edgeIndexes","maneuvers","distanceMeters","durationSeconds"))
+                assertEquals("Coverage must not alter navigation: $field",before.get(field).toString(),after.get(field).toString())
         }
     }
 
