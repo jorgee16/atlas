@@ -241,6 +241,9 @@ bool applyEntryExitTollCharges(const Graph &graph,Route &route,const TollTariffs
   return applyTollCharges(graph,route,nullptr,&prices,matcher,actualGraph);
 }
 void invalidateTollQuote(Route &route,const std::string &reason,bool dropGraphEvidence) {
+  route.confirmedFixedTollCharges.clear();
+  route.confirmedFixedTollCurrency.clear();route.confirmedFixedTollSource.clear();
+  route.confirmedFixedTollVersion.clear();route.confirmedFixedTollFractionDigits=2;
   route.tollPricingReason=reason;route.tollPriceComplete=false;route.tollPriceExact=false;
   route.tollRoads.clear();route.pricedTollMeters=0;route.referenceTollMeters=0;
   if(dropGraphEvidence){
@@ -251,6 +254,9 @@ void invalidateTollQuote(Route &route,const std::string &reason,bool dropGraphEv
 }
 bool applyTollCharges(const Graph &graph,Route &route,const TollTariffs *fixed,
     const TollTariffs *fares,const TollCrossingMatcher &matcher,const TollGraphDigests &actualGraph) {
+  route.confirmedFixedTollCharges.clear();
+  route.confirmedFixedTollCurrency.clear();route.confirmedFixedTollSource.clear();
+  route.confirmedFixedTollVersion.clear();route.confirmedFixedTollFractionDigits=2;
   if(!fixed&&!fares)return false;
   const auto *identity=fixed?fixed:fares;
   const bool wasExact=route.tollPriceExact;
@@ -285,9 +291,30 @@ bool applyTollCharges(const Graph &graph,Route &route,const TollTariffs *fixed,
     if(route.tollFlagsDisproved&&!route.tollCrossingsVerified&&!route.tollNetworkTraversal){
       route.tollPriceComplete=false;route.tollPriceExact=false;return false;
     }
-    if(wasExact)return fail("unreviewed_edge");
+    if(wasExact)fail("unreviewed_edge");
     if(route.tolledMeters<=0&&(route.tollCrossingsVerified||route.tollNetworkTraversal)){
       route.tollPriceComplete=false;route.tollPriceExact=false;
+    }
+    // A verified directed fixed crossing remains useful evidence even if
+    // another edge is uncovered. Ticket journeys are deliberately excluded:
+    // an uncovered interval could contain a missing entry or exit.
+    if(fixed) {
+      for(const auto &id:proof->chargeIds) {
+        if(id.rfind("entry:",0)==0||id.rfind("exit:",0)==0)continue;
+        const auto value=fixed->fixedCharge(id,route.tollVehicleClass);
+        const auto info=fixed->fixedChargeInfo(id);
+        if(!value||!info)continue;
+        TollRoadCharge charge;
+        charge.road=info->road;charge.name=info->name;charge.chargeId=id;
+        charge.amount=*value;charge.exact=true;
+        route.confirmedFixedTollCharges.push_back(std::move(charge));
+      }
+      if(!route.confirmedFixedTollCharges.empty()) {
+        route.confirmedFixedTollCurrency=fixed->currency;
+        route.confirmedFixedTollFractionDigits=fixed->fractionDigits;
+        route.confirmedFixedTollSource=fixed->source;
+        route.confirmedFixedTollVersion=fixed->version;
+      }
     }
     return false;
   }
