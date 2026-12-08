@@ -275,7 +275,7 @@ void invalidateTollQuote(Route &route,const std::string &reason,bool dropGraphEv
   if(dropGraphEvidence){
     route.tollCoverageVerified=false;route.tollCrossingsVerified=false;
     route.tollNetworkTraversal=false;route.tollFlagsDisproved=false;
-    route.tollUnreviewedEdges=0;route.firstUnreviewedTollEdge=-1;
+    route.tollUnreviewedEdges=0;route.tollAutomaticLocalEdges=0;route.firstUnreviewedTollEdge=-1;
   }
 }
 bool applyTollCharges(const Graph &graph,Route &route,const TollTariffs *fixed,
@@ -287,7 +287,7 @@ bool applyTollCharges(const Graph &graph,Route &route,const TollTariffs *fixed,
   const auto *identity=fixed?fixed:fares;
   const bool wasExact=route.tollPriceExact;
   route.tollCoverageVerified=false;route.tollCrossingsVerified=false;
-  route.tollNetworkTraversal=false;route.tollFlagsDisproved=false;route.tollUnreviewedEdges=0;route.firstUnreviewedTollEdge=-1;
+  route.tollNetworkTraversal=false;route.tollFlagsDisproved=false;route.tollUnreviewedEdges=0;route.tollAutomaticLocalEdges=0;route.firstUnreviewedTollEdge=-1;
   const auto fail=[&](std::string reason){
     invalidateTollQuote(route,reason);
     return false;
@@ -304,6 +304,7 @@ bool applyTollCharges(const Graph &graph,Route &route,const TollTariffs *fixed,
   route.tollCoverageVerified=proof->complete;
   route.tollCrossingsVerified=!proof->chargeIds.empty();route.tollNetworkTraversal=!proof->networks.empty();
   route.tollUnreviewedEdges=uint32_t(proof->unreviewedEdges.size());
+  route.tollAutomaticLocalEdges=uint32_t(proof->automaticLocalEdges.size());
   route.firstUnreviewedTollEdge=proof->unreviewedEdges.empty()?-1:int64_t(proof->unreviewedEdges.front());
   if(!proof->complete){
     bool flagged=false,allFlaggedFree=true;
