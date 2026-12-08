@@ -826,6 +826,7 @@ std::string routeJson(const Route &r) {
     << ",\"tollGeometryVerified\":" << (r.tollCoverageVerified?"true":"false")
     << ",\"tollPricingReason\":" << jsonString(freeVerified?"":r.tollPricingReason)
     << ",\"tollUnreviewedEdges\":" << r.tollUnreviewedEdges
+    << ",\"tollAutomaticLocalEdges\":" << r.tollAutomaticLocalEdges
     << ",\"firstUnreviewedTollEdge\":" << r.firstUnreviewedTollEdge;
   s << ",\"tollPricing\":" << jsonString(unverifiedFree?"unavailable":r.tollPriceExact?"exact":noTollEvidence?"none":
           r.tollPriceComplete?"estimate":"unavailable")
