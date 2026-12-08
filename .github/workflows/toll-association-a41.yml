@@ -1,0 +1,45 @@
+name: A41 toll association evidence
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'tools/prepare-a41-binding-candidate.py'
+      - 'tools/toll-binding-config/portugal-a41-device-candidates.json'
+      - 'tools/test_a41_binding_candidate.py'
+      - '.github/workflows/toll-association-a41.yml'
+concurrency:
+  group: a41-evidence-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  association:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test candidate identity and directional chainage checks
+        run: python3 -m unittest discover -s tools -p test_a41_binding_candidate.py
+      - name: Fetch and verify exact distributed graph
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_R2_ACCOUNT_ID || secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID || secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY || secrets.R2_SECRET_ACCESS_KEY }}
+        run: python3 tools/prepare-native-gps-replay.py
+      - name: Collect source geometry and compile candidate binding
+        run: |
+          python3 -m pip install 'osmium==4.1.1'
+          python3 tools/prepare-a41-binding-candidate.py --graph .native-gps-routing --output a41-evidence
+      - name: Validate existing 560 fare fixtures with candidate only
+        run: |
+          cmake -S native -B /tmp/atlas-a41-proof -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/atlas-a41-proof --target atlas_toll_quote -j2
+          cp a41-evidence/Portugal-mainland.candidate.csv android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
+          python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-a41-proof/atlas_toll_quote --graph .native-gps-routing --output a41-evidence/matrix
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Atlas-A41-candidate-evidence
+          path: a41-evidence/
+          if-no-files-found: warn
