@@ -279,7 +279,7 @@ void invalidateTollQuote(Route &route,const std::string &reason,bool dropGraphEv
   }
 }
 bool applyTollCharges(const Graph &graph,Route &route,const TollTariffs *fixed,
-    const TollTariffs *fares,const TollCrossingMatcher &matcher,const TollGraphDigests &actualGraph) {
+    const TollTariffs *fares,const TollCrossingMatcher &matcher,const TollGraphDigests &actualGraph,bool classifyLocal) {
   route.confirmedFixedTollCharges.clear();
   route.confirmedFixedTollCurrency.clear();route.confirmedFixedTollSource.clear();
   route.confirmedFixedTollVersion.clear();route.confirmedFixedTollFractionDigits=2;
@@ -299,7 +299,7 @@ bool applyTollCharges(const Graph &graph,Route &route,const TollTariffs *fixed,
   std::vector<TollEdgeTraversal> traversal;
   for(const auto &leg:route.legs){const auto full=graph.edge(leg.edge).distanceDm/10.;
     traversal.push_back({leg.edge,leg.from,leg.to,std::clamp(full-leg.distance,0.,full),full,leg.road.ref,(leg.road.flags&4)!=0});}
-  const auto proof=matcher.match(actualGraph,route.tollCountry,traversal,&route.tollPricingReason,&graph);
+  const auto proof=matcher.match(actualGraph,route.tollCountry,traversal,&route.tollPricingReason,classifyLocal?&graph:nullptr);
   if(!proof)return fail(route.tollPricingReason.c_str());
   route.tollCoverageVerified=proof->complete;
   route.tollCrossingsVerified=!proof->chargeIds.empty();route.tollNetworkTraversal=!proof->networks.empty();
