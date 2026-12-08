@@ -125,6 +125,22 @@ internal object RouteChoices {
     }
     data class TollDetail(val road:String,val name:String,val entry:String?,val exit:String?,
         val price:PreviewPrice)
+    fun confirmedFixedDetails(route:JSONObject):List<TollDetail> {
+        val entries=route.optJSONArray("confirmedFixedTollCharges") ?: return emptyList()
+        val currency=route.optString("confirmedFixedTollCurrency")
+        if(currency.isBlank())return emptyList()
+        val metadata=JSONObject().put("tollCurrency",currency)
+            .put("tollFractionDigits",route.optInt("confirmedFixedTollFractionDigits",2))
+        return (0 until entries.length()).mapNotNull { index ->
+            val item=entries.optJSONObject(index) ?: return@mapNotNull null
+            val ref=item.optString("road")
+            val amount=item.optDouble("amount",Double.NaN)
+            if(ref.isBlank() || item.optString("pricing")!="exact" || !amount.isFinite() || amount<0)
+                return@mapNotNull null
+            TollDetail(ref,item.optString("name"),null,null,PreviewPrice(money(amount,metadata),"Confirmed"))
+        }
+    }
+
     fun tollDetails(route:JSONObject):List<TollDetail> {
         val entries=route.optJSONArray("tollRoads") ?: return emptyList()
         return (0 until entries.length()).mapNotNull { index ->
