@@ -7,6 +7,7 @@
 #include <unordered_set>
 #include <limits>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -185,11 +186,15 @@ public:
   std::optional<DirectedRoadStart> nearestDirected(
       Point p, Profile profile, double heading, double tolerance = 35) const;
   void appendGeometry(const Edge &edge, std::vector<Point> &points) const;
+  // Conservative spatial exclusion of motorway/expressway/paid/link geometry.
+  bool nearPotentialTollInfrastructure(Point source,double radiusMeters) const;
 
 private:
   Binary nodes_, edges_, geometry_, roads_, strings_, restrictions_, grid_;
   std::vector<uint32_t> restrictionOffsets_;
   std::vector<uint8_t> profileMasks_;
+  mutable std::once_flag tollRiskOnce_;
+  mutable std::unordered_set<uint64_t> tollRiskCells_;
   std::string stringAt(uint32_t offset) const;
 };
 struct RouteOptions {
