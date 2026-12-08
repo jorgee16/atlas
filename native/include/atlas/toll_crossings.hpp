@@ -35,6 +35,7 @@ struct TollNetworkBinding {
 struct TollCrossingSequence {
   std::vector<std::string> chargeIds;
   std::vector<uint32_t> unreviewedEdges;
+  std::vector<uint32_t> automaticLocalEdges;
   std::unordered_set<std::string> networks;
   bool complete=false;
   bool ticketCoverageComplete=true;
@@ -53,7 +54,7 @@ public:
   void validateGraph(const Graph &graph) const;
   std::optional<TollCrossingSequence> match(const TollGraphDigests &loadedGraph,
       const std::string &country,const std::vector<TollEdgeTraversal> &traversals,
-      std::string *reason=nullptr) const;
+      std::string *reason=nullptr,const Graph *localGraph=nullptr) const;
   bool allowsAvoidance(uint32_t edge,uint32_t from,double begin,double end,
       bool graphToll,const TollTariffs *fixed,int vehicleClass) const;
 private:
@@ -75,5 +76,5 @@ bool applyEntryExitTollCharges(const Graph &graph,Route &route,const TollTariffs
 // Invalidates financial state only; route points, legs and guidance are retained.
 void invalidateTollQuote(Route &route,const std::string &reason,bool dropGraphEvidence=false);
 bool applyTollCharges(const Graph &graph,Route &route,const TollTariffs *fixed,
-    const TollTariffs *fares,const TollCrossingMatcher &matcher,const TollGraphDigests &actualGraph);
+    const TollTariffs *fares,const TollCrossingMatcher &matcher,const TollGraphDigests &actualGraph,bool classifyLocal=true);
 } // namespace atlas

@@ -25,6 +25,7 @@
 # reviewedCorridor.2bbe2e0ec696707ed3bac494cb9c2714643877cf5becf576e134503f6a1d603e=2dd835647fed2dbae959564529410a629ebfc9eb00d553f89cc752ef1a21594d
 # reviewedCorridor.34d29e451bd3d971ecc53c90778f194dd09726baf0601c64814c42db7c311035=7ac8b223b86798db44396d9fe8a84522c09dbb56bddd3c3c4626f84f26c3fde3
 # reviewedCorridor.d4ea78e8fa503d52caf9b98ea6a6cc448a371a2d5864158b63aadab9387d1ba5=b69f97f4f0fe15d14201806fa60d5f8339eeb39191ac559134e1d82230a4c64a
+# reviewedTerminalSpur.portugal-elvas-terminal-review=720c89ba17944888775d4da6ab9bbb88410fdeb03e0f11a1264b06ff0bc5585b
 kind;edge;from;to;offsetMeters;edgeLengthMeters;chargeId
 coverage;243;;;;;
 coverage;542;;;;;
@@ -1542,6 +1543,7 @@ coverage;303305;;;;;
 coverage;303307;;;;;
 coverage;303308;;;;;
 coverage;303309;;;;;
+coverage;303310;;;;;
 coverage;303311;;;;;
 coverage;303312;;;;;
 coverage;303313;;;;;
@@ -1821,6 +1823,7 @@ coverage;372977;;;;;
 coverage;372979;;;;;
 coverage;372990;;;;;
 coverage;372991;;;;;
+coverage;373662;;;;;
 coverage;373664;;;;;
 coverage;373667;;;;;
 coverage;373861;;;;;

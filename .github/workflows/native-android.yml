@@ -11,6 +11,11 @@ concurrency:
 on:
   workflow_dispatch:
     inputs:
+      validation_level:
+        description: 'Quick: build/unit/lint; Focused: UI + real planner; Full: all navigation and tariff gates'
+        type: choice
+        options: [quick, focused, full]
+        default: full
       full_gps_replay:
         description: 'Release validation: complete Portugal GPS trip and videos'
         type: boolean
@@ -31,6 +36,7 @@ on:
     # Include navigation, offline search and native POI access changes in CI.
     branches: ['migration/native-core-kotlin']
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     paths: ['native/**', 'android/native-app/**', 'android/build.gradle', 'android/settings.gradle', '.github/workflows/native-android.yml']
 permissions:
   contents: read
@@ -71,11 +77,30 @@ jobs:
     # always retain the Android gate, regardless of the commit message.
     runs-on: ubuntu-latest
     outputs:
+      validation_level: ${{ steps.level.outputs.value }}
       review_only: ${{ steps.scope.outputs.review_only }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
+      - name: Choose validation level
+        id: level
+        env:
+          EVENT: ${{ github.event_name }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+          REQUESTED: ${{ inputs.validation_level }}
+          RELEASE: ${{ inputs.publish_release }}
+          FULL_REPLAY: ${{ inputs.full_gps_replay }}
+        run: |
+          set -euo pipefail
+          level=full
+          if [[ "$EVENT" == pull_request && "$DRAFT" == true ]]; then
+            level=focused
+          elif [[ "$EVENT" == workflow_dispatch && "$RELEASE" != true && "$FULL_REPLAY" != true ]]; then
+            case "$REQUESTED" in quick|focused|full) level="$REQUESTED";; esac
+          fi
+          echo "value=$level" >> "$GITHUB_OUTPUT"
+          echo "Atlas validation: $level" >> "$GITHUB_STEP_SUMMARY"
       - id: scope
         env:
           MESSAGE: ${{ github.event.head_commit.message }}
@@ -217,30 +242,43 @@ jobs:
           path: android/native-app/build/outputs/apk/debug/native-app-debug.apk
           if-no-files-found: error
       - name: Setup pinned video tools (no apt mirror)
+        if: ${{ needs.evidence-scope.outputs.validation_level != 'quick' }}
         uses: ./.github/actions/setup-video-tools
       - name: Download and verify real Portugal routing and offline map for GPS replay
+        if: ${{ needs.evidence-scope.outputs.validation_level != 'quick' }}
         env:
           R2_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_R2_ACCOUNT_ID || secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID || secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY || secrets.R2_SECRET_ACCESS_KEY }}
         run: python3 tools/prepare-native-gps-replay.py
+      - name: Inspect reported toll coverage gap 373662
+        if: ${{ needs.evidence-scope.outputs.validation_level != 'quick' }}
+        run: python3 tools/inspect-toll-edge.py --graph .native-gps-routing --edge 373662 --output ui-preview/toll-edge-373662.json
+      - name: Verify reviewed Elvas terminal connection
+        if: ${{ needs.evidence-scope.outputs.validation_level != 'quick' }}
+        run: python3 tools/review-terminal-toll-spur.py --graph .native-gps-routing --report ui-preview/elvas-terminal-proof.json
       - name: Reproduce reviewed free-corridor evidence against the installed graph
+        if: ${{ needs.evidence-scope.outputs.validation_level == 'full' }}
         run: |
           python3 tools/build-free-toll-corridors.py --graph .native-gps-routing --check --report ui-preview/free-toll-corridor-proof.json
           python3 tools/build-fixed-toll-corridors.py --graph .native-gps-routing --check --report ui-preview/fixed-toll-corridor-proof.json
       - name: Audit issue-2 prices and navigation against the distributed graph
+        if: ${{ needs.evidence-scope.outputs.validation_level == 'full' }}
         run: |
           cmake -S native -B /tmp/atlas-toll-audit -DCMAKE_BUILD_TYPE=Release
           cmake --build /tmp/atlas-toll-audit --target atlas_toll_audit atlas_toll_quote -j2
           python3 tools/diagnose-toll-routes.py --binary /tmp/atlas-toll-audit/atlas_toll_audit --graph .native-gps-routing --output ui-preview/issue-2-audit
           python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-toll-audit/atlas_toll_quote --graph .native-gps-routing --output ui-preview/issue-2-matrix
       - name: Enable hardware acceleration
+        if: ${{ needs.evidence-scope.outputs.validation_level != 'quick' }}
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Native Android UI and focused GPS/camera smoke
+        if: ${{ needs.evidence-scope.outputs.validation_level != 'quick' }}
         env:
+          ATLAS_VALIDATION_LEVEL: ${{ needs.evidence-scope.outputs.validation_level }}
           ATLAS_ROUTE_VISUAL_REVIEW: ${{ contains(github.event.head_commit.message, '[route-visual-review]') }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -252,11 +290,9 @@ jobs:
           disable-animations: true
           script: |
             bash tools/native-android-smoke.sh
-            bash tools/native-android-gps-replay.sh camera
-            bash tools/native-android-gps-replay.sh tolls
-            if [ "$ATLAS_ROUTE_VISUAL_REVIEW" = true ]; then bash tools/native-android-gps-replay.sh visual; fi
+            bash -ec 'if [ "$ATLAS_VALIDATION_LEVEL" = focused ]; then bash tools/native-android-gps-replay.sh planner; else bash tools/native-android-gps-replay.sh camera; bash tools/native-android-gps-replay.sh motorway; bash tools/native-android-gps-replay.sh tolls; if [ "$ATLAS_ROUTE_VISUAL_REVIEW" = true ]; then bash tools/native-android-gps-replay.sh visual; fi; fi'
       - name: Require requested Android route visual evidence
-        if: ${{ contains(github.event.head_commit.message, '[route-visual-review]') }}
+        if: ${{ needs.evidence-scope.outputs.validation_level == 'full' && contains(github.event.head_commit.message, '[route-visual-review]') }}
         run: python3 tools/analyze-route-visual-review.py ui-preview/route-visual-review
       - uses: actions/upload-artifact@v4
         if: always()
@@ -273,7 +309,7 @@ jobs:
   android-full-replay:
     # Mandatory full-trip gate: fresh replay, or source-identical recorded trip
     # with passing Android JUnit plus every current trajectory/video assertion.
-    if: ${{ (github.event_name == 'workflow_dispatch' && (inputs.publish_release == true || inputs.full_gps_replay == true)) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[full-gps-replay]') || contains(github.event.head_commit.message, '[atlas-release]'))) }}
+    if: ${{ (github.event_name == 'pull_request' && github.event.pull_request.draft == false) || (github.event_name == 'workflow_dispatch' && (inputs.validation_level == 'full' || inputs.publish_release == true || inputs.full_gps_replay == true)) || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[full-gps-replay]') || contains(github.event.head_commit.message, '[atlas-release]'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

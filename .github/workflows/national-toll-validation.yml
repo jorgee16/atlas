@@ -1,0 +1,61 @@
+name: National toll validation
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'native/src/portugal_local_toll_policy.hpp'
+      - 'native/src/toll_crossings.cpp'
+      - 'native/src/routing.cpp'
+      - 'native/include/atlas/**'
+      - 'android/native-app/src/main/assets/toll-bindings/**'
+      - 'android/native-app/src/main/assets/toll-charges/**'
+      - 'android/native-app/src/main/assets/toll-fares/**'
+      - 'tools/toll-binding-config/**'
+      - 'tools/audit-national-toll-identity.py'
+      - 'tools/verify-national-toll-random.py'
+      - 'tools/verify-real-toll-matrix.py'
+      - '.github/workflows/national-toll-validation.yml'
+concurrency:
+  group: national-toll-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  national-toll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Audit national published identity coverage and retained census
+        run: python3 tools/audit-national-toll-identity.py --output national-toll/identity.json
+      - name: Fetch and verify exact distributed Portugal graph
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_R2_ACCOUNT_ID || secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID || secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY || secrets.R2_SECRET_ACCESS_KEY }}
+        run: python3 tools/prepare-native-gps-replay.py
+      - name: Build native pricing audit
+        run: |
+          cmake -S native -B /tmp/atlas-national-toll -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/atlas-national-toll --target atlas_toll_quote -j2
+      - name: Reproduce reviewed geometry and exact graph identity
+        run: |
+          python3 tools/audit-national-toll-identity.py --graph .native-gps-routing --output national-toll/identity.json
+          python3 tools/build-fixed-toll-corridors.py --graph .native-gps-routing --check --report national-toll/geometry-proof.json
+      - name: Run existing independent published fare matrix
+        run: python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-national-toll/atlas_toll_quote --graph .native-gps-routing --output national-toll/matrix
+      - name: Compare national random routes with strict manual policy
+        if: success() || failure()
+        run: |
+          if [ -x /tmp/atlas-national-toll/atlas_toll_quote ] && [ -f .native-gps-routing/edges.bin ]; then
+            python3 tools/verify-national-toll-random.py --binary /tmp/atlas-national-toll/atlas_toll_quote --graph .native-gps-routing --output national-toll/random
+          else
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Atlas-national-toll-validation
+          path: national-toll/
+          if-no-files-found: error

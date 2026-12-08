@@ -66,6 +66,11 @@ internal object NavigationCameraFraming {
         // At highway speed show more road ahead; at a nearby exit keep detail.
         val speedBias = ((kmh - 55.0) / 140.0).coerceIn(0.0, 0.45) *
             (distance / 450.0).coerceIn(0.18, 1.0)
-        return Target((key.zoom - speedBias).coerceIn(14.8, 18.7), key.tilt)
+        // Additional cruise context only at motorway-like speeds and far from a cue.
+        // At 110 km/h and 10 km the candidate is zoom 14.4, tilt ~25 degrees.
+        // Fade out continuously before the junction; preserve the existing exit view.
+        val cruiseBias=0.67*((kmh-70.0)/40.0).coerceIn(0.0,1.0)*
+            ((distance-3_000.0)/7_000.0).coerceIn(0.0,1.0)
+        return Target((key.zoom - speedBias - cruiseBias).coerceIn(14.4, 18.7), key.tilt)
     }
 }

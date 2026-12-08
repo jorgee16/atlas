@@ -1,0 +1,203 @@
+{
+  "schemaVersion": 1,
+  "country": "Portugal",
+  "road": "A41",
+  "status": "candidate-only",
+  "reviewDate": "2026-12-08",
+  "officialIdentitySource": "https://www.imt-ip.pt/wp-content/uploads/IMTT/Portugues/InfraestruturasRodoviarias/SistemadeIdentificacaoEletronicadeVeiculos/Documents/Listagem_DDIEs_Concessao_Grande_Porto_ASCENDI.pdf",
+  "officialPriceSource": "https://ascendi.pt/portagens-eletronicas/",
+  "officialMapSource": "https://ascendi.pt/_astro/grande-porto.CkcWWrEd_273a2P.webp",
+  "candidateCensusSha256": "720c89ba17944888775d4da6ab9bbb88410fdeb03e0f11a1264b06ff0bc5585b",
+  "notes": "IMT DDIE table GPS columns are blank. Node pairs are hypotheses from the retained OSM census, not certified device locations. Direction and chainage differences must be witnessed on source geometry. OSM charge tags are never authoritative (notably Alfena Este).",
+  "stations": [
+    {
+      "number": 3,
+      "section": "Freixieiro – Aeroporto",
+      "osmName": "Freixieiro",
+      "devices": [
+        {
+          "id": "4101",
+          "direction": "O/E",
+          "km": 0.9
+        },
+        {
+          "id": "4102",
+          "direction": "E/O",
+          "km": 0.93
+        }
+      ],
+      "nodes": [
+        264117499,
+        1581789459
+      ],
+      "prices": [
+        0.15,
+        0.25,
+        0,
+        0
+      ]
+    },
+    {
+      "number": 4,
+      "section": "Lipor – EN13",
+      "osmName": "Gandra",
+      "devices": [
+        {
+          "id": "4105",
+          "direction": "O/E",
+          "km": 4.775
+        },
+        {
+          "id": "4106",
+          "direction": "E/O",
+          "km": 4.805
+        }
+      ],
+      "nodes": [
+        264119238,
+        1581789468
+      ],
+      "prices": [
+        0.15,
+        0.25,
+        0,
+        0
+      ]
+    },
+    {
+      "number": 5,
+      "section": "EN13 – EN14",
+      "osmName": "Maia",
+      "devices": [
+        {
+          "id": "4107",
+          "direction": "O/E",
+          "km": 6.08
+        },
+        {
+          "id": "4108",
+          "direction": "E/O",
+          "km": 6.11
+        }
+      ],
+      "nodes": [
+        264119265,
+        2695477461
+      ],
+      "prices": [
+        0.1,
+        0.2,
+        0,
+        0
+      ]
+    },
+    {
+      "number": 6,
+      "section": "EN14 – EN107",
+      "osmName": "Vermoim",
+      "devices": [
+        {
+          "id": "4109",
+          "direction": "O/E",
+          "km": 7.78
+        },
+        {
+          "id": "4110",
+          "direction": "E/O",
+          "km": 8.49
+        }
+      ],
+      "nodes": [
+        264119298,
+        2695486212
+      ],
+      "prices": [
+        0.25,
+        0.5,
+        0,
+        0
+      ]
+    },
+    {
+      "number": 7,
+      "section": "Maia (A3) – Alfena",
+      "osmName": "Alfena Oeste",
+      "devices": [
+        {
+          "id": "4113",
+          "direction": "O/E",
+          "km": 13.752
+        },
+        {
+          "id": "4114",
+          "direction": "E/O",
+          "km": 13.782
+        }
+      ],
+      "nodes": [
+        2695496947,
+        2695496950
+      ],
+      "prices": [
+        0.1,
+        0.2,
+        0,
+        0
+      ]
+    },
+    {
+      "number": 8,
+      "section": "Alfena – Santo Tirso",
+      "osmName": "Alfena Este",
+      "devices": [
+        {
+          "id": "4115",
+          "direction": "O/E",
+          "km": 17.8
+        },
+        {
+          "id": "4116",
+          "direction": "E/O",
+          "km": 17.89
+        }
+      ],
+      "nodes": [
+        2695496942,
+        2695496945
+      ],
+      "prices": [
+        0.45,
+        0.75,
+        0,
+        0
+      ]
+    },
+    {
+      "number": 9,
+      "section": "Ermida – IC24/IC25",
+      "osmName": "Sobrado",
+      "devices": [
+        {
+          "id": "4119",
+          "direction": "O/E",
+          "km": 22.61
+        },
+        {
+          "id": "4120",
+          "direction": "E/O",
+          "km": 22.74
+        }
+      ],
+      "nodes": [
+        264119507,
+        2634544192
+      ],
+      "prices": [
+        0.05,
+        0.1,
+        0,
+        0
+      ]
+    }
+  ]
+}

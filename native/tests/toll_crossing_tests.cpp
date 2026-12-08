@@ -1,10 +1,39 @@
 #include "atlas/toll_crossings.hpp"
+#include "../src/portugal_local_toll_policy.hpp"
 #include <iostream>
 #include <stdexcept>
 using namespace atlas;
 void check(bool b,const char*m){if(!b)throw std::runtime_error(m);}
 template<class F>void rejects(F f){bool fail=false;try{f();}catch(const std::exception&){fail=true;}check(fail,"ambiguous evidence accepted");}
 int main(){try{
+ // Automatic local policy cannot turn a missing toll flag alone into proof.
+ Edge local{2,559,100,6u<<24,0x20000000u,0};
+ Road municipal;municipal.name="Residential street";
+ check(portugal_local_policy::eligibleRoad(local,municipal,false),"named residential local candidate");
+ check(!portugal_local_policy::eligibleRoad(local,municipal,true),"inside ticket network must remain unknown");
+ for(unsigned flag:{1u,2u,4u,8u}){
+   auto road=municipal;road.flags=flag;
+   check(!portugal_local_policy::eligibleRoad(local,road,false),"link, toll and ambiguous flags excluded");
+ }
+ for(unsigned cls:{1u,2u,3u,4u,5u,7u,8u,9u}){
+   auto edge=local;edge.attributes=cls<<24;
+   check(!portugal_local_policy::eligibleRoad(edge,municipal,false),"nonresidential road not inferred free");
+ }
+ auto unnamed=municipal;unnamed.name.clear();
+ check(!portugal_local_policy::eligibleRoad(local,unnamed,false),"unnamed road excluded");
+ auto numbered=municipal;numbered.ref="A5";
+ check(!portugal_local_policy::eligibleRoad(local,numbered,false),"numbered road excluded");
+ auto destination=municipal;destination.destination="A5";
+ check(!portugal_local_policy::eligibleRoad(local,destination,false),"destination connector excluded");
+ auto longEdge=local;longEdge.distanceDm=5001;
+ check(!portugal_local_policy::eligibleRoad(longEdge,municipal,false),"long edge excluded");
+ auto walking=local;walking.geometry=0x40000000u;
+ check(!portugal_local_policy::eligibleRoad(walking,municipal,false),"non-driving edge excluded");
+ check(portugal_local_policy::collectionCandidates.size()==735,"full retained collection census");
+ check(!portugal_local_policy::clearOfCollections(portugal_local_policy::collectionCandidates.front(),55.9),
+       "candidate booth blocks auto-classification irrespective of road flags");
+ check(portugal_local_policy::clearOfCollections({38.72258758544922,-9.412660598754883},55.9),
+       "independent candidate exclusion for residential fixture");
  TollGraphDigests graph;
  for(const auto &name:{"nodes.bin","edges.bin","geometry.bin","roads.bin","strings.bin","restrictions.bin","spatial-index.bin"})graph[name]=std::string(64,'a');
  const std::vector<TollChargeBinding> bindings={{7,1,2,30,"gate:1",100},{7,1,2,70,"gate:2",100},{8,2,1,20,"gate:1",100}};

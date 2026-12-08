@@ -139,6 +139,29 @@ int main(int argc, char **argv) {
           revoked.meters==exact.meters&&revoked.seconds==exact.seconds&&
           routeJson(revoked).find("\"tollAmount\":null")!=std::string::npos,
           "revoking graph proof clears an old exact amount while retaining the actual navigation route");
+    // A real fixed crossing is independently priced even if another edge is
+    // unreviewed. Never upgrade the total, and never leak stale proof.
+    auto partialPaid=*tolled;partialPaid.tollCountry="Testland";
+    TollCrossingMatcher partialPaidProof(identity,"Testland",{first.edge},
+      {{first.edge,first.from,first.to,full/2,"gate:1",full}},true);
+    const auto previousEstimate=partialPaid.tollEuros;
+    check(!applyFixedTollCharges(toll,partialPaid,fixedFixture,partialPaidProof,identity),
+          "incomplete route remains nonexact");
+    check(!partialPaid.tollPriceExact&&partialPaid.tollEuros==previousEstimate&&
+          partialPaid.confirmedFixedTollCharges.size()==1&&
+          partialPaid.confirmedFixedTollCharges.front().amount==2.25&&
+          partialPaid.confirmedFixedTollCharges.front().chargeId=="gate:1"&&
+          partialPaid.confirmedFixedTollCurrency=="EUR",
+          "confirmed fixed charge is separate from unchanged route estimate");
+    check(routeJson(partialPaid).find("\"confirmedFixedTollCharges\"")!=std::string::npos,
+          "partial fixed evidence is serialized separately");
+    partialPaid.tollVehicleClass=99;
+    applyFixedTollCharges(toll,partialPaid,fixedFixture,partialPaidProof,identity);
+    check(partialPaid.confirmedFixedTollCharges.empty(),"changing class clears stale confirmed partial price");
+    partialPaid.tollVehicleClass=1;
+    applyFixedTollCharges(toll,partialPaid,fixedFixture,partialPaidProof,identity);
+    invalidateTollQuote(partialPaid,"graph_hash",true);
+    check(partialPaid.confirmedFixedTollCharges.empty(),"graph rejection clears partial fixed evidence");
     auto partlyReviewed=*tolled;partlyReviewed.tollCountry="Testland";
     partlyReviewed.legs.front().distance=full/4;
     for(size_t i=1;i<partlyReviewed.legs.size();++i)partlyReviewed.legs[i].road.flags&=~4u;

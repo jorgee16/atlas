@@ -69,9 +69,11 @@ class RegionStore(context: Context) {
         return previous.all { (byId[it.id]?.version ?: 0) >= it.version }
     }
 
-    /** Fetch a newer catalog without changing an in-progress installed package. */
-    suspend fun refreshCatalog(): Boolean = withContext(Dispatchers.IO) {
+    /** Read the public catalog without activating or downloading a region. */
+    private suspend fun publicCatalogText():String = withContext(Dispatchers.IO) {
         val connection = URL("$ORIGIN/regions/catalog.json").openConnection() as HttpURLConnection
+        connection.useCaches=false
+        connection.setRequestProperty("Cache-Control","no-cache")
         connection.connectTimeout = 12_000
         connection.readTimeout = 12_000
         try {
@@ -87,7 +89,14 @@ class RegionStore(context: Context) {
                     out.write(buffer,0,n)
                 }
             }
-            val text=out.toString("UTF-8")
+            out.toString("UTF-8")
+        } finally { connection.disconnect() }
+    }
+    internal suspend fun inspectPublicCatalog():List<Region> = readCatalog(publicCatalogText())
+
+    /** Fetch a newer catalog without changing an in-progress installed package. */
+    suspend fun refreshCatalog(): Boolean = withContext(Dispatchers.IO) {
+            val text=publicCatalogText()
             val next=readCatalog(text)
             val old=regions
             require(acceptable(next,old)) { "Catalog would remove or downgrade installed regions" }
@@ -103,7 +112,6 @@ class RegionStore(context: Context) {
             check(pending.renameTo(catalogFile)) { "Cannot activate region catalog" }
             regions=next
             true
-        } finally { connection.disconnect() }
     }
     private fun marker(region: Region) = File(root, "${region.id}.installed")
     fun installedVersion(region: Region): Int? = marker(region).takeIf { it.isFile }?.readText()?.trim()?.toIntOrNull()

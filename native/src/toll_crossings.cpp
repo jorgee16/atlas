@@ -1,5 +1,6 @@
 #include "atlas/toll_crossings.hpp"
 #include "atlas/core.hpp"
+#include "portugal_local_toll_policy.hpp"
 #include <sstream>
 #include <limits>
 #include <algorithm>
@@ -53,7 +54,7 @@ TollCrossingMatcher::TollCrossingMatcher(TollGraphDigests graph,std::string coun
   }
 }
 std::optional<TollCrossingSequence> TollCrossingMatcher::match(const TollGraphDigests &loaded,
-    const std::string &country,const std::vector<TollEdgeTraversal> &traversals,std::string *reason) const {
+    const std::string &country,const std::vector<TollEdgeTraversal> &traversals,std::string *reason,const Graph *localGraph) const {
   const auto reject=[&](const char *why)->std::optional<TollCrossingSequence>{if(reason)*reason=why;return std::nullopt;};
   if(reason)reason->clear();
   if(!reviewed_)return reject("unreviewed_mapping");
@@ -66,7 +67,32 @@ std::optional<TollCrossingSequence> TollCrossingMatcher::match(const TollGraphDi
     if(previous && *previous!=leg.from)return reject("direction");
     previous=leg.to;
     if(!std::isfinite(leg.beginMeters)||!std::isfinite(leg.endMeters)||leg.beginMeters<0||leg.endMeters<leg.beginMeters||leg.from==leg.to)return reject("interval");
-    if(!coveredEdges_.count(leg.edge)){result.complete=false;result.unreviewedEdges.push_back(leg.edge);}
+    if(!coveredEdges_.count(leg.edge)) {
+      bool local=false;
+      // Do not infer free roads from a missing toll flag alone. The local
+      // policy is scoped to the seven exact mainland hashes and independent
+      // collection census. Explicit bindings always take precedence.
+      if(localGraph&&country=="Portugal"&&loaded==portugal_local_policy::graphIdentity&&
+          !leg.tolled&&!openNetwork&&leg.from<localGraph->nodeCount()&&
+          leg.edge>=localGraph->offset(leg.from)&&leg.edge<localGraph->offset(leg.from+1)) {
+        const auto edge=localGraph->edge(leg.edge);
+        if(edge.target==leg.to&&leg.endMeters<=edge.distanceDm/10.+.000001&&
+            portugal_local_policy::eligibleRoad(edge,localGraph->road(edge.road),false)) {
+          const auto from=localGraph->point(leg.from);
+          const auto length=edge.distanceDm/10.;
+          if(portugal_local_policy::clearOfCollections(from,length)) {
+            try {
+              local=!localGraph->nearPotentialTollInfrastructure(from,length+250.);
+            } catch(const std::exception&) {
+              // Risk index unavailable: fail closed, do not certify the edge.
+              local=false;
+            }
+          }
+        }
+      }
+      if(local)result.automaticLocalEdges.push_back(leg.edge);
+      else {result.complete=false;result.unreviewedEdges.push_back(leg.edge);}
+    }
     const auto network=networks_.find(leg.edge);
     if(network!=networks_.end())for(const auto &v:network->second){
       if(v.from!=leg.from||v.to!=leg.to)return reject("direction");
@@ -241,21 +267,27 @@ bool applyEntryExitTollCharges(const Graph &graph,Route &route,const TollTariffs
   return applyTollCharges(graph,route,nullptr,&prices,matcher,actualGraph);
 }
 void invalidateTollQuote(Route &route,const std::string &reason,bool dropGraphEvidence) {
+  route.confirmedFixedTollCharges.clear();
+  route.confirmedFixedTollCurrency.clear();route.confirmedFixedTollSource.clear();
+  route.confirmedFixedTollVersion.clear();route.confirmedFixedTollFractionDigits=2;
   route.tollPricingReason=reason;route.tollPriceComplete=false;route.tollPriceExact=false;
   route.tollRoads.clear();route.pricedTollMeters=0;route.referenceTollMeters=0;
   if(dropGraphEvidence){
     route.tollCoverageVerified=false;route.tollCrossingsVerified=false;
     route.tollNetworkTraversal=false;route.tollFlagsDisproved=false;
-    route.tollUnreviewedEdges=0;route.firstUnreviewedTollEdge=-1;
+    route.tollUnreviewedEdges=0;route.tollAutomaticLocalEdges=0;route.firstUnreviewedTollEdge=-1;
   }
 }
 bool applyTollCharges(const Graph &graph,Route &route,const TollTariffs *fixed,
-    const TollTariffs *fares,const TollCrossingMatcher &matcher,const TollGraphDigests &actualGraph) {
+    const TollTariffs *fares,const TollCrossingMatcher &matcher,const TollGraphDigests &actualGraph,bool classifyLocal) {
+  route.confirmedFixedTollCharges.clear();
+  route.confirmedFixedTollCurrency.clear();route.confirmedFixedTollSource.clear();
+  route.confirmedFixedTollVersion.clear();route.confirmedFixedTollFractionDigits=2;
   if(!fixed&&!fares)return false;
   const auto *identity=fixed?fixed:fares;
   const bool wasExact=route.tollPriceExact;
   route.tollCoverageVerified=false;route.tollCrossingsVerified=false;
-  route.tollNetworkTraversal=false;route.tollFlagsDisproved=false;route.tollUnreviewedEdges=0;route.firstUnreviewedTollEdge=-1;
+  route.tollNetworkTraversal=false;route.tollFlagsDisproved=false;route.tollUnreviewedEdges=0;route.tollAutomaticLocalEdges=0;route.firstUnreviewedTollEdge=-1;
   const auto fail=[&](std::string reason){
     invalidateTollQuote(route,reason);
     return false;
@@ -267,11 +299,12 @@ bool applyTollCharges(const Graph &graph,Route &route,const TollTariffs *fixed,
   std::vector<TollEdgeTraversal> traversal;
   for(const auto &leg:route.legs){const auto full=graph.edge(leg.edge).distanceDm/10.;
     traversal.push_back({leg.edge,leg.from,leg.to,std::clamp(full-leg.distance,0.,full),full,leg.road.ref,(leg.road.flags&4)!=0});}
-  const auto proof=matcher.match(actualGraph,route.tollCountry,traversal,&route.tollPricingReason);
+  const auto proof=matcher.match(actualGraph,route.tollCountry,traversal,&route.tollPricingReason,classifyLocal?&graph:nullptr);
   if(!proof)return fail(route.tollPricingReason.c_str());
   route.tollCoverageVerified=proof->complete;
   route.tollCrossingsVerified=!proof->chargeIds.empty();route.tollNetworkTraversal=!proof->networks.empty();
   route.tollUnreviewedEdges=uint32_t(proof->unreviewedEdges.size());
+  route.tollAutomaticLocalEdges=uint32_t(proof->automaticLocalEdges.size());
   route.firstUnreviewedTollEdge=proof->unreviewedEdges.empty()?-1:int64_t(proof->unreviewedEdges.front());
   if(!proof->complete){
     bool flagged=false,allFlaggedFree=true;
@@ -285,9 +318,30 @@ bool applyTollCharges(const Graph &graph,Route &route,const TollTariffs *fixed,
     if(route.tollFlagsDisproved&&!route.tollCrossingsVerified&&!route.tollNetworkTraversal){
       route.tollPriceComplete=false;route.tollPriceExact=false;return false;
     }
-    if(wasExact)return fail("unreviewed_edge");
+    if(wasExact)fail("unreviewed_edge");
     if(route.tolledMeters<=0&&(route.tollCrossingsVerified||route.tollNetworkTraversal)){
       route.tollPriceComplete=false;route.tollPriceExact=false;
+    }
+    // A verified directed fixed crossing remains useful evidence even if
+    // another edge is uncovered. Ticket journeys are deliberately excluded:
+    // an uncovered interval could contain a missing entry or exit.
+    if(fixed) {
+      for(const auto &id:proof->chargeIds) {
+        if(id.rfind("entry:",0)==0||id.rfind("exit:",0)==0)continue;
+        const auto value=fixed->fixedCharge(id,route.tollVehicleClass);
+        const auto info=fixed->fixedChargeInfo(id);
+        if(!value||!info)continue;
+        TollRoadCharge charge;
+        charge.road=info->road;charge.name=info->name;charge.chargeId=id;
+        charge.amount=*value;charge.exact=true;
+        route.confirmedFixedTollCharges.push_back(std::move(charge));
+      }
+      if(!route.confirmedFixedTollCharges.empty()) {
+        route.confirmedFixedTollCurrency=fixed->currency;
+        route.confirmedFixedTollFractionDigits=fixed->fractionDigits;
+        route.confirmedFixedTollSource=fixed->source;
+        route.confirmedFixedTollVersion=fixed->version;
+      }
     }
     return false;
   }
@@ -317,7 +371,9 @@ bool applyTollCharges(const Graph &graph,Route &route,const TollTariffs *fixed,
   for(const auto &j:journeys){auto value=fares->entryExitFare(j,route.tollVehicleClass);if(!value)return fail("missing_fare");
     units+=std::llround(*value*scale);
     TollRoadCharge charge;charge.road=fares->networkName(j.network);
-    charge.name=fares->stationName(j.network,j.entry)+" → "+fares->stationName(j.network,j.exit);
+    charge.entryName=fares->stationName(j.network,j.entry);
+    charge.exitName=fares->stationName(j.network,j.exit);
+    charge.name=charge.entryName+" → "+charge.exitName;
     charge.chargeId=j.network+":"+j.entry+":"+j.exit;charge.amount=*value;charge.exact=true;breakdown.push_back(std::move(charge));
   }
   // Preserve the legacy none state for a fully reviewed genuinely free path.
@@ -325,7 +381,16 @@ bool applyTollCharges(const Graph &graph,Route &route,const TollTariffs *fixed,
   route.tollEuros=double(units)/scale;route.tollPriceExact=true;route.tollPriceComplete=true;
   route.tollPricingReason.clear();route.pricedTollMeters=route.tolledMeters;route.referenceTollMeters=0;
   const auto *usedIdentity=needsTickets&&fixedIds.empty()?fares:fixed?fixed:fares;
-  route.tollRoads=std::move(breakdown);route.tollCountry=usedIdentity->country;route.tollCurrency=usedIdentity->currency;
+  // Preserve itinerary encounter order even when fixed and ticket systems mix.
+  // Ticket fares are positioned at the entry event; repeated journeys stay separate.
+  std::vector<TollRoadCharge> ordered;
+  ordered.reserve(breakdown.size());
+  std::size_t nextFixed=0,nextTicket=fixedIds.size();
+  for(const auto &event:proof->chargeIds) {
+    if(event.rfind("entry:",0)==0)ordered.push_back(std::move(breakdown.at(nextTicket++)));
+    else if(event.rfind("exit:",0)!=0)ordered.push_back(std::move(breakdown.at(nextFixed++)));
+  }
+  route.tollRoads=std::move(ordered);route.tollCountry=usedIdentity->country;route.tollCurrency=usedIdentity->currency;
   route.tollYear=usedIdentity->year;route.tollFractionDigits=usedIdentity->fractionDigits;
   route.tollVehicleClasses=usedIdentity->classes;route.tollSource=usedIdentity->source;route.tollVersion=usedIdentity->version;
   if(fixed&&fares&&!fixedIds.empty()&&needsTickets)

@@ -30,6 +30,7 @@ class TollChargesUiTest {
             try {
                 onView(withContentDescription("Open menu")).perform(click())
                 onView(withText("Settings")).perform(click())
+                onView(withText("Vehicle & tolls")).perform(click())
                 onView(withText("Published plaza tariffs")).perform(scrollTo(),click())
                 onView(withText(org.hamcrest.Matchers.containsString("not a trip total"))).check(matches(isDisplayed()))
                 onView(withText("A5 · Carcavelos PV")).perform(scrollTo()).check(matches(isDisplayed()))
