@@ -64,7 +64,7 @@ def inspect(directory, edge_id, binding_path):
                 evidence = rows.get(index, [])
                 return dict(edge=index, fromNode=source, toNode=target, meters=dm/10,
                             name=string(u32(r, at)), ref=string(u32(r, at+4)),
-                            highway=string(u32(r, at+8)), roadFlags=u32(r, at+32),
+                            destination=string(u32(r, at+8)), roadFlags=u32(r, at+32),
                             tollFlag=bool(u32(r, at+32)&4), drive=bool(geom&0x20000000),
                             roadIndex=road, covered=any(x[0]=="coverage" for x in evidence),
                             events=[x for x in evidence if x[0]!="coverage"],
