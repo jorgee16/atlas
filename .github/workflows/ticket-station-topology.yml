@@ -6,6 +6,7 @@ on:
     paths:
       - 'tools/ticket_network_topology.py'
       - 'native/src/ticket_topology_cli.cpp'
+      - 'native/src/ticket_association_batch.*'
       - 'native/CMakeLists.txt'
       - 'tools/compile-national-ticket-bindings.py'
       - 'tools/test_ticket_network_topology.py'
@@ -15,17 +16,18 @@ concurrency:
   cancel-in-progress: true
 permissions:
   contents: read
+  actions: read
 jobs:
   topology:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Test cut, bypass, direction and official station parser
-        run: python3 -m unittest discover -s tools -p test_ticket_network_topology.py
+      - name: Install host-only native association dependencies
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends nlohmann-json3-dev libproj-dev libssl-dev poppler-utils
       - name: Build optimized C++ association engine and test
         run: |
-          cmake -S native -B /tmp/atlas-ticket-proof -DCMAKE_BUILD_TYPE=Release
+          cmake -S native -B /tmp/atlas-ticket-proof -DCMAKE_BUILD_TYPE=Release -DATLAS_TICKET_BATCH=ON
           cmake --build /tmp/atlas-ticket-proof --target atlas_ticket_topology atlas_toll_quote -j2
           /tmp/atlas-ticket-proof/atlas_ticket_topology --self-test
       - name: Fetch and verify exact distributed graph
@@ -34,10 +36,20 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID || secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY || secrets.R2_SECRET_ACCESS_KEY }}
         run: python3 tools/prepare-native-gps-replay.py
-      - name: Compile national station candidates and closed paid components
+      - name: Recover immutable source capture from successful run
+        uses: actions/download-artifact@v4
+        with:
+          name: Atlas-ticket-station-topology
+          run-id: 48382750876
+          github-token: ${{ github.token }}
+          path: /tmp/atlas-pinned-ticket-evidence
+      - name: Extract official PDF tables with native Poppler
         run: |
-          python3 -m pip install 'PyMuPDF==1.26.5' 'pyproj==3.7.2' 'osmium==4.1.1'
-          python3 tools/compile-national-ticket-bindings.py --binary /tmp/atlas-ticket-proof/atlas_ticket_topology --graph .native-gps-routing --output ticket-topology
+          pdftotext -layout docs/data/toll-evidence/Portugal/2026-11-08/brisa-ddie-physical-only.pdf /tmp/atlas-pinned-ticket-evidence/brisa-ddie.txt
+          pdftotext -layout /tmp/atlas-pinned-ticket-evidence/brisal-ddie.pdf /tmp/atlas-pinned-ticket-evidence/brisal-ddie.txt
+      - name: Compile all station groups in C++ using pinned OSM evidence
+        run: |
+          /tmp/atlas-ticket-proof/atlas_ticket_topology --batch .native-gps-routing . /tmp/atlas-pinned-ticket-evidence ticket-topology
       - name: Validate unchanged published fare matrix against topology candidate
         run: |
           cp ticket-topology/mainland.topology-candidate.csv android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv

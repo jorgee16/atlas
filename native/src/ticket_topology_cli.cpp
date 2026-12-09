@@ -1,5 +1,8 @@
 // Offline, host-only national ticket association. No change to Android runtime.
 #include "atlas/core.hpp"
+#ifdef ATLAS_TICKET_BATCH
+#include "ticket_association_batch.hpp"
+#endif
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -331,6 +334,8 @@ struct LocalSide{
   std::set<std::string> mainlines;
   bool outside=false,blocked=false,truncated=false;
   bool paidOnly=true;
+  std::set<uint32_t> mainlineNodes;
+  std::set<std::string> outsideRefs;
 };
 static std::set<std::string> motorwayRefs(const std::string& ref){
   std::set<std::string> out;
@@ -390,11 +395,11 @@ static void localStations(const atlas::Graph& graph,std::istream& in,std::ostrea
         if(cls==1&&!(flags&2u)){
           auto refs=motorwayRefs(graph.road(e.road).ref);
           if(refs.empty()){result.truncated=true;return;}
-          result.mainlines.insert(refs.begin(),refs.end());
+          result.mainlines.insert(refs.begin(),refs.end());result.mainlineNodes.insert(node);
           result.paidOnly=result.paidOnly&&bool(flags&4u);return;
         }
         if(cls>=3&&cls<=6&&!(flags&2u)&&!(flags&4u)){
-          result.outside=true;return;
+          result.outside=true;auto ref=graph.road(e.road).ref;if(!ref.empty())result.outsideRefs.insert(ref);return;
         }
         const double value=dist+e.distanceDm/10.;
         if(value>limit){result.truncated=true;return;}
@@ -413,7 +418,10 @@ static void localStations(const atlas::Graph& graph,std::istream& in,std::ostrea
     out<<"{\"mainlines\":[";bool comma=false;
     for(const auto& r:s.mainlines){if(comma)out<<',';comma=true;out<<quoted(r);}
     out<<"],\"outside\":"<<(s.outside?"true":"false")<<",\"blocked\":"<<(s.blocked?"true":"false")
-       <<",\"truncated\":"<<(s.truncated?"true":"false")<<",\"paidOnly\":"<<(s.paidOnly?"true":"false")<<'}';
+       <<",\"truncated\":"<<(s.truncated?"true":"false")<<",\"paidOnly\":"<<(s.paidOnly?"true":"false")
+       <<",\"mainlineNodes\":[";
+    comma=false;for(auto n:s.mainlineNodes){if(comma)out<<',';comma=true;out<<n;}
+    out<<"],\"outsideRefs\":[";comma=false;for(const auto& r:s.outsideRefs){if(comma)out<<',';comma=true;out<<quoted(r);}out<<"]}";
   };
   for(auto q:queries){
     const auto e=graph.edge(q.edge);
@@ -454,7 +462,18 @@ static void selfTest(){
 }
 int main(int argc,char** argv){
   try{
-    if(argc==2&&std::string(argv[1])=="--self-test"){selfTest();std::cout<<"Native ticket topology self-test passed\n";return 0;}
+    if(argc==2&&std::string(argv[1])=="--self-test"){
+      selfTest();
+#ifdef ATLAS_TICKET_BATCH
+      atlas::ticket_batch::selfTest();
+#endif
+      std::cout<<"Native ticket topology self-test passed\n";return 0;
+    }
+#ifdef ATLAS_TICKET_BATCH
+    if(argc==6&&std::string(argv[1])=="--batch"){
+      atlas::Graph graph(argv[2]);atlas::ticket_batch::compile(graph,argv[2],argv[3],argv[4],argv[5],geometry,localStations,topology);return 0;
+    }
+#endif
     require(argc==5,"Usage: atlas_ticket_topology GRAPH geometry|topology INPUT OUTPUT");
     auto start=std::chrono::steady_clock::now();atlas::Graph graph(argv[1]);
     std::ifstream in(argv[3]);std::ofstream out(argv[4]);require(bool(in)&&bool(out),"Missing input or output");

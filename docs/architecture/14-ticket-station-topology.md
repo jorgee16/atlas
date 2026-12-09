@@ -46,3 +46,34 @@ The host-only `atlas_ticket_topology` executable runs the national directed geom
 ## Station-first association
 
 Global closure is no longer a prerequisite to identify station roles. The C++ local search uses one reverse adjacency index and follows directed approaches in both directions, stopping at other collection edges and the first public carriageway. Only an unambiguous transition between an ordinary road and a paid motorway yields a ramp entry/exit role. Mainline plazas remain separate review cases. Official code, road, role and group coordinates are then compared with the OSM station name; collisions and unnamed points remain explicit candidates. The stronger named matches produce experimental directed event and partial network rows, while the shipped mapping remains untouched. Topology closes the network only after this stage. A unique physical geometry witness cuts its own edge rather than arbitrary neighboring lanes; unmatched candidates retain the conservative proximity exclusion. Existing reviewed roles are calibration controls; any contradiction blocks the batch. The full existing fare matrix is still mandatory on the candidate output. Candidate status is not independent proof of a new tariff.
+
+## Pinned native station-group compiler
+
+The host-only C++ batch now reads the retained original OSM ways, official
+DDIE tables extracted by native Poppler, published tariff catalog, existing
+crossings, and seven exact graph files. It verifies source and graph SHA-256
+digests, reproduces the 739/712/371/25 pinned census, geometry, role and control
+counts, then resolves station identities without running the old Python
+association compiler.
+
+A unique official code in the appropriate corridor and direction is still
+only a hypothesis. Exact collection names or exact exit-destination/ref
+tokens provide additional identity evidence. Neighboring opposite-role
+lanes of the same official code and motorway can share that evidence only
+within 150 m, with compatible exterior references; a named contradictory
+lane cannot inherit the identity. No chained spatial cluster and no
+nearest-station rule. Directed motorway distances between adjacent official
+chainage groups are exported separately in both directions as corroboration,
+not as independent authorization of a price. The fixed-facility queue
+retains missing stable internal IDs and exact-name/corridor hints; fixed
+charges still require distinct operator and lane-direction evidence.
+
+The candidate CSV is an isolated CI output. Neither the shipped binding nor
+the published prices are modified. The existing matrix is still run against
+the candidate. The workflow reuses the successful run 48382750876 artifact
+16326975760 (archive SHA-256 80cdcb8e2586dd1c165adfe7fb6fd5b448938eedc9a248fb8facae6880300c6e),
+with member hashes checked by the compiler. This eliminates repeated
+Geofabrik and IMT requests during iteration; the original capture must be
+archived durably before artifact expiry. A fresh PBF capture is still the
+old intake path, not part of this pinned native compiler. Python remains
+in the existing graph-fetch and independent test harness only for this CI.
