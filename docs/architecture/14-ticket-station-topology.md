@@ -102,3 +102,11 @@ experimental and use the same lane and existing-binding safety gates.
 No production rows or prices are changed. This does not imply the
 published distances are exact collection offsets or that all concessions
 are now documented. Source: IMT 2026 toll tables.
+
+## All IMT concession equipment lists
+
+The manifest lists all sixteen links on the IMT DDIE index. Brisa and Brisal reuse pinned validated copies; other PDFs are acquired independently, retained with SHA-256, extracted by native Poppler and cached. Every source reports availability, row counts, raw versus structured rows and observed count changes. Unavailable or unrecognized documents are not treated as empty concessions.
+
+C++ adapters preserve Ascendi Norte/Grande Lisboa named station IDs and chainage, AEDL station codes/decimal coordinates and direction strings, anonymous Oeste chainage/items, and historical directional devices. Duplicate AEDL IDs are retained by row occurrence. Inconsistent A42 source labels are retained, not silently mapped to A32. Missing direction/GPS is not fabricated. Oeste item numbers are not tariff codes; its anonymous chainages are separately exported for a verified crosswalk. Generic or page-split formats retain raw rows and report partial parsing.
+
+Explicit station codes are joined only to published ticket identities. The compiler derives corridor sequences from unambiguous official chainages, splitting coincident PV/Nó cases. Direct official station names can seed unique entry/exit groups even without GPS. Other electronic devices contribute physical location hints only; a historical DDIE does not imply a currently charged road. No production bindings are modified.

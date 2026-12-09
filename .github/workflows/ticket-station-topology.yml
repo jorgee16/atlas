@@ -8,6 +8,9 @@ on:
       - 'native/src/ticket_topology_cli.cpp'
       - 'native/src/ticket_association_batch.*'
       - 'native/src/ticket_sequence_alignment.hpp'
+      - 'native/src/ticket_official_inventory.hpp'
+      - 'tools/toll-binding-config/portugal-imt-ddie-sources.tsv'
+      - 'tools/fetch-imt-ddie-sources.sh'
       - 'tools/toll-binding-config/portugal-ticket-corridor-sequences.json'
       - 'native/CMakeLists.txt'
       - 'tools/compile-national-ticket-bindings.py'
@@ -49,6 +52,13 @@ jobs:
         run: |
           pdftotext -layout docs/data/toll-evidence/Portugal/2026-11-08/brisa-ddie-physical-only.pdf /tmp/atlas-pinned-ticket-evidence/brisa-ddie.txt
           pdftotext -layout /tmp/atlas-pinned-ticket-evidence/brisal-ddie.pdf /tmp/atlas-pinned-ticket-evidence/brisal-ddie.txt
+      - name: Restore official IMT source PDFs
+        uses: actions/cache@v4
+        with:
+          path: ticket-topology/official-ddie
+          key: atlas-ddie-2026-12-09-${{ hashFiles('tools/toll-binding-config/portugal-imt-ddie-sources.tsv') }}
+      - name: Acquire all 16 IMT concession lists
+        run: bash tools/fetch-imt-ddie-sources.sh tools/toll-binding-config/portugal-imt-ddie-sources.tsv /tmp/atlas-pinned-ticket-evidence ticket-topology/official-ddie
       - name: Compile all station groups in C++ using pinned OSM evidence
         run: |
           /tmp/atlas-ticket-proof/atlas_ticket_topology --batch .native-gps-routing . /tmp/atlas-pinned-ticket-evidence ticket-topology
