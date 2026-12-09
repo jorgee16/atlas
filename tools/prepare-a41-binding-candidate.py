@@ -180,7 +180,8 @@ def run(graph,pbf,output):
     seed=SEED
     catalog=CONFIG/"portugal-fixed-corridors.json"
     adopted="portugal-a41-fixed.json"
-    if any(entry['review']==adopted for entry in json.loads(catalog.read_text())['corridors']):
+    is_adopted=any(entry['review']==adopted for entry in json.loads(catalog.read_text())['corridors'])
+    if is_adopted:
         # Rebuild the graph-bound predecessor when the facility is already in
         # the shipping bindings. The independent audit must not add it twice.
         before,_=compiler.generate_catalog(graph,catalog,stop_before=adopted)
@@ -201,6 +202,11 @@ def run(graph,pbf,output):
             "Incomplete directed graph binding")
     require(set(x["chargeId"] for x in report["crossings"])=={f"ascendi:grande-porto:{i:02d}" for i in range(3,10)},
             "Unexpected fixed tariff identity")
+    if is_adopted:
+        shipped=json.loads((ROOT/"docs/data/issue-2/a41-fixed-proof.json").read_text())
+        require(report["crossings"]==shipped["crossings"]
+                and report["edgeWitnesses"].keys()==shipped["edgeWitnesses"].keys(),
+                "Refreshed A41 evidence differs from the shipped A41 graph bindings")
     for kind,additional in (("crossing;",14),("network;",0)):
         old=[l for l in seed.read_text().splitlines() if l.startswith(kind)]
         new=[l for l in candidate.splitlines() if l.startswith(kind)]
