@@ -175,9 +175,20 @@ def run(graph,pbf,output):
         ways=chosen,coordinates={str(n):coordinates[n] for n in sorted(nodes)},
         chargeCandidates=[gates[n] for n in sorted(approved)])
     sp=output/"portugal-a41-candidate.source.json";sp.write_text(json.dumps(source,indent=2,ensure_ascii=False)+"\n")
+    spec=importlib.util.spec_from_file_location("fixed",ROOT/"tools/build-fixed-toll-corridors.py")
+    compiler=importlib.util.module_from_spec(spec);spec.loader.exec_module(compiler)
+    seed=SEED
+    catalog=CONFIG/"portugal-fixed-corridors.json"
+    adopted="portugal-a41-fixed.json"
+    if any(entry['review']==adopted for entry in json.loads(catalog.read_text())['corridors']):
+        # Rebuild the graph-bound predecessor when the facility is already in
+        # the shipping bindings. The independent audit must not add it twice.
+        before,_=compiler.generate_catalog(graph,catalog,stop_before=adopted)
+        seed=output/"a41-audit-predecessor.csv"
+        seed.write_text(before)
     review=dict(schemaVersion=1,country="Portugal",region="portugal",partition="mainland",
         reviewed=True,geometrySimplificationMeters=2.0,allowedHighways=["motorway"],
-        sourceSha256=sha(sp),seedSha256=sha(SEED),scope="Candidate-only A41 mainline; directed DDIE chainage witness",
+        sourceSha256=sha(sp),seedSha256=sha(seed),scope="Candidate-only A41 mainline; directed DDIE chainage witness",
         wayIds=[w["id"] for w in chosen],chargePoints={str(x["osmNode"]):x["chargeId"] for x in identities},
         sources=[config["officialIdentitySource"],config["officialPriceSource"],config["officialMapSource"]],
         identityWitness=identities,chainageWitness=measurements)
@@ -185,15 +196,13 @@ def run(graph,pbf,output):
     # Keep useful identity evidence even if the historical graph cannot match
     # the latest source geometry.
     (output/"identity-witness.json").write_text(json.dumps(dict(status="candidate-only",identities=identities,chainages=measurements),indent=2)+"\n")
-    spec=importlib.util.spec_from_file_location("fixed",ROOT/"tools/build-fixed-toll-corridors.py")
-    compiler=importlib.util.module_from_spec(spec);spec.loader.exec_module(compiler)
-    candidate,report=compiler.generate(graph,rp,sp,SEED)
+    candidate,report=compiler.generate(graph,rp,sp,seed)
     require({x["osmNodeId"] for x in report["crossings"]}==approved and len(report["crossings"])==14,
             "Incomplete directed graph binding")
     require(set(x["chargeId"] for x in report["crossings"])=={f"ascendi:grande-porto:{i:02d}" for i in range(3,10)},
             "Unexpected fixed tariff identity")
     for kind,additional in (("crossing;",14),("network;",0)):
-        old=[l for l in SEED.read_text().splitlines() if l.startswith(kind)]
+        old=[l for l in seed.read_text().splitlines() if l.startswith(kind)]
         new=[l for l in candidate.splitlines() if l.startswith(kind)]
         require(new[:len(old)]==old and len(new)==len(old)+additional,"Existing paid evidence changed: "+kind)
     (output/"Portugal-mainland.candidate.csv").write_text(candidate)

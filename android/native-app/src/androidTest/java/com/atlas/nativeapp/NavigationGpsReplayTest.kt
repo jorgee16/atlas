@@ -1221,7 +1221,7 @@ class NavigationGpsReplayTest {
      * route preview. The fixture contains graph-node endpoints, not fake routes. */
     @Test fun a5MainlineTollsThroughJniAndMapLibrePreview() {
         output.listFiles()?.forEach { it.delete() }
-        val cases=listOf("a5-mainline-cases.csv","a28-mainline-cases.csv","a16-mainline-cases.csv","a1-ticket-cases.csv","a1-network-cases.csv","issue-2-approach-cases.csv","a5-access-cases.csv","a9-network-cases.csv","ascendi-national-fixed-cases.csv").flatMap { name ->
+        val cases=listOf("a5-mainline-cases.csv","a28-mainline-cases.csv","a16-mainline-cases.csv","a1-ticket-cases.csv","a1-network-cases.csv","issue-2-approach-cases.csv","a5-access-cases.csv","a9-network-cases.csv","ascendi-national-fixed-cases.csv","a41-mainline-cases.csv").flatMap { name ->
             instrumentation.context.assets.open("tolls/$name")
                 .bufferedReader().use { it.readLines() }.drop(1).filter { it.isNotBlank() }
                 .map { it.split(';').also { row -> require(row.size==8) } }
@@ -1270,7 +1270,18 @@ class NavigationGpsReplayTest {
                         assertTrue("Real route requires graph-bound crossing evidence: ${row[0]}",accepted)
                         assertEquals(row[0],"exact",after.getString("tollPricing"))
                         assertEquals(row[0],row[7].toDouble(),after.getDouble("tollAmount"),1e-9)
-                        if(row[7].toDouble()>0) {
+                        if(row[0].startsWith("a41-")) {
+                            val parts = row[0].split('-')
+                            val stations = when {
+                                parts[1] == "gate" -> listOf(parts[2].toInt())
+                                parts[2] == "east" -> (3..9).toList()
+                                else -> (9 downTo 3).toList()
+                            }
+                            val charges = after.getJSONArray("tollRoads")
+                            val ids = (0 until charges.length()).map { charges.getJSONObject(it).getString("chargeId") }
+                            assertEquals(stations.map { "ascendi:grande-porto:${it.toString().padStart(2,'0')}" }, ids)
+                            assertEquals(row[7].toDouble() == 0.0, after.getBoolean("tollFreeVerified"))
+                        } else if(row[7].toDouble()>0) {
                             val charges=after.getJSONArray("tollRoads")
                             if(row[0].startsWith("a28-")) {
                                 assertEquals(if(row[0].startsWith("a28-both-"))2 else 1,charges.length())

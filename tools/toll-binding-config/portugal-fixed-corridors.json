@@ -53,6 +53,10 @@
       "kind": "terminal-spur",
       "review": "portugal-elvas-terminal-review.json",
       "source": "portugal-cascais-approaches.source.json"
+    },
+    {
+      "review": "portugal-a41-fixed.json",
+      "source": "portugal-a41-fixed.source.json"
     }
   ]
 }

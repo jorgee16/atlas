@@ -191,7 +191,17 @@ class ActivatedBindingIntegrityTests(unittest.TestCase):
         # additive stage independently, including the exact predecessor bytes.
         extension=json.loads((ROOT.parent/'docs/data/issue-2/elvas-terminal-proof.json').read_text())
         self.assertEqual(report['bindingsSha256'],extension['seedSha256'])
-        self.assertEqual(extension['bindingsSha256'],hashlib.sha256(asset.read_bytes()).hexdigest())
+        a41=json.loads((ROOT.parent/'docs/data/issue-2/a41-fixed-proof.json').read_text())
+        self.assertEqual(extension['bindingsSha256'],a41['seedSha256'])
+        self.assertEqual(a41['bindingsSha256'],hashlib.sha256(asset.read_bytes()).hexdigest())
+        for key, name in [('reviewSha256','portugal-a41-fixed.json'),
+                          ('sourceSha256','portugal-a41-fixed.source.json')]:
+            self.assertEqual(a41[key],hashlib.sha256((ROOT/'toll-binding-config'/name).read_bytes()).hexdigest())
+        self.assertEqual(270,a41['additionalCoveredEdges'])
+        self.assertEqual(14,len(a41['crossings']))
+        self.assertEqual([],a41['networks'])
+        self.assertEqual({f'ascendi:grande-porto:{i:02d}' for i in range(3,10)},
+                         {event['chargeId'] for event in a41['crossings']})
         review=ROOT/'toll-binding-config/portugal-elvas-terminal-review.json'
         source=ROOT/'toll-binding-config/portugal-cascais-approaches.source.json'
         self.assertEqual(extension['reviewSha256'],hashlib.sha256(review.read_bytes()).hexdigest())
@@ -202,13 +212,29 @@ class ActivatedBindingIntegrityTests(unittest.TestCase):
         self.assertEqual([],extension['crossings'])
         self.assertEqual([],extension['networks'])
         tag='# reviewedTerminalSpur.portugal-elvas-terminal-review='+extension['sourceSha256']
-        raw=asset.read_text()
+        final_lines=asset.read_text().splitlines(keepends=True)
+        a41_edges=set(a41['edgeWitnesses'])
+        a41_event_edges={str(x['edge']) for x in a41['crossings']}
+        a41_tag=f"# reviewedCorridor.{a41['reviewSha256']}={a41['sourceSha256']}\n"
+        self.assertEqual(1,final_lines.count(a41_tag))
+        predecessor_lines=[line for line in final_lines if line != a41_tag and not (
+            (line.startswith('coverage;') and line.split(';')[1] in a41_edges) or
+            (line.startswith('crossing;') and line.split(';')[1] in a41_event_edges))]
+        # The next compiler stage groups prior crossings before the network
+        # rows. A42 was the last fixed stage in the historical Elvas asset;
+        # restore its original placement to verify the predecessor bytes.
+        a42_edges={str(event['edge']) for event in report['stages'][-1]['crossings']}
+        tail=[line for line in predecessor_lines if line.startswith('crossing;')
+              and line.split(';')[1] in a42_edges]
+        self.assertEqual(len(a42_edges),len(tail))
+        raw=''.join([line for line in predecessor_lines if line not in tail]+tail)
+        self.assertEqual(a41['seedSha256'],hashlib.sha256(raw.encode()).hexdigest())
         self.assertEqual(1,raw.splitlines().count(tag))
         remove={tag,*('coverage;'+str(i)+';;;;;' for i in additional)}
         predecessor=''.join(line for line in raw.splitlines(keepends=True) if line.rstrip('\n') not in remove)
         self.assertEqual(extension['seedSha256'],hashlib.sha256(predecessor.encode()).hexdigest())
         self.assertEqual(report['seedSha256'],hashlib.sha256(seed.read_bytes()).hexdigest())
-        lines=asset.read_text().splitlines()
+        lines=raw.splitlines()
         old=seed.read_text().splitlines()
         old_edges={int(s.split(';')[1]) for s in old if s.startswith('coverage;')}
         new_edges={int(s.split(';')[1]) for s in lines if s.startswith('coverage;')}

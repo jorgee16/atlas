@@ -1,0 +1,4325 @@
+{
+  "country": "Portugal",
+  "scope": "Seven Ascendi Grande Porto A41 collection sections on reviewed directional mainline only. Official IMT DDIE chainage and Ascendi tariff; no ramps or Douro Litoral A41 associations inferred.",
+  "graphDigests": {
+    "nodes.bin": "a7daf7279381128c4f9304a5d27982850f80db0218dfb7978070182ee0f2a294",
+    "edges.bin": "237d893d8358c539a8ad28b656e928137acd07f674d86b6734b1b4158051ea9a",
+    "geometry.bin": "12bc479f95b0add7a32dcc9067b6c7b18caa08ed4c89105993c8666cbf85354f",
+    "roads.bin": "7d9014e15f2ccdbfeefb3586c57c6990567aac23f1d7127de6eba5862427ccbf",
+    "strings.bin": "e8e664f709a48d98d56cb816a098ac6b9e7ece9d0d0a597d3c91415bce0e757b",
+    "restrictions.bin": "a19d718fe405319d95a9330518a8217a2b89940c1b3bcecd357f92155bbb19c1",
+    "spatial-index.bin": "dd79c45eee7f259c6e31ec42f5e1c6becb0b07a75679503bb6143f92bdf78daf"
+  },
+  "sourceSha256": "9068f5b694e8bb65d53e1ade5b70c5420613e928b5ea2b399873845acf4c6bb3",
+  "reviewSha256": "ad9bcf34de06123d1639aec2bbe92a797ec250949a3d654c28b107d62d4bc1d1",
+  "seedSha256": "219064c9dd4db380cdcfe0a01006f0721762de0357a11b7aca4224239d75c5dc",
+  "seedCoveredEdges": 5941,
+  "additionalCoveredEdges": 270,
+  "chargedCrossingsUnchanged": [
+    "crossing;4067701;1578878;2509265;123.501807598;236.1;brisa:0501",
+    "crossing;4067702;1578879;1640459;0.000000000;68.7;brisa:0501",
+    "crossing;4215672;1640456;1640457;0.000000000;129.1;brisa:0501",
+    "crossing;4215677;1640460;2509266;130.134960545;238.0;brisa:0501",
+    "crossing;1182605;437651;437652;161.876966756;267.6;vialivre:a28:angeiras",
+    "crossing;2832229;1072662;1072663;75.825773766;223.0;vialivre:a28:povoa",
+    "crossing;2832241;1072674;1072675;71.195924218;321.0;vialivre:a28:angeiras",
+    "crossing;2925153;1110152;1110153;0.000000000;304.0;vialivre:a28:povoa",
+    "crossing;371240;133386;133387;0.000000000;151.9;ascendi:grande-lisboa:03",
+    "crossing;2545774;959267;959264;148.775191785;296.4;ascendi:grande-lisboa:02",
+    "crossing;2546033;959399;959397;148.841928227;297.2;ascendi:grande-lisboa:02",
+    "crossing;4215373;1640330;1640326;0.000000000;133.2;ascendi:grande-lisboa:03",
+    "crossing;4220733;1642572;85918;0.000000000;108.7;ascendi:grande-lisboa:01",
+    "crossing;4220744;1642582;1642577;0.000000000;142.8;ascendi:grande-lisboa:01",
+    "crossing;10364;3831;2160248;0.000000000;137.7;entry:brisa-published:0122",
+    "crossing;16861;6085;2434297;0.000000000;237.1;exit:brisa-published:0123",
+    "crossing;24250;8774;8775;0.000000000;45.1;exit:brisa-published:0121",
+    "crossing;183137;66341;66342;0.000000000;34.7;exit:brisa-published:0116",
+    "crossing;460906;166493;1572639;0.000000000;65.5;entry:brisa-published:0116",
+    "crossing;563578;206517;206518;81.911536767;148.8;entry:brisa-published:0113",
+    "crossing;998716;368775;1611021;44.189870569;97.3;entry:brisa-published:0118",
+    "crossing;1350056;500315;37716;0.000000000;199.8;entry:brisa-published:0123",
+    "crossing;1417345;525535;2871244;53.380427099;97.0;entry:brisa-published:0115",
+    "crossing;1417346;525535;2871246;52.518073688;77.3;entry:brisa-published:0115",
+    "crossing;1505627;558907;558908;42.368331989;92.8;entry:brisa-published:0112",
+    "crossing;1505629;558907;558908;43.408459772;95.1;entry:brisa-published:0112",
+    "crossing;1505630;558907;558908;42.466718484;92.9;entry:brisa-published:0112",
+    "crossing;1505636;558910;558911;49.189839613;95.7;exit:brisa-published:0112",
+    "crossing;1505639;558910;558911;49.100020227;95.6;exit:brisa-published:0112",
+    "crossing;1505640;558910;558911;48.859079147;94.7;exit:brisa-published:0112",
+    "crossing;1645896;612083;612084;7.402290885;16.0;exit:brisa-published:0120",
+    "crossing;1751408;653255;1808019;0.000000000;127.6;entry:brisa-published:0117",
+    "crossing;3523346;1352796;1352797;65.013766341;129.0;exit:brisa-published:0113",
+    "crossing;3523813;1353065;1808020;0.000000000;95.3;exit:brisa-published:0117",
+    "crossing;3758843;1450540;1450541;47.694916373;129.1;exit:brisa-published:0114",
+    "crossing;3758846;1450542;1450543;75.307486896;146.3;entry:brisa-published:0114",
+    "crossing;3758882;1450558;1450541;81.014612435;161.3;exit:brisa-published:0114",
+    "crossing;3758892;1450565;1450543;51.145210822;120.2;entry:brisa-published:0114",
+    "crossing;4052715;1572708;1572719;84.650015611;263.6;exit:brisa-published:0134",
+    "crossing;4054436;1573452;1573453;0.000000000;268.0;entry:brisa-published:0134",
+    "crossing;4075243;1581907;1581908;0.000000000;43.0;exit:brisa-published:0118",
+    "crossing;4144817;1611018;1581908;38.329866414;83.8;exit:brisa-published:0118",
+    "crossing;4144818;1611018;1581908;37.717369008;82.6;exit:brisa-published:0118",
+    "crossing;5390485;2143952;2143953;0.000000000;225.9;entry:brisa-published:0121",
+    "crossing;5426841;2160253;2160252;0.000000000;79.8;exit:brisa-published:0122",
+    "crossing;5536615;2209926;2230239;65.872702045;91.8;entry:brisa-published:0120",
+    "crossing;5813792;2334642;2334643;0.000000000;51.4;exit:brisa-published:0119",
+    "crossing;5930455;2387590;2387591;52.228533271;97.4;exit:brisa-published:0117",
+    "crossing;5930459;2387593;1808020;64.560126949;160.5;exit:brisa-published:0117",
+    "crossing;5930460;2387593;1808020;65.504234895;162.9;exit:brisa-published:0117",
+    "crossing;5930463;2387596;2387595;64.623328393;150.7;entry:brisa-published:0117",
+    "crossing;6998272;2871239;655007;91.679629593;185.4;exit:brisa-published:0115",
+    "crossing;6998274;2871240;2871241;37.163207198;73.1;exit:brisa-published:0115",
+    "crossing;6998299;2871256;2871255;0.000000000;36.5;entry:brisa-published:0118",
+    "crossing;6998300;2871257;2871255;39.345279956;76.8;entry:brisa-published:0118",
+    "crossing;6998301;2871257;2871255;40.287560753;78.3;entry:brisa-published:0118",
+    "crossing;6998303;2871258;1611021;0.000000000;53.3;entry:brisa-published:0118",
+    "crossing;6998305;2871260;2871261;0.000000000;33.5;entry:brisa-published:0119",
+    "crossing;59945;21759;21760;0.000000000;104.6;brisa:0502",
+    "crossing;3528050;1354824;1354825;0.000000000;79.7;brisa:0504",
+    "crossing;4215682;1640463;1640465;81.779963825;236.3;brisa:0502",
+    "crossing;4217482;1641234;1354985;0.000000000;93.0;brisa:0504",
+    "crossing;35565;12940;1603246;32.138326859;74.3;entry:pt-a9-linear:alverca",
+    "crossing;51420;18574;18575;49.218197795;134.1;exit:pt-a9-linear:alverca",
+    "crossing;51421;18574;18575;50.142644239;137.5;exit:pt-a9-linear:alverca",
+    "crossing;65874;24034;24035;42.370852688;215.8;entry:pt-a9-linear:odivelas",
+    "crossing;238883;85914;85915;67.188885158;271.3;exit:pt-a9-linear:a16",
+    "crossing;245151;88074;87250;0.000000000;24.0;entry:pt-a9-linear:a16",
+    "crossing;891413;328982;1603248;30.312819981;66.7;entry:pt-a9-linear:alverca",
+    "crossing;1011482;373556;373557;0.000000000;17.5;exit:pt-a9-linear:loures",
+    "crossing;2179236;817533;817534;60.846909411;213.3;exit:pt-a9-linear:a16",
+    "crossing;2222428;833963;833964;0.000000000;24.1;entry:pt-a9-linear:a16",
+    "crossing;3585906;1378642;1378643;0.000000000;42.7;exit:pt-a9-linear:alverca",
+    "crossing;3844849;1487033;2523488;146.555695267;204.0;entry:pt-a9-linear:pontinha",
+    "crossing;3844850;1487034;1487035;0.000000000;91.6;entry:pt-a9-linear:pontinha",
+    "crossing;3844854;1487038;1487042;0.000000000;98.0;exit:pt-a9-linear:pontinha",
+    "crossing;3844858;1487041;2523487;165.652553488;234.6;exit:pt-a9-linear:pontinha",
+    "crossing;4126607;1603245;1603246;0.000000000;41.8;entry:pt-a9-linear:alverca",
+    "crossing;4126609;1603247;1603248;0.000000000;32.1;entry:pt-a9-linear:alverca",
+    "crossing;4144655;1610940;2554765;0.000000000;78.3;entry:pt-a9-linear:alverca",
+    "crossing;4144660;1610944;642720;0.000000000;146.9;exit:pt-a9-linear:alverca",
+    "crossing;4220719;1642561;1642567;0.000000000;62.4;brisa:0901",
+    "crossing;4220720;1642562;1642565;0.000000000;41.1;brisa:0901",
+    "crossing;4220743;1642581;817538;0.000000000;89.7;ascendi:grande-lisboa:01",
+    "crossing;4220765;1642603;1642605;0.000000000;85.8;ascendi:grande-lisboa:01",
+    "crossing;4228311;1645610;1645611;0.000000000;22.3;entry:pt-a9-linear:loures",
+    "crossing;4232787;1647459;1647460;0.000000000;84.4;entry:pt-a9-linear:zambujal",
+    "crossing;4232789;1647461;1647462;0.000000000;54.9;exit:pt-a9-linear:zambujal",
+    "crossing;5273198;2091180;2091186;135.157717362;235.3;exit:pt-a9-linear:loures",
+    "crossing;6051216;2441686;2441687;0.000000000;17.8;exit:pt-a9-linear:odivelas",
+    "crossing;6200855;2507712;1603400;0.000000000;8.4;exit:pt-a9-linear:queluz",
+    "crossing;6200856;2507713;1603396;0.000000000;7.7;exit:pt-a9-linear:estadio",
+    "crossing;6200857;2507714;2027;0.000000000;8.6;entry:pt-a9-linear:estadio",
+    "crossing;6200858;2507715;1603402;0.000000000;9.0;entry:pt-a9-linear:queluz",
+    "crossing;6256148;2533077;2554765;0.000000000;77.5;entry:pt-a9-linear:alverca",
+    "crossing;6256154;2533080;1378643;52.514358559;94.9;exit:pt-a9-linear:alverca",
+    "crossing;6303208;2554762;642720;0.000000000;150.4;exit:pt-a9-linear:alverca",
+    "crossing;6303209;2554763;2554765;0.000000000;80.5;entry:pt-a9-linear:alverca",
+    "crossing;6303212;2554766;642720;0.000000000;144.1;exit:pt-a9-linear:alverca",
+    "crossing;87640;31793;31794;73.621680773;145.4;ascendi:grande-porto:01",
+    "crossing;566710;207825;31790;35.332110230;144.5;ascendi:grande-porto:01",
+    "crossing;1356247;502641;502642;164.602698727;187.9;ascendi:grande-porto:02",
+    "crossing;4584944;1794867;52952;136.515403987;176.4;ascendi:grande-porto:02",
+    "crossing;1722343;641976;641977;119.415985689;234.6;ascendi:costa-de-prata:01",
+    "crossing;1723386;642436;642437;0.000000000;196.6;ascendi:costa-de-prata:01",
+    "crossing;1756720;655258;655259;0.000000000;372.8;ascendi:costa-de-prata:03",
+    "crossing;3758753;1450457;1450458;28.767707417;488.2;ascendi:costa-de-prata:03",
+    "crossing;4474551;1748140;1748141;0.000000000;206.2;ascendi:costa-de-prata:02",
+    "crossing;4474554;1748143;1748142;174.604354648;612.2;ascendi:costa-de-prata:02",
+    "crossing;332989;119752;119753;59.262759417;120.9;ascendi:costa-de-prata:06",
+    "crossing;1555429;577541;1764584;65.879310879;92.6;ascendi:costa-de-prata:07",
+    "crossing;1570398;583136;1920503;0.000000000;92.6;ascendi:costa-de-prata:04",
+    "crossing;2832170;1072606;1830091;0.000000000;334.2;ascendi:costa-de-prata:05",
+    "crossing;2832178;1072611;1072612;0.000000000;246.0;ascendi:costa-de-prata:04",
+    "crossing;4513558;1764645;1764646;61.760997399;118.6;ascendi:costa-de-prata:07",
+    "crossing;4576965;1791319;1791320;22.480019248;693.6;ascendi:costa-de-prata:06",
+    "crossing;4639896;1818655;1818656;0.000000000;226.8;ascendi:costa-de-prata:05",
+    "crossing;556759;203555;203556;71.242191815;340.8;ascendi:grande-porto:12",
+    "crossing;556766;203562;203563;0.000000000;218.3;ascendi:grande-porto:12",
+    "crossing;581538;213537;213538;0.000000000;207.3;ascendi:grande-porto:11",
+    "crossing;581734;213637;213638;0.000000000;255.1;ascendi:grande-porto:11",
+    "crossing;1302487;482378;482379;155.187916577;282.0;ascendi:grande-porto:10",
+    "crossing;1527478;567112;567113;88.301193067;305.9;ascendi:grande-porto:10"
+  ],
+  "bindingsSha256": "de455452ac824aaa47ac2cdb36d80ba712a233a11b07877e9e7b7a104c82b984",
+  "crossings": [
+    {
+      "edge": 64916,
+      "fromNode": 23622,
+      "toNode": 23623,
+      "lengthMeters": 220.9,
+      "osmNodeId": 264119507,
+      "chargeId": "ascendi:grande-porto:09",
+      "offsetMeters": 100.9139171049607
+    },
+    {
+      "edge": 154886,
+      "fromNode": 56340,
+      "toNode": 56341,
+      "lengthMeters": 212.2,
+      "osmNodeId": 2695477461,
+      "chargeId": "ascendi:grande-porto:05",
+      "offsetMeters": 22.98149259108891
+    },
+    {
+      "edge": 1289134,
+      "fromNode": 477444,
+      "toNode": 2832740,
+      "lengthMeters": 286.2,
+      "osmNodeId": 2695486212,
+      "chargeId": "ascendi:grande-porto:06",
+      "offsetMeters": 133.4342663878412
+    },
+    {
+      "edge": 1545297,
+      "fromNode": 573800,
+      "toNode": 573801,
+      "lengthMeters": 236.2,
+      "osmNodeId": 2695496947,
+      "chargeId": "ascendi:grande-porto:07",
+      "offsetMeters": 0.0
+    },
+    {
+      "edge": 1545300,
+      "fromNode": 573803,
+      "toNode": 573804,
+      "lengthMeters": 304.2,
+      "osmNodeId": 2695496945,
+      "chargeId": "ascendi:grande-porto:08",
+      "offsetMeters": 85.36379922135664
+    },
+    {
+      "edge": 1545307,
+      "fromNode": 573810,
+      "toNode": 213483,
+      "lengthMeters": 237.9,
+      "osmNodeId": 2634544192,
+      "chargeId": "ascendi:grande-porto:09",
+      "offsetMeters": 117.0130415626445
+    },
+    {
+      "edge": 1925494,
+      "fromNode": 720614,
+      "toNode": 720615,
+      "lengthMeters": 203.4,
+      "osmNodeId": 264119298,
+      "chargeId": "ascendi:grande-porto:06",
+      "offsetMeters": 34.80826404345325
+    },
+    {
+      "edge": 1926122,
+      "fromNode": 720836,
+      "toNode": 2945641,
+      "lengthMeters": 172.3,
+      "osmNodeId": 264119238,
+      "chargeId": "ascendi:grande-porto:04",
+      "offsetMeters": 41.742572184506166
+    },
+    {
+      "edge": 2832192,
+      "fromNode": 1072625,
+      "toNode": 1072626,
+      "lengthMeters": 263.3,
+      "osmNodeId": 2695496950,
+      "chargeId": "ascendi:grande-porto:07",
+      "offsetMeters": 132.59911202720383
+    },
+    {
+      "edge": 2832253,
+      "fromNode": 1072685,
+      "toNode": 1072686,
+      "lengthMeters": 200.1,
+      "osmNodeId": 1581789459,
+      "chargeId": "ascendi:grande-porto:03",
+      "offsetMeters": 112.66132886485512
+    },
+    {
+      "edge": 3760552,
+      "fromNode": 1451304,
+      "toNode": 1072683,
+      "lengthMeters": 238.2,
+      "osmNodeId": 264117499,
+      "chargeId": "ascendi:grande-porto:03",
+      "offsetMeters": 89.63070313231015
+    },
+    {
+      "edge": 5402203,
+      "fromNode": 2149272,
+      "toNode": 56339,
+      "lengthMeters": 120.5,
+      "osmNodeId": 264119265,
+      "chargeId": "ascendi:grande-porto:05",
+      "offsetMeters": 56.29025029605042
+    },
+    {
+      "edge": 5999443,
+      "fromNode": 2417894,
+      "toNode": 2417895,
+      "lengthMeters": 245.2,
+      "osmNodeId": 2695496942,
+      "chargeId": "ascendi:grande-porto:08",
+      "offsetMeters": 0.0
+    },
+    {
+      "edge": 7156404,
+      "fromNode": 2945645,
+      "toNode": 3006143,
+      "lengthMeters": 55.5,
+      "osmNodeId": 1581789468,
+      "chargeId": "ascendi:grande-porto:04",
+      "offsetMeters": 0.0
+    }
+  ],
+  "networks": [],
+  "edgeWitnesses": {
+    "64908": {
+      "fromNode": 23614,
+      "toNode": 23615,
+      "lengthMeters": 271.4,
+      "witnesses": [
+        {
+          "wayId": 24347267,
+          "beginMeters": 0.0,
+          "endMeters": 271.72493038777077,
+          "reversed": false,
+          "continuousBoundMeters": 2.432092028626,
+          "maxVertexDeviationMeters": 0.5024565173321419
+        }
+      ]
+    },
+    "64909": {
+      "fromNode": 23615,
+      "toNode": 23616,
+      "lengthMeters": 220.7,
+      "witnesses": [
+        {
+          "wayId": 24347267,
+          "beginMeters": 271.723833750926,
+          "endMeters": 492.7211400745223,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320919683684954,
+          "maxVertexDeviationMeters": 1.1457157353758233e-13
+        }
+      ]
+    },
+    "64910": {
+      "fromNode": 23616,
+      "toNode": 23617,
+      "lengthMeters": 210.5,
+      "witnesses": [
+        {
+          "wayId": 24347267,
+          "beginMeters": 492.7194085699063,
+          "endMeters": 703.4185102787258,
+          "reversed": false,
+          "continuousBoundMeters": 2.432091915858316,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "64911": {
+      "fromNode": 23617,
+      "toNode": 23618,
+      "lengthMeters": 307.8,
+      "witnesses": [
+        {
+          "wayId": 24347267,
+          "beginMeters": 703.4129610698047,
+          "endMeters": 1011.5693918656186,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320917953429135,
+          "maxVertexDeviationMeters": 1.1368683772161608e-13
+        }
+      ]
+    },
+    "64912": {
+      "fromNode": 23618,
+      "toNode": 23619,
+      "lengthMeters": 203.0,
+      "witnesses": [
+        {
+          "wayId": 24347267,
+          "beginMeters": 1011.5481822480959,
+          "endMeters": 1214.7518110887993,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320914432638796,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "64913": {
+      "fromNode": 23619,
+      "toNode": 23620,
+      "lengthMeters": 269.2,
+      "witnesses": [
+        {
+          "wayId": 24347267,
+          "beginMeters": 1214.735159942277,
+          "endMeters": 1484.2691254012398,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320912030909883,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "64914": {
+      "fromNode": 23620,
+      "toNode": 23621,
+      "lengthMeters": 126.4,
+      "witnesses": [
+        {
+          "wayId": 24347267,
+          "beginMeters": 1484.2467244107256,
+          "endMeters": 1610.7723620046183,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090933648154,
+          "maxVertexDeviationMeters": 2.2243506013095567e-13
+        }
+      ]
+    },
+    "64915": {
+      "fromNode": 23621,
+      "toNode": 2417886,
+      "lengthMeters": 160.7,
+      "witnesses": [
+        {
+          "wayId": 944464840,
+          "beginMeters": 0.0,
+          "endMeters": 160.96465165143292,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320908312077933,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "64916": {
+      "fromNode": 23622,
+      "toNode": 23623,
+      "lengthMeters": 220.9,
+      "witnesses": [
+        {
+          "wayId": 24347268,
+          "beginMeters": 0.0,
+          "endMeters": 221.1906925351368,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320923454069536,
+          "maxVertexDeviationMeters": 1.5010448770219054
+        }
+      ]
+    },
+    "70381": {
+      "fromNode": 25612,
+      "toNode": 205395,
+      "lengthMeters": 191.2,
+      "witnesses": [
+        {
+          "wayId": 840841810,
+          "beginMeters": 0.0,
+          "endMeters": 191.57782235140223,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320904231656693,
+          "maxVertexDeviationMeters": 0.9304835642371577
+        }
+      ]
+    },
+    "70389": {
+      "fromNode": 25617,
+      "toNode": 2149272,
+      "lengthMeters": 217.5,
+      "witnesses": [
+        {
+          "wayId": 770780255,
+          "beginMeters": 334.9905824407996,
+          "endMeters": 552.7286363335659,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090642682472,
+          "maxVertexDeviationMeters": 1.9003089935464006
+        }
+      ]
+    },
+    "70391": {
+      "fromNode": 25618,
+      "toNode": 2149271,
+      "lengthMeters": 265.8,
+      "witnesses": [
+        {
+          "wayId": 770780255,
+          "beginMeters": 0.0,
+          "endMeters": 266.14279573252884,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320904971989097,
+          "maxVertexDeviationMeters": 1.138529615074506
+        }
+      ]
+    },
+    "70401": {
+      "fromNode": 25624,
+      "toNode": 2549266,
+      "lengthMeters": 207.5,
+      "witnesses": [
+        {
+          "wayId": 1070638880,
+          "beginMeters": 0.0,
+          "endMeters": 207.77678732640396,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320904076703243,
+          "maxVertexDeviationMeters": 0.9892900596321438
+        }
+      ]
+    },
+    "70411": {
+      "fromNode": 25630,
+      "toNode": 205398,
+      "lengthMeters": 190.8,
+      "witnesses": [
+        {
+          "wayId": 263882932,
+          "beginMeters": 0.0,
+          "endMeters": 191.00605977647186,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090345688889,
+          "maxVertexDeviationMeters": 1.4305715915950457
+        }
+      ]
+    },
+    "70419": {
+      "fromNode": 25635,
+      "toNode": 2945645,
+      "lengthMeters": 221.2,
+      "witnesses": [
+        {
+          "wayId": 1462398370,
+          "beginMeters": 0.0,
+          "endMeters": 221.58799410935652,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090843259613,
+          "maxVertexDeviationMeters": 0.8439176255761673
+        }
+      ]
+    },
+    "70667": {
+      "fromNode": 25733,
+      "toNode": 1807989,
+      "lengthMeters": 188.1,
+      "witnesses": [
+        {
+          "wayId": 506205403,
+          "beginMeters": 0.0,
+          "endMeters": 188.4659810529512,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320934265769,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "88546": {
+      "fromNode": 32094,
+      "toNode": 720619,
+      "lengthMeters": 73.0,
+      "witnesses": [
+        {
+          "wayId": 1349054025,
+          "beginMeters": 0.0,
+          "endMeters": 73.25079999216192,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320902828465116,
+          "maxVertexDeviationMeters": 1.0064999708566735
+        }
+      ]
+    },
+    "88559": {
+      "fromNode": 32103,
+      "toNode": 2870205,
+      "lengthMeters": 191.3,
+      "witnesses": [
+        {
+          "wayId": 1382613493,
+          "beginMeters": 0.0,
+          "endMeters": 191.52040087558635,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320904464086768,
+          "maxVertexDeviationMeters": 0.6707509145046305
+        }
+      ]
+    },
+    "89200": {
+      "fromNode": 32317,
+      "toNode": 2782400,
+      "lengthMeters": 129.9,
+      "witnesses": [
+        {
+          "wayId": 1307148717,
+          "beginMeters": 0.0,
+          "endMeters": 130.02811358051787,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320908888843285,
+          "maxVertexDeviationMeters": 0.6764202853550589
+        }
+      ]
+    },
+    "154883": {
+      "fromNode": 56337,
+      "toNode": 56338,
+      "lengthMeters": 145.9,
+      "witnesses": [
+        {
+          "wayId": 35906316,
+          "beginMeters": 0.0,
+          "endMeters": 146.03528030336622,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090626326356,
+          "maxVertexDeviationMeters": 0.7928318210112392
+        }
+      ]
+    },
+    "154884": {
+      "fromNode": 56338,
+      "toNode": 56344,
+      "lengthMeters": 105.5,
+      "witnesses": [
+        {
+          "wayId": 1462294538,
+          "beginMeters": 0.0,
+          "endMeters": 105.64880663239829,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320905677886273,
+          "maxVertexDeviationMeters": 0.2984226294894248
+        }
+      ]
+    },
+    "154885": {
+      "fromNode": 56339,
+      "toNode": 56337,
+      "lengthMeters": 28.0,
+      "witnesses": [
+        {
+          "wayId": 35906317,
+          "beginMeters": 0.0,
+          "endMeters": 28.024788896572286,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090634934839,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "154886": {
+      "fromNode": 56340,
+      "toNode": 56341,
+      "lengthMeters": 212.2,
+      "witnesses": [
+        {
+          "wayId": 35906318,
+          "beginMeters": 0.0,
+          "endMeters": 212.45062178921324,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090604805141,
+          "maxVertexDeviationMeters": 0.669694987139336
+        }
+      ]
+    },
+    "154887": {
+      "fromNode": 56341,
+      "toNode": 56342,
+      "lengthMeters": 8.0,
+      "witnesses": [
+        {
+          "wayId": 35906318,
+          "beginMeters": 212.4502670909677,
+          "endMeters": 220.4796156118419,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320905712320253,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "154888": {
+      "fromNode": 56342,
+      "toNode": 2945640,
+      "lengthMeters": 193.2,
+      "witnesses": [
+        {
+          "wayId": 1462402764,
+          "beginMeters": 0.0,
+          "endMeters": 193.43992252433787,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320905669277777,
+          "maxVertexDeviationMeters": 2.0290277048277083
+        }
+      ]
+    },
+    "154889": {
+      "fromNode": 56343,
+      "toNode": 56340,
+      "lengthMeters": 27.9,
+      "witnesses": [
+        {
+          "wayId": 35906319,
+          "beginMeters": 0.0,
+          "endMeters": 27.967182128870054,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320905961966526,
+          "maxVertexDeviationMeters": 0.22669963141239677
+        }
+      ]
+    },
+    "154890": {
+      "fromNode": 56344,
+      "toNode": 56345,
+      "lengthMeters": 36.0,
+      "witnesses": [
+        {
+          "wayId": 35906320,
+          "beginMeters": 0.0,
+          "endMeters": 36.037838645636086,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320905221635787,
+          "maxVertexDeviationMeters": 7.32410687763558e-15
+        }
+      ]
+    },
+    "154891": {
+      "fromNode": 56345,
+      "toNode": 2834217,
+      "lengthMeters": 39.8,
+      "witnesses": [
+        {
+          "wayId": 1349054026,
+          "beginMeters": 0.0,
+          "endMeters": 39.791666330197444,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320905032248654,
+          "maxVertexDeviationMeters": 0.5744438827224178
+        }
+      ]
+    },
+    "154892": {
+      "fromNode": 56346,
+      "toNode": 56347,
+      "lengthMeters": 36.1,
+      "witnesses": [
+        {
+          "wayId": 35906322,
+          "beginMeters": 0.0,
+          "endMeters": 36.12460365959679,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090482564442,
+          "maxVertexDeviationMeters": 0.4205230650683127
+        }
+      ]
+    },
+    "154893": {
+      "fromNode": 56347,
+      "toNode": 56348,
+      "lengthMeters": 220.2,
+      "witnesses": [
+        {
+          "wayId": 35906323,
+          "beginMeters": 0.0,
+          "endMeters": 220.45207692175094,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320905755362725,
+          "maxVertexDeviationMeters": 0.5008620759484685
+        }
+      ]
+    },
+    "154894": {
+      "fromNode": 56348,
+      "toNode": 56343,
+      "lengthMeters": 35.4,
+      "witnesses": [
+        {
+          "wayId": 35906323,
+          "beginMeters": 220.4534063395868,
+          "endMeters": 255.83743191748908,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090588449011,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "325106": {
+      "fromNode": 116919,
+      "toNode": 1072685,
+      "lengthMeters": 558.3,
+      "witnesses": [
+        {
+          "wayId": 245338065,
+          "beginMeters": 0.0,
+          "endMeters": 558.869889296291,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320923385204356,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "538385": {
+      "fromNode": 195804,
+      "toNode": 2417893,
+      "lengthMeters": 517.7,
+      "witnesses": [
+        {
+          "wayId": 944464850,
+          "beginMeters": 0.0,
+          "endMeters": 518.1292721533233,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320921043781754,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "538427": {
+      "fromNode": 195823,
+      "toNode": 2417889,
+      "lengthMeters": 533.8,
+      "witnesses": [
+        {
+          "wayId": 944464845,
+          "beginMeters": 0.0,
+          "endMeters": 534.3165470095914,
+          "reversed": false,
+          "continuousBoundMeters": 2.432092161192221,
+          "maxVertexDeviationMeters": 0.22195971699566672
+        }
+      ]
+    },
+    "538584": {
+      "fromNode": 195880,
+      "toNode": 195881,
+      "lengthMeters": 248.6,
+      "witnesses": [
+        {
+          "wayId": 95215540,
+          "beginMeters": 0.0,
+          "endMeters": 248.8397046616452,
+          "reversed": false,
+          "continuousBoundMeters": 2.432092674236938,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "538585": {
+      "fromNode": 195881,
+      "toNode": 195882,
+      "lengthMeters": 219.5,
+      "witnesses": [
+        {
+          "wayId": 95215540,
+          "beginMeters": 248.83988996349234,
+          "endMeters": 468.6972815146483,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320926484126826,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "538586": {
+      "fromNode": 195882,
+      "toNode": 195823,
+      "lengthMeters": 204.9,
+      "witnesses": [
+        {
+          "wayId": 944464849,
+          "beginMeters": 0.0,
+          "endMeters": 205.16938416949216,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320924530086594,
+          "maxVertexDeviationMeters": 4.0194366942304644e-14
+        }
+      ]
+    },
+    "538719": {
+      "fromNode": 195930,
+      "toNode": 195931,
+      "lengthMeters": 206.0,
+      "witnesses": [
+        {
+          "wayId": 95215594,
+          "beginMeters": 0.0,
+          "endMeters": 206.28677915905817,
+          "reversed": false,
+          "continuousBoundMeters": 2.432092666489663,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "538720": {
+      "fromNode": 195931,
+      "toNode": 195932,
+      "lengthMeters": 224.3,
+      "witnesses": [
+        {
+          "wayId": 95215594,
+          "beginMeters": 206.28572386417233,
+          "endMeters": 430.82262346965496,
+          "reversed": false,
+          "continuousBoundMeters": 2.432092662185621,
+          "maxVertexDeviationMeters": 0.1336822691177187
+        }
+      ]
+    },
+    "538721": {
+      "fromNode": 195932,
+      "toNode": 195933,
+      "lengthMeters": 213.8,
+      "witnesses": [
+        {
+          "wayId": 95215594,
+          "beginMeters": 430.82470021455316,
+          "endMeters": 644.8323820886744,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320928601711267,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "538722": {
+      "fromNode": 195933,
+      "toNode": 196005,
+      "lengthMeters": 221.7,
+      "witnesses": [
+        {
+          "wayId": 95215618,
+          "beginMeters": 0.0,
+          "endMeters": 221.97403680633198,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320929858484193,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "538775": {
+      "fromNode": 195951,
+      "toNode": 195952,
+      "lengthMeters": 214.8,
+      "witnesses": [
+        {
+          "wayId": 95215599,
+          "beginMeters": 0.0,
+          "endMeters": 214.93160258021817,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320928317645656,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "538776": {
+      "fromNode": 195952,
+      "toNode": 195953,
+      "lengthMeters": 212.5,
+      "witnesses": [
+        {
+          "wayId": 95215599,
+          "beginMeters": 214.9293196635722,
+          "endMeters": 427.6878302564151,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320926346397407,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "538777": {
+      "fromNode": 195953,
+      "toNode": 195880,
+      "lengthMeters": 226.2,
+      "witnesses": [
+        {
+          "wayId": 95215599,
+          "beginMeters": 427.68593039633276,
+          "endMeters": 654.1325525690705,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320926372221674,
+          "maxVertexDeviationMeters": 1.547543516789982
+        }
+      ]
+    },
+    "538929": {
+      "fromNode": 196005,
+      "toNode": 196006,
+      "lengthMeters": 219.1,
+      "witnesses": [
+        {
+          "wayId": 95215618,
+          "beginMeters": 221.9757615855834,
+          "endMeters": 441.3461619978374,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320929875700235,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "538930": {
+      "fromNode": 196006,
+      "toNode": 196007,
+      "lengthMeters": 218.6,
+      "witnesses": [
+        {
+          "wayId": 95215618,
+          "beginMeters": 441.3447755977528,
+          "endMeters": 660.1910758364404,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320929367826696,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "538931": {
+      "fromNode": 196007,
+      "toNode": 196008,
+      "lengthMeters": 217.7,
+      "witnesses": [
+        {
+          "wayId": 95215618,
+          "beginMeters": 660.1826910781186,
+          "endMeters": 877.9088021646071,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320927250245954,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "538932": {
+      "fromNode": 196008,
+      "toNode": 196009,
+      "lengthMeters": 204.0,
+      "witnesses": [
+        {
+          "wayId": 95215618,
+          "beginMeters": 877.8932717750063,
+          "endMeters": 1082.5340400944572,
+          "reversed": false,
+          "continuousBoundMeters": 2.432092383282784,
+          "maxVertexDeviationMeters": 1.182578797702635e-13
+        }
+      ]
+    },
+    "538933": {
+      "fromNode": 196009,
+      "toNode": 2417894,
+      "lengthMeters": 225.1,
+      "witnesses": [
+        {
+          "wayId": 944464852,
+          "beginMeters": 0.0,
+          "endMeters": 225.1089815610747,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320919864457555,
+          "maxVertexDeviationMeters": 1.8180308601967017
+        }
+      ]
+    },
+    "549405": {
+      "fromNode": 200152,
+      "toNode": 200153,
+      "lengthMeters": 215.3,
+      "witnesses": [
+        {
+          "wayId": 95389423,
+          "beginMeters": 0.0,
+          "endMeters": 215.49722556813026,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320937149417707,
+          "maxVertexDeviationMeters": 1.0039809336627508
+        }
+      ]
+    },
+    "549406": {
+      "fromNode": 200153,
+      "toNode": 200154,
+      "lengthMeters": 211.8,
+      "witnesses": [
+        {
+          "wayId": 95389423,
+          "beginMeters": 215.4975015590091,
+          "endMeters": 427.4607608532454,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320937149417707,
+          "maxVertexDeviationMeters": 1.5812259347310356
+        }
+      ]
+    },
+    "549407": {
+      "fromNode": 200154,
+      "toNode": 200155,
+      "lengthMeters": 80.8,
+      "witnesses": [
+        {
+          "wayId": 95389423,
+          "beginMeters": 427.4584948300182,
+          "endMeters": 508.508498544856,
+          "reversed": false,
+          "continuousBoundMeters": 2.43209363488843,
+          "maxVertexDeviationMeters": 1.1276326122610245
+        }
+      ]
+    },
+    "549408": {
+      "fromNode": 200155,
+      "toNode": 25733,
+      "lengthMeters": 133.3,
+      "witnesses": [
+        {
+          "wayId": 506205404,
+          "beginMeters": 0.0,
+          "endMeters": 133.3305186895489,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320935660252236,
+          "maxVertexDeviationMeters": 1.2021039856698428
+        }
+      ]
+    },
+    "549413": {
+      "fromNode": 200158,
+      "toNode": 200159,
+      "lengthMeters": 210.0,
+      "witnesses": [
+        {
+          "wayId": 95389425,
+          "beginMeters": 0.0,
+          "endMeters": 210.17064828051096,
+          "reversed": false,
+          "continuousBoundMeters": 2.432091376979736,
+          "maxVertexDeviationMeters": 0.7472518408611627
+        }
+      ]
+    },
+    "549415": {
+      "fromNode": 200159,
+      "toNode": 200160,
+      "lengthMeters": 223.7,
+      "witnesses": [
+        {
+          "wayId": 95389425,
+          "beginMeters": 210.17198289833152,
+          "endMeters": 434.2192825979419,
+          "reversed": false,
+          "continuousBoundMeters": 2.43209182633262,
+          "maxVertexDeviationMeters": 1.1274758754031948
+        }
+      ]
+    },
+    "549416": {
+      "fromNode": 200160,
+      "toNode": 200161,
+      "lengthMeters": 31.7,
+      "witnesses": [
+        {
+          "wayId": 95389425,
+          "beginMeters": 434.22106122105714,
+          "endMeters": 466.08402893019115,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320918900336146,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "549418": {
+      "fromNode": 200161,
+      "toNode": 2256663,
+      "lengthMeters": 129.3,
+      "witnesses": [
+        {
+          "wayId": 1530114876,
+          "beginMeters": 0.0,
+          "endMeters": 129.31353393433892,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320921482799442,
+          "maxVertexDeviationMeters": 0.9046004174759542
+        }
+      ]
+    },
+    "549429": {
+      "fromNode": 200169,
+      "toNode": 200170,
+      "lengthMeters": 64.9,
+      "witnesses": [
+        {
+          "wayId": 95389431,
+          "beginMeters": 0.0,
+          "endMeters": 64.86878067837107,
+          "reversed": false,
+          "continuousBoundMeters": 2.432093721828073,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "549430": {
+      "fromNode": 200170,
+      "toNode": 1807974,
+      "lengthMeters": 121.3,
+      "witnesses": [
+        {
+          "wayId": 506169926,
+          "beginMeters": 0.0,
+          "endMeters": 121.45501392326744,
+          "reversed": false,
+          "continuousBoundMeters": 2.432093714080983,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "549454": {
+      "fromNode": 200183,
+      "toNode": 200246,
+      "lengthMeters": 139.2,
+      "witnesses": [
+        {
+          "wayId": 506169925,
+          "beginMeters": 0.0,
+          "endMeters": 139.36057520842405,
+          "reversed": false,
+          "continuousBoundMeters": 2.43209368825734,
+          "maxVertexDeviationMeters": 0.12311272061260432
+        }
+      ]
+    },
+    "549502": {
+      "fromNode": 200203,
+      "toNode": 200204,
+      "lengthMeters": 209.0,
+      "witnesses": [
+        {
+          "wayId": 95389460,
+          "beginMeters": 0.0,
+          "endMeters": 209.36773102936343,
+          "reversed": false,
+          "continuousBoundMeters": 2.432093221707571,
+          "maxVertexDeviationMeters": 1.78598297624677
+        }
+      ]
+    },
+    "549504": {
+      "fromNode": 200204,
+      "toNode": 200205,
+      "lengthMeters": 67.1,
+      "witnesses": [
+        {
+          "wayId": 95389460,
+          "beginMeters": 209.36556445023578,
+          "endMeters": 276.4633866531122,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320929273138345,
+          "maxVertexDeviationMeters": 1.085760437512941
+        }
+      ]
+    },
+    "549505": {
+      "fromNode": 200205,
+      "toNode": 3005642,
+      "lengthMeters": 11.7,
+      "witnesses": [
+        {
+          "wayId": 1529763557,
+          "beginMeters": 0.0,
+          "endMeters": 11.847989455242631,
+          "reversed": false,
+          "continuousBoundMeters": 2.432092822295708,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "549624": {
+      "fromNode": 200246,
+      "toNode": 200152,
+      "lengthMeters": 65.2,
+      "witnesses": [
+        {
+          "wayId": 95389464,
+          "beginMeters": 0.0,
+          "endMeters": 65.26717951877033,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320936960044346,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "560865": {
+      "fromNode": 205392,
+      "toNode": 25618,
+      "lengthMeters": 70.0,
+      "witnesses": [
+        {
+          "wayId": 95660735,
+          "beginMeters": 0.0,
+          "endMeters": 70.08658842124338,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320903293326626,
+          "maxVertexDeviationMeters": 1.6330452856306432
+        }
+      ]
+    },
+    "560868": {
+      "fromNode": 205395,
+      "toNode": 205392,
+      "lengthMeters": 51.1,
+      "witnesses": [
+        {
+          "wayId": 95660739,
+          "beginMeters": 0.0,
+          "endMeters": 51.16284255049865,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320903146981387,
+          "maxVertexDeviationMeters": 1.2870488561116407
+        }
+      ]
+    },
+    "560872": {
+      "fromNode": 205398,
+      "toNode": 205399,
+      "lengthMeters": 37.9,
+      "witnesses": [
+        {
+          "wayId": 95660746,
+          "beginMeters": 0.0,
+          "endMeters": 37.95440522490118,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090273377104,
+          "maxVertexDeviationMeters": 0.4342411381854171
+        }
+      ]
+    },
+    "560873": {
+      "fromNode": 205399,
+      "toNode": 25624,
+      "lengthMeters": 12.4,
+      "witnesses": [
+        {
+          "wayId": 1462398363,
+          "beginMeters": 0.0,
+          "endMeters": 12.402540064669267,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090275098815,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "580547": {
+      "fromNode": 213159,
+      "toNode": 213160,
+      "lengthMeters": 46.5,
+      "witnesses": [
+        {
+          "wayId": 96083730,
+          "beginMeters": 0.0,
+          "endMeters": 46.55253826515575,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090449852084,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "580548": {
+      "fromNode": 213160,
+      "toNode": 213221,
+      "lengthMeters": 28.0,
+      "witnesses": [
+        {
+          "wayId": 944464859,
+          "beginMeters": 0.0,
+          "endMeters": 28.10177138896581,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320904687908205,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "580549": {
+      "fromNode": 213161,
+      "toNode": 213162,
+      "lengthMeters": 48.5,
+      "witnesses": [
+        {
+          "wayId": 96083732,
+          "beginMeters": 0.0,
+          "endMeters": 48.49502434458236,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320904214439647,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "580550": {
+      "fromNode": 213162,
+      "toNode": 1726059,
+      "lengthMeters": 189.6,
+      "witnesses": [
+        {
+          "wayId": 944464856,
+          "beginMeters": 0.0,
+          "endMeters": 189.95285190688682,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320903870098554,
+          "maxVertexDeviationMeters": 2.0018041805384947
+        }
+      ]
+    },
+    "580561": {
+      "fromNode": 213167,
+      "toNode": 213180,
+      "lengthMeters": 133.4,
+      "witnesses": [
+        {
+          "wayId": 944464860,
+          "beginMeters": 0.0,
+          "endMeters": 133.46197690144587,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320907976348503,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "580588": {
+      "fromNode": 213177,
+      "toNode": 2417897,
+      "lengthMeters": 75.1,
+      "witnesses": [
+        {
+          "wayId": 944464857,
+          "beginMeters": 0.0,
+          "endMeters": 75.29812690805257,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320903740970574,
+          "maxVertexDeviationMeters": 1.3686345417834491
+        }
+      ]
+    },
+    "580592": {
+      "fromNode": 213180,
+      "toNode": 213181,
+      "lengthMeters": 208.7,
+      "witnesses": [
+        {
+          "wayId": 96083800,
+          "beginMeters": 0.0,
+          "endMeters": 208.91531007247573,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090962055943,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "580593": {
+      "fromNode": 213181,
+      "toNode": 213182,
+      "lengthMeters": 267.1,
+      "witnesses": [
+        {
+          "wayId": 96083800,
+          "beginMeters": 208.9172870040763,
+          "endMeters": 476.457881805306,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320912306377664,
+          "maxVertexDeviationMeters": 1.5919835774650175
+        }
+      ]
+    },
+    "580594": {
+      "fromNode": 213182,
+      "toNode": 213183,
+      "lengthMeters": 202.1,
+      "witnesses": [
+        {
+          "wayId": 96083800,
+          "beginMeters": 476.4647833258683,
+          "endMeters": 678.5926517228875,
+          "reversed": false,
+          "continuousBoundMeters": 2.432091470810507,
+          "maxVertexDeviationMeters": 1.431159220510557
+        }
+      ]
+    },
+    "580595": {
+      "fromNode": 213183,
+      "toNode": 213184,
+      "lengthMeters": 104.7,
+      "witnesses": [
+        {
+          "wayId": 96083800,
+          "beginMeters": 678.6009831275951,
+          "endMeters": 783.5021946092276,
+          "reversed": false,
+          "continuousBoundMeters": 2.432091599935094,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "580596": {
+      "fromNode": 213184,
+      "toNode": 2417899,
+      "lengthMeters": 207.3,
+      "witnesses": [
+        {
+          "wayId": 944464863,
+          "beginMeters": 0.0,
+          "endMeters": 207.4581717662989,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320918228893205,
+          "maxVertexDeviationMeters": 0.1477801644458106
+        }
+      ]
+    },
+    "580616": {
+      "fromNode": 213192,
+      "toNode": 213193,
+      "lengthMeters": 233.2,
+      "witnesses": [
+        {
+          "wayId": 96083843,
+          "beginMeters": 0.0,
+          "endMeters": 233.47508732617226,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090052997599,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "580617": {
+      "fromNode": 213193,
+      "toNode": 213194,
+      "lengthMeters": 203.5,
+      "witnesses": [
+        {
+          "wayId": 96083843,
+          "beginMeters": 233.4723568060944,
+          "endMeters": 437.14952349380656,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320898308952623,
+          "maxVertexDeviationMeters": 1.1506624801925828e-13
+        }
+      ]
+    },
+    "580618": {
+      "fromNode": 213194,
+      "toNode": 213195,
+      "lengthMeters": 256.0,
+      "witnesses": [
+        {
+          "wayId": 96083843,
+          "beginMeters": 437.14830292971766,
+          "endMeters": 693.5717851039207,
+          "reversed": false,
+          "continuousBoundMeters": 2.432089953998634,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "580619": {
+      "fromNode": 213195,
+      "toNode": 213196,
+      "lengthMeters": 472.0,
+      "witnesses": [
+        {
+          "wayId": 96083843,
+          "beginMeters": 693.5787722869851,
+          "endMeters": 1166.000292492903,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090543684834,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "580620": {
+      "fromNode": 213196,
+      "toNode": 573802,
+      "lengthMeters": 172.7,
+      "witnesses": [
+        {
+          "wayId": 151266884,
+          "beginMeters": 0.0,
+          "endMeters": 172.91592553728125,
+          "reversed": false,
+          "continuousBoundMeters": 2.43209079591316,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "580630": {
+      "fromNode": 213201,
+      "toNode": 213161,
+      "lengthMeters": 221.6,
+      "witnesses": [
+        {
+          "wayId": 944464861,
+          "beginMeters": 0.0,
+          "endMeters": 221.87007053748488,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320905798405192,
+          "maxVertexDeviationMeters": 0.9486066973656886
+        }
+      ]
+    },
+    "580683": {
+      "fromNode": 213221,
+      "toNode": 2417898,
+      "lengthMeters": 205.8,
+      "witnesses": [
+        {
+          "wayId": 944464862,
+          "beginMeters": 0.0,
+          "endMeters": 206.08158440956677,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090614274477,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "581418": {
+      "fromNode": 213483,
+      "toNode": 1123778,
+      "lengthMeters": 237.5,
+      "witnesses": [
+        {
+          "wayId": 258026378,
+          "beginMeters": 0.0,
+          "endMeters": 237.75533025419986,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320922403874343,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "581467": {
+      "fromNode": 213501,
+      "toNode": 213511,
+      "lengthMeters": 254.3,
+      "witnesses": [
+        {
+          "wayId": 944464866,
+          "beginMeters": 0.0,
+          "endMeters": 254.62270829439456,
+          "reversed": false,
+          "continuousBoundMeters": 2.432092113847188,
+          "maxVertexDeviationMeters": 1.5259941390550529
+        }
+      ]
+    },
+    "581483": {
+      "fromNode": 213510,
+      "toNode": 573812,
+      "lengthMeters": 43.0,
+      "witnesses": [
+        {
+          "wayId": 151266886,
+          "beginMeters": 0.0,
+          "endMeters": 43.08762803003422,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320920992132584,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "581484": {
+      "fromNode": 213511,
+      "toNode": 213512,
+      "lengthMeters": 43.4,
+      "witnesses": [
+        {
+          "wayId": 96093517,
+          "beginMeters": 0.0,
+          "endMeters": 43.411429119928236,
+          "reversed": false,
+          "continuousBoundMeters": 2.432092132785207,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "581485": {
+      "fromNode": 213512,
+      "toNode": 23622,
+      "lengthMeters": 161.0,
+      "witnesses": [
+        {
+          "wayId": 944464870,
+          "beginMeters": 0.0,
+          "endMeters": 161.10751583749857,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320922180061926,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "762849": {
+      "fromNode": 282161,
+      "toNode": 2800428,
+      "lengthMeters": 260.1,
+      "witnesses": [
+        {
+          "wayId": 1318846141,
+          "beginMeters": 0.0,
+          "endMeters": 260.4788127878149,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090272516249,
+          "maxVertexDeviationMeters": 0.1952147163383972
+        }
+      ]
+    },
+    "762856": {
+      "fromNode": 282166,
+      "toNode": 56346,
+      "lengthMeters": 194.2,
+      "witnesses": [
+        {
+          "wayId": 1462398361,
+          "beginMeters": 0.0,
+          "endMeters": 194.51929095835146,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320904636257112,
+          "maxVertexDeviationMeters": 0.7893898797210444
+        }
+      ]
+    },
+    "774941": {
+      "fromNode": 286803,
+      "toNode": 2179817,
+      "lengthMeters": 72.6,
+      "witnesses": [
+        {
+          "wayId": 914925033,
+          "beginMeters": 0.0,
+          "endMeters": 72.66574079338952,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320903344977873,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "775043": {
+      "fromNode": 286852,
+      "toNode": 2179649,
+      "lengthMeters": 126.0,
+      "witnesses": [
+        {
+          "wayId": 914925031,
+          "beginMeters": 0.0,
+          "endMeters": 126.18790026842514,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090271655394,
+          "maxVertexDeviationMeters": 0.8828818572506437
+        }
+      ]
+    },
+    "1080505": {
+      "fromNode": 399245,
+      "toNode": 1807990,
+      "lengthMeters": 206.8,
+      "witnesses": [
+        {
+          "wayId": 506205409,
+          "beginMeters": 0.0,
+          "endMeters": 207.0934753775154,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320934988834937,
+          "maxVertexDeviationMeters": 0.8711550008287544
+        }
+      ]
+    },
+    "1080508": {
+      "fromNode": 399248,
+      "toNode": 399245,
+      "lengthMeters": 186.8,
+      "witnesses": [
+        {
+          "wayId": 245329799,
+          "beginMeters": 0.0,
+          "endMeters": 186.7943376073457,
+          "reversed": false,
+          "continuousBoundMeters": 2.432093221707571,
+          "maxVertexDeviationMeters": 0.19748625270594763
+        }
+      ]
+    },
+    "1289131": {
+      "fromNode": 477441,
+      "toNode": 477442,
+      "lengthMeters": 213.9,
+      "witnesses": [
+        {
+          "wayId": 138504050,
+          "beginMeters": 0.0,
+          "endMeters": 214.1897686964227,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090626326356,
+          "maxVertexDeviationMeters": 1.7380625514275057
+        }
+      ]
+    },
+    "1289132": {
+      "fromNode": 477442,
+      "toNode": 2832777,
+      "lengthMeters": 89.8,
+      "witnesses": [
+        {
+          "wayId": 1349053984,
+          "beginMeters": 0.0,
+          "endMeters": 90.00022470767355,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090493755506,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "1289133": {
+      "fromNode": 477443,
+      "toNode": 477444,
+      "lengthMeters": 36.5,
+      "witnesses": [
+        {
+          "wayId": 138504063,
+          "beginMeters": 0.0,
+          "endMeters": 36.54251415972978,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090512694223,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "1289134": {
+      "fromNode": 477444,
+      "toNode": 2832740,
+      "lengthMeters": 286.2,
+      "witnesses": [
+        {
+          "wayId": 1348048385,
+          "beginMeters": 0.0,
+          "endMeters": 286.5066736158563,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320905875881618,
+          "maxVertexDeviationMeters": 0.1876581458866904
+        }
+      ]
+    },
+    "1289135": {
+      "fromNode": 477445,
+      "toNode": 477446,
+      "lengthMeters": 36.5,
+      "witnesses": [
+        {
+          "wayId": 138504077,
+          "beginMeters": 0.0,
+          "endMeters": 36.542637944420484,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320905540150326,
+          "maxVertexDeviationMeters": 7.160723346098895e-15
+        }
+      ]
+    },
+    "1289136": {
+      "fromNode": 477446,
+      "toNode": 477447,
+      "lengthMeters": 220.9,
+      "witnesses": [
+        {
+          "wayId": 138504087,
+          "beginMeters": 0.0,
+          "endMeters": 221.13107820574197,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320905445456837,
+          "maxVertexDeviationMeters": 5.728578676879116e-14
+        }
+      ]
+    },
+    "1289137": {
+      "fromNode": 477447,
+      "toNode": 1246304,
+      "lengthMeters": 179.2,
+      "witnesses": [
+        {
+          "wayId": 394556328,
+          "beginMeters": 0.0,
+          "endMeters": 179.45881233521888,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320904868686974,
+          "maxVertexDeviationMeters": 0.6611718072482137
+        }
+      ]
+    },
+    "1289898": {
+      "fromNode": 477727,
+      "toNode": 2812031,
+      "lengthMeters": 208.1,
+      "witnesses": [
+        {
+          "wayId": 1417234465,
+          "beginMeters": 0.0,
+          "endMeters": 208.38669446641902,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320910094022166,
+          "maxVertexDeviationMeters": 2.0014306067939924
+        }
+      ]
+    },
+    "1290120": {
+      "fromNode": 477803,
+      "toNode": 477804,
+      "lengthMeters": 203.3,
+      "witnesses": [
+        {
+          "wayId": 138512897,
+          "beginMeters": 0.0,
+          "endMeters": 203.58914425077288,
+          "reversed": false,
+          "continuousBoundMeters": 2.432091005958853,
+          "maxVertexDeviationMeters": 2.027507173890334
+        }
+      ]
+    },
+    "1290121": {
+      "fromNode": 477804,
+      "toNode": 477805,
+      "lengthMeters": 215.5,
+      "witnesses": [
+        {
+          "wayId": 138512897,
+          "beginMeters": 203.58835889418566,
+          "endMeters": 419.3487098003342,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320909474216297,
+          "maxVertexDeviationMeters": 1.3643286192076165
+        }
+      ]
+    },
+    "1290122": {
+      "fromNode": 477805,
+      "toNode": 477806,
+      "lengthMeters": 204.9,
+      "witnesses": [
+        {
+          "wayId": 138512897,
+          "beginMeters": 419.3446686780053,
+          "endMeters": 624.6176056582356,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090793330625,
+          "maxVertexDeviationMeters": 2.054920732101202
+        }
+      ]
+    },
+    "1290123": {
+      "fromNode": 477806,
+      "toNode": 477807,
+      "lengthMeters": 250.9,
+      "witnesses": [
+        {
+          "wayId": 138512897,
+          "beginMeters": 624.6131391493309,
+          "endMeters": 875.7985420330529,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090678838076,
+          "maxVertexDeviationMeters": 0.9546493650256195
+        }
+      ]
+    },
+    "1290124": {
+      "fromNode": 477807,
+      "toNode": 477808,
+      "lengthMeters": 217.2,
+      "witnesses": [
+        {
+          "wayId": 138512897,
+          "beginMeters": 875.797818723249,
+          "endMeters": 1093.1720500024462,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090665925364,
+          "maxVertexDeviationMeters": 1.5719421798963347
+        }
+      ]
+    },
+    "1290125": {
+      "fromNode": 477808,
+      "toNode": 1584692,
+      "lengthMeters": 188.1,
+      "witnesses": [
+        {
+          "wayId": 914925030,
+          "beginMeters": 0.0,
+          "endMeters": 188.3012398972004,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320906435433205,
+          "maxVertexDeviationMeters": 0.7766114358017473
+        }
+      ]
+    },
+    "1290126": {
+      "fromNode": 477809,
+      "toNode": 477810,
+      "lengthMeters": 58.9,
+      "witnesses": [
+        {
+          "wayId": 138512898,
+          "beginMeters": 0.0,
+          "endMeters": 58.95008597023635,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320904730950774,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "1290127": {
+      "fromNode": 477810,
+      "toNode": 477821,
+      "lengthMeters": 175.8,
+      "witnesses": [
+        {
+          "wayId": 138512904,
+          "beginMeters": 0.0,
+          "endMeters": 176.00838857897946,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320905514324833,
+          "maxVertexDeviationMeters": 0.09148678981683231
+        }
+      ]
+    },
+    "1290128": {
+      "fromNode": 477811,
+      "toNode": 477812,
+      "lengthMeters": 250.9,
+      "witnesses": [
+        {
+          "wayId": 138512899,
+          "beginMeters": 0.0,
+          "endMeters": 251.1452368648213,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320905264678307,
+          "maxVertexDeviationMeters": 0.06236092005032775
+        }
+      ]
+    },
+    "1290129": {
+      "fromNode": 477812,
+      "toNode": 477813,
+      "lengthMeters": 208.2,
+      "witnesses": [
+        {
+          "wayId": 138512899,
+          "beginMeters": 251.1471984298752,
+          "endMeters": 459.55680005072276,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320906116919314,
+          "maxVertexDeviationMeters": 0.47425927091348874
+        }
+      ]
+    },
+    "1290130": {
+      "fromNode": 477813,
+      "toNode": 477814,
+      "lengthMeters": 240.9,
+      "witnesses": [
+        {
+          "wayId": 138512899,
+          "beginMeters": 459.5593219990061,
+          "endMeters": 700.729334376754,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320906254655075,
+          "maxVertexDeviationMeters": 0.7171641288913627
+        }
+      ]
+    },
+    "1290131": {
+      "fromNode": 477814,
+      "toNode": 477815,
+      "lengthMeters": 200.5,
+      "witnesses": [
+        {
+          "wayId": 138512899,
+          "beginMeters": 700.7299667324988,
+          "endMeters": 901.5102316625967,
+          "reversed": false,
+          "continuousBoundMeters": 2.43209063923908,
+          "maxVertexDeviationMeters": 0.8181964464609289
+        }
+      ]
+    },
+    "1290132": {
+      "fromNode": 477815,
+      "toNode": 477816,
+      "lengthMeters": 223.5,
+      "witnesses": [
+        {
+          "wayId": 138512899,
+          "beginMeters": 901.5110510605479,
+          "endMeters": 1125.3483349979085,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320907666444183,
+          "maxVertexDeviationMeters": 1.6851793315338013
+        }
+      ]
+    },
+    "1290133": {
+      "fromNode": 477816,
+      "toNode": 477817,
+      "lengthMeters": 200.8,
+      "witnesses": [
+        {
+          "wayId": 138512899,
+          "beginMeters": 1125.3576842785415,
+          "endMeters": 1326.2409688393684,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090909544561,
+          "maxVertexDeviationMeters": 1.2054125827271454
+        }
+      ]
+    },
+    "1290134": {
+      "fromNode": 477817,
+      "toNode": 477818,
+      "lengthMeters": 193.9,
+      "witnesses": [
+        {
+          "wayId": 138512899,
+          "beginMeters": 1326.253161260259,
+          "endMeters": 1520.3813739392717,
+          "reversed": false,
+          "continuousBoundMeters": 2.43209096549931,
+          "maxVertexDeviationMeters": 1.9779337810418802
+        }
+      ]
+    },
+    "1290135": {
+      "fromNode": 477818,
+      "toNode": 2812028,
+      "lengthMeters": 27.7,
+      "witnesses": [
+        {
+          "wayId": 1327664526,
+          "beginMeters": 0.0,
+          "endMeters": 27.70180949131827,
+          "reversed": false,
+          "continuousBoundMeters": 2.43209096549931,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "1290136": {
+      "fromNode": 477819,
+      "toNode": 477820,
+      "lengthMeters": 59.1,
+      "witnesses": [
+        {
+          "wayId": 138512900,
+          "beginMeters": 0.0,
+          "endMeters": 59.10596906639187,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090443826121,
+          "maxVertexDeviationMeters": 1.464821375527116e-14
+        }
+      ]
+    },
+    "1290137": {
+      "fromNode": 477820,
+      "toNode": 2386930,
+      "lengthMeters": 28.4,
+      "witnesses": [
+        {
+          "wayId": 914925034,
+          "beginMeters": 0.0,
+          "endMeters": 28.409626633048585,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320904180005547,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "1290138": {
+      "fromNode": 477821,
+      "toNode": 573799,
+      "lengthMeters": 46.5,
+      "witnesses": [
+        {
+          "wayId": 151266876,
+          "beginMeters": 0.0,
+          "endMeters": 46.530486902980925,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320905703711757,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "1545287": {
+      "fromNode": 573790,
+      "toNode": 573791,
+      "lengthMeters": 361.7,
+      "witnesses": [
+        {
+          "wayId": 151266858,
+          "beginMeters": 0.0,
+          "endMeters": 361.9584988352809,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320905669277777,
+          "maxVertexDeviationMeters": 0.2730112105879159
+        }
+      ]
+    },
+    "1545288": {
+      "fromNode": 573791,
+      "toNode": 573792,
+      "lengthMeters": 240.6,
+      "witnesses": [
+        {
+          "wayId": 151266858,
+          "beginMeters": 361.9516308834055,
+          "endMeters": 602.9556727052253,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320901106751545,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "1545289": {
+      "fromNode": 573792,
+      "toNode": 573793,
+      "lengthMeters": 248.7,
+      "witnesses": [
+        {
+          "wayId": 151266858,
+          "beginMeters": 602.9489157767284,
+          "endMeters": 851.9095696042555,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320898601646266,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "1545290": {
+      "fromNode": 573793,
+      "toNode": 573794,
+      "lengthMeters": 202.2,
+      "witnesses": [
+        {
+          "wayId": 151266858,
+          "beginMeters": 851.9080360041285,
+          "endMeters": 1054.464859230034,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320899781027503,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "1545291": {
+      "fromNode": 573794,
+      "toNode": 573795,
+      "lengthMeters": 179.2,
+      "witnesses": [
+        {
+          "wayId": 151266858,
+          "beginMeters": 1054.4733086247743,
+          "endMeters": 1233.8699520377766,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320901692134913,
+          "maxVertexDeviationMeters": 0.13491733061036862
+        }
+      ]
+    },
+    "1545292": {
+      "fromNode": 573795,
+      "toNode": 213177,
+      "lengthMeters": 185.8,
+      "witnesses": [
+        {
+          "wayId": 944464855,
+          "beginMeters": 0.0,
+          "endMeters": 185.85514376907807,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090321584974,
+          "maxVertexDeviationMeters": 1.1238932306916176
+        }
+      ]
+    },
+    "1545293": {
+      "fromNode": 573796,
+      "toNode": 573797,
+      "lengthMeters": 46.1,
+      "witnesses": [
+        {
+          "wayId": 151266863,
+          "beginMeters": 0.0,
+          "endMeters": 46.13948777652232,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090535937183,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "1545294": {
+      "fromNode": 573797,
+      "toNode": 573798,
+      "lengthMeters": 78.8,
+      "witnesses": [
+        {
+          "wayId": 151266865,
+          "beginMeters": 0.0,
+          "endMeters": 78.86405659540178,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090516998476,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "1545295": {
+      "fromNode": 573798,
+      "toNode": 477819,
+      "lengthMeters": 95.6,
+      "witnesses": [
+        {
+          "wayId": 914925035,
+          "beginMeters": 0.0,
+          "endMeters": 95.66555047617398,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090484286144,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "1545296": {
+      "fromNode": 573799,
+      "toNode": 573800,
+      "lengthMeters": 279.9,
+      "witnesses": [
+        {
+          "wayId": 151266879,
+          "beginMeters": 0.0,
+          "endMeters": 280.240685113204,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320906977767134,
+          "maxVertexDeviationMeters": 0.6440391473094744
+        }
+      ]
+    },
+    "1545297": {
+      "fromNode": 573800,
+      "toNode": 573801,
+      "lengthMeters": 236.2,
+      "witnesses": [
+        {
+          "wayId": 151266879,
+          "beginMeters": 280.2429841021706,
+          "endMeters": 516.7455631807015,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320908372337033,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "1545298": {
+      "fromNode": 573801,
+      "toNode": 195804,
+      "lengthMeters": 401.4,
+      "witnesses": [
+        {
+          "wayId": 151266879,
+          "beginMeters": 516.7501141776225,
+          "endMeters": 918.5947839342741,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320913675105644,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "1545299": {
+      "fromNode": 573802,
+      "toNode": 573803,
+      "lengthMeters": 208.0,
+      "witnesses": [
+        {
+          "wayId": 151266882,
+          "beginMeters": 0.0,
+          "endMeters": 208.42605529703138,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320911850134057,
+          "maxVertexDeviationMeters": 5.859285502108464e-14
+        }
+      ]
+    },
+    "1545300": {
+      "fromNode": 573803,
+      "toNode": 573804,
+      "lengthMeters": 304.2,
+      "witnesses": [
+        {
+          "wayId": 151266882,
+          "beginMeters": 208.42688113760977,
+          "endMeters": 512.9477389718512,
+          "reversed": false,
+          "continuousBoundMeters": 2.432091800507866,
+          "maxVertexDeviationMeters": 1.5358308222143078
+        }
+      ]
+    },
+    "1545301": {
+      "fromNode": 573804,
+      "toNode": 573805,
+      "lengthMeters": 225.9,
+      "witnesses": [
+        {
+          "wayId": 151266882,
+          "beginMeters": 512.9491197497524,
+          "endMeters": 739.065583676928,
+          "reversed": false,
+          "continuousBoundMeters": 2.432092250717234,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "1545302": {
+      "fromNode": 573805,
+      "toNode": 573806,
+      "lengthMeters": 205.7,
+      "witnesses": [
+        {
+          "wayId": 151266882,
+          "beginMeters": 739.0668353142757,
+          "endMeters": 944.7953891007604,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320926036506045,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "1545303": {
+      "fromNode": 573806,
+      "toNode": 573807,
+      "lengthMeters": 211.4,
+      "witnesses": [
+        {
+          "wayId": 151266882,
+          "beginMeters": 944.797751664906,
+          "endMeters": 1156.4226567234339,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320928550062986,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "1545304": {
+      "fromNode": 573807,
+      "toNode": 573808,
+      "lengthMeters": 215.3,
+      "witnesses": [
+        {
+          "wayId": 151266882,
+          "beginMeters": 1156.4266757322594,
+          "endMeters": 1372.057244581194,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320929591635445,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "1545305": {
+      "fromNode": 573808,
+      "toNode": 573809,
+      "lengthMeters": 207.2,
+      "witnesses": [
+        {
+          "wayId": 151266882,
+          "beginMeters": 1372.0603284784327,
+          "endMeters": 1579.485998502939,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320929591635445,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "1545306": {
+      "fromNode": 573809,
+      "toNode": 195951,
+      "lengthMeters": 79.2,
+      "witnesses": [
+        {
+          "wayId": 151266882,
+          "beginMeters": 1579.483355717464,
+          "endMeters": 1658.8678204668568,
+          "reversed": false,
+          "continuousBoundMeters": 2.432092898046513,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "1545307": {
+      "fromNode": 573810,
+      "toNode": 213483,
+      "lengthMeters": 237.9,
+      "witnesses": [
+        {
+          "wayId": 151266883,
+          "beginMeters": 0.0,
+          "endMeters": 238.17872167748317,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320923720922014,
+          "maxVertexDeviationMeters": 0.7705441222987018
+        }
+      ]
+    },
+    "1545308": {
+      "fromNode": 573811,
+      "toNode": 573790,
+      "lengthMeters": 169.6,
+      "witnesses": [
+        {
+          "wayId": 151266885,
+          "beginMeters": 0.0,
+          "endMeters": 169.78549244947197,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090813130058,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "1545309": {
+      "fromNode": 573812,
+      "toNode": 23614,
+      "lengthMeters": 173.7,
+      "witnesses": [
+        {
+          "wayId": 944464867,
+          "beginMeters": 0.0,
+          "endMeters": 173.95148746044643,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320920811360445,
+          "maxVertexDeviationMeters": 1.6586062784625102
+        }
+      ]
+    },
+    "1925494": {
+      "fromNode": 720614,
+      "toNode": 720615,
+      "lengthMeters": 203.4,
+      "witnesses": [
+        {
+          "wayId": 168970759,
+          "beginMeters": 0.0,
+          "endMeters": 203.5320161829094,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320906702296017,
+          "maxVertexDeviationMeters": 1.6876694236793202
+        }
+      ]
+    },
+    "1925495": {
+      "fromNode": 720615,
+      "toNode": 720616,
+      "lengthMeters": 42.1,
+      "witnesses": [
+        {
+          "wayId": 168970759,
+          "beginMeters": 203.5334929841693,
+          "endMeters": 245.75902361076487,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090678838076,
+          "maxVertexDeviationMeters": 0.6168779274935363
+        }
+      ]
+    },
+    "1925496": {
+      "fromNode": 720616,
+      "toNode": 2832742,
+      "lengthMeters": 25.3,
+      "witnesses": [
+        {
+          "wayId": 1348048387,
+          "beginMeters": 0.0,
+          "endMeters": 25.33839458884185,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090681420618,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "1925497": {
+      "fromNode": 720617,
+      "toNode": 720618,
+      "lengthMeters": 215.8,
+      "witnesses": [
+        {
+          "wayId": 168970766,
+          "beginMeters": 0.0,
+          "endMeters": 216.17046359876267,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090096040558,
+          "maxVertexDeviationMeters": 0.8054368836375799
+        }
+      ]
+    },
+    "1925498": {
+      "fromNode": 720618,
+      "toNode": 282166,
+      "lengthMeters": 223.3,
+      "witnesses": [
+        {
+          "wayId": 168970766,
+          "beginMeters": 216.1704884102803,
+          "endMeters": 439.62463385842466,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090286289932,
+          "maxVertexDeviationMeters": 1.7434180836444104
+        }
+      ]
+    },
+    "1925499": {
+      "fromNode": 720619,
+      "toNode": 720620,
+      "lengthMeters": 224.2,
+      "witnesses": [
+        {
+          "wayId": 168970768,
+          "beginMeters": 0.0,
+          "endMeters": 224.26167735809753,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320902088129106,
+          "maxVertexDeviationMeters": 0.946276548800646
+        }
+      ]
+    },
+    "1925500": {
+      "fromNode": 720620,
+      "toNode": 720621,
+      "lengthMeters": 78.9,
+      "witnesses": [
+        {
+          "wayId": 168970768,
+          "beginMeters": 224.2602923849526,
+          "endMeters": 303.2506302550715,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320901287531784,
+          "maxVertexDeviationMeters": 1.478297021928454
+        }
+      ]
+    },
+    "1925501": {
+      "fromNode": 720621,
+      "toNode": 2834221,
+      "lengthMeters": 33.9,
+      "witnesses": [
+        {
+          "wayId": 1349054049,
+          "beginMeters": 0.0,
+          "endMeters": 33.921304138430074,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320901442486216,
+          "maxVertexDeviationMeters": 0.0539648181744984
+        }
+      ]
+    },
+    "1926122": {
+      "fromNode": 720836,
+      "toNode": 2945641,
+      "lengthMeters": 172.3,
+      "witnesses": [
+        {
+          "wayId": 1462398366,
+          "beginMeters": 0.0,
+          "endMeters": 172.50975121596878,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320909835769826,
+          "maxVertexDeviationMeters": 0.1367756558089054
+        }
+      ]
+    },
+    "2832188": {
+      "fromNode": 1072621,
+      "toNode": 1072622,
+      "lengthMeters": 172.2,
+      "witnesses": [
+        {
+          "wayId": 245329800,
+          "beginMeters": 0.0,
+          "endMeters": 172.23811843351436,
+          "reversed": false,
+          "continuousBoundMeters": 2.432092306670275,
+          "maxVertexDeviationMeters": 1.461597429300598
+        }
+      ]
+    },
+    "2832189": {
+      "fromNode": 1072622,
+      "toNode": 2945643,
+      "lengthMeters": 162.0,
+      "witnesses": [
+        {
+          "wayId": 1529763576,
+          "beginMeters": 0.0,
+          "endMeters": 162.36017165309306,
+          "reversed": false,
+          "continuousBoundMeters": 2.432091960621096,
+          "maxVertexDeviationMeters": 0.9193917369578848
+        }
+      ]
+    },
+    "2832190": {
+      "fromNode": 1072623,
+      "toNode": 1072624,
+      "lengthMeters": 263.4,
+      "witnesses": [
+        {
+          "wayId": 245330168,
+          "beginMeters": 0.0,
+          "endMeters": 263.72264801455776,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320913322163618,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "2832191": {
+      "fromNode": 1072624,
+      "toNode": 1072625,
+      "lengthMeters": 212.5,
+      "witnesses": [
+        {
+          "wayId": 245330168,
+          "beginMeters": 263.7192249424051,
+          "endMeters": 476.48107716378274,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320909594734172,
+          "maxVertexDeviationMeters": 5.54951617168815e-14
+        }
+      ]
+    },
+    "2832192": {
+      "fromNode": 1072625,
+      "toNode": 1072626,
+      "lengthMeters": 263.3,
+      "witnesses": [
+        {
+          "wayId": 245330168,
+          "beginMeters": 476.47683346601525,
+          "endMeters": 740.065491496975,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320907477058102,
+          "maxVertexDeviationMeters": 1.1296369000872588
+        }
+      ]
+    },
+    "2832193": {
+      "fromNode": 1072626,
+      "toNode": 573796,
+      "lengthMeters": 189.5,
+      "witnesses": [
+        {
+          "wayId": 245330168,
+          "beginMeters": 740.0607928934719,
+          "endMeters": 929.7296021847648,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090620300417,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "2832194": {
+      "fromNode": 1072627,
+      "toNode": 1072628,
+      "lengthMeters": 258.5,
+      "witnesses": [
+        {
+          "wayId": 245330169,
+          "beginMeters": 0.0,
+          "endMeters": 258.85633101472655,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320926716545133,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "2832195": {
+      "fromNode": 1072628,
+      "toNode": 1072629,
+      "lengthMeters": 152.1,
+      "witnesses": [
+        {
+          "wayId": 245330169,
+          "beginMeters": 258.8595844342349,
+          "endMeters": 411.0729645032694,
+          "reversed": false,
+          "continuousBoundMeters": 2.432092696617947,
+          "maxVertexDeviationMeters": 1.7989754897304107
+        }
+      ]
+    },
+    "2832196": {
+      "fromNode": 1072629,
+      "toNode": 195930,
+      "lengthMeters": 102.7,
+      "witnesses": [
+        {
+          "wayId": 944464851,
+          "beginMeters": 0.0,
+          "endMeters": 102.75463206529997,
+          "reversed": false,
+          "continuousBoundMeters": 2.432092696617947,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "2832253": {
+      "fromNode": 1072685,
+      "toNode": 1072686,
+      "lengthMeters": 200.1,
+      "witnesses": [
+        {
+          "wayId": 245338065,
+          "beginMeters": 558.8734833621347,
+          "endMeters": 759.1718068202156,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320923755354578,
+          "maxVertexDeviationMeters": 1.3688690369945047
+        }
+      ]
+    },
+    "2832254": {
+      "fromNode": 1072686,
+      "toNode": 1072687,
+      "lengthMeters": 212.7,
+      "witnesses": [
+        {
+          "wayId": 245338065,
+          "beginMeters": 759.1736973754738,
+          "endMeters": 972.0600732570709,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320925046573847,
+          "maxVertexDeviationMeters": 1.4649992046830171
+        }
+      ]
+    },
+    "2832255": {
+      "fromNode": 1072687,
+      "toNode": 1072688,
+      "lengthMeters": 242.6,
+      "witnesses": [
+        {
+          "wayId": 245338065,
+          "beginMeters": 972.0683485933911,
+          "endMeters": 1214.9234621781777,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320927611784855,
+          "maxVertexDeviationMeters": 0.25415217082221375
+        }
+      ]
+    },
+    "2832256": {
+      "fromNode": 1072688,
+      "toNode": 1072689,
+      "lengthMeters": 319.0,
+      "witnesses": [
+        {
+          "wayId": 245338065,
+          "beginMeters": 1214.942976371864,
+          "endMeters": 1534.3356964601626,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320931046389536,
+          "maxVertexDeviationMeters": 0.3539212934038357
+        }
+      ]
+    },
+    "2832257": {
+      "fromNode": 1072689,
+      "toNode": 1451309,
+      "lengthMeters": 157.3,
+      "witnesses": [
+        {
+          "wayId": 354586336,
+          "beginMeters": 0.0,
+          "endMeters": 157.66081215337832,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320932733553913,
+          "maxVertexDeviationMeters": 0.32430852932149024
+        }
+      ]
+    },
+    "2959917": {
+      "fromNode": 1123778,
+      "toNode": 213510,
+      "lengthMeters": 24.3,
+      "witnesses": [
+        {
+          "wayId": 258026378,
+          "beginMeters": 237.7534204457235,
+          "endMeters": 262.11285451171346,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320921129863686,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "3263183": {
+      "fromNode": 1246298,
+      "toNode": 1246299,
+      "lengthMeters": 236.2,
+      "witnesses": [
+        {
+          "wayId": 293433458,
+          "beginMeters": 0.0,
+          "endMeters": 236.46111495604924,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090378401324,
+          "maxVertexDeviationMeters": 0.6945755654201095
+        }
+      ]
+    },
+    "3263184": {
+      "fromNode": 1246299,
+      "toNode": 1246300,
+      "lengthMeters": 221.7,
+      "witnesses": [
+        {
+          "wayId": 293433458,
+          "beginMeters": 236.4599828739033,
+          "endMeters": 458.3588921458404,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090306089593,
+          "maxVertexDeviationMeters": 0.8083534156674027
+        }
+      ]
+    },
+    "3263185": {
+      "fromNode": 1246300,
+      "toNode": 1246301,
+      "lengthMeters": 224.7,
+      "witnesses": [
+        {
+          "wayId": 293433458,
+          "beginMeters": 458.3583378501091,
+          "endMeters": 683.352168341404,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320903164198477,
+          "maxVertexDeviationMeters": 0.8152146825173164
+        }
+      ]
+    },
+    "3263186": {
+      "fromNode": 1246301,
+      "toNode": 1246302,
+      "lengthMeters": 221.1,
+      "witnesses": [
+        {
+          "wayId": 293433458,
+          "beginMeters": 683.3534707761262,
+          "endMeters": 904.7356451248639,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320903870098554,
+          "maxVertexDeviationMeters": 0.6887286006588529
+        }
+      ]
+    },
+    "3263187": {
+      "fromNode": 1246302,
+      "toNode": 1246303,
+      "lengthMeters": 75.5,
+      "witnesses": [
+        {
+          "wayId": 293433458,
+          "beginMeters": 904.73991433532,
+          "endMeters": 980.3826470035502,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320904180005547,
+          "maxVertexDeviationMeters": 0.10755754801637653
+        }
+      ]
+    },
+    "3263188": {
+      "fromNode": 1246303,
+      "toNode": 2417887,
+      "lengthMeters": 53.0,
+      "witnesses": [
+        {
+          "wayId": 944464842,
+          "beginMeters": 0.0,
+          "endMeters": 53.128799378085574,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090440382713,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "3263190": {
+      "fromNode": 1246304,
+      "toNode": 1246305,
+      "lengthMeters": 114.4,
+      "witnesses": [
+        {
+          "wayId": 293433459,
+          "beginMeters": 0.0,
+          "endMeters": 114.52677819290511,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090467929969,
+          "maxVertexDeviationMeters": 0.714771808202338
+        }
+      ]
+    },
+    "3263191": {
+      "fromNode": 1246305,
+      "toNode": 1297163,
+      "lengthMeters": 144.4,
+      "witnesses": [
+        {
+          "wayId": 1417234471,
+          "beginMeters": 0.0,
+          "endMeters": 144.6431326527957,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320905514324833,
+          "maxVertexDeviationMeters": 1.2762226497464229
+        }
+      ]
+    },
+    "3386777": {
+      "fromNode": 1297163,
+      "toNode": 1297164,
+      "lengthMeters": 130.4,
+      "witnesses": [
+        {
+          "wayId": 306064091,
+          "beginMeters": 0.0,
+          "endMeters": 130.3808292474806,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320906719512965,
+          "maxVertexDeviationMeters": 1.347768023974725
+        }
+      ]
+    },
+    "3386778": {
+      "fromNode": 1297164,
+      "toNode": 2782401,
+      "lengthMeters": 213.7,
+      "witnesses": [
+        {
+          "wayId": 1307148718,
+          "beginMeters": 0.0,
+          "endMeters": 214.07244875493876,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090878554208,
+          "maxVertexDeviationMeters": 0.9948696581864869
+        }
+      ]
+    },
+    "3386795": {
+      "fromNode": 1297174,
+      "toNode": 2386931,
+      "lengthMeters": 53.8,
+      "witnesses": [
+        {
+          "wayId": 914925037,
+          "beginMeters": 0.0,
+          "endMeters": 53.828585180510984,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320903353586414,
+          "maxVertexDeviationMeters": 0.37663751821860486
+        }
+      ]
+    },
+    "3386872": {
+      "fromNode": 1297199,
+      "toNode": 1297200,
+      "lengthMeters": 131.8,
+      "witnesses": [
+        {
+          "wayId": 306064114,
+          "beginMeters": 0.0,
+          "endMeters": 132.05883088628767,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320906366565356,
+          "maxVertexDeviationMeters": 1.559313804283139
+        }
+      ]
+    },
+    "3386873": {
+      "fromNode": 1297200,
+      "toNode": 1297207,
+      "lengthMeters": 216.8,
+      "witnesses": [
+        {
+          "wayId": 306064124,
+          "beginMeters": 0.0,
+          "endMeters": 216.95899536172155,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090514415924,
+          "maxVertexDeviationMeters": 0.770071843456732
+        }
+      ]
+    },
+    "3386890": {
+      "fromNode": 1297207,
+      "toNode": 32103,
+      "lengthMeters": 41.2,
+      "witnesses": [
+        {
+          "wayId": 306064124,
+          "beginMeters": 216.95757361250375,
+          "endMeters": 258.25118757468624,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320904111137347,
+          "maxVertexDeviationMeters": 0.2134564490543754
+        }
+      ]
+    },
+    "3760549": {
+      "fromNode": 1451301,
+      "toNode": 1451302,
+      "lengthMeters": 254.0,
+      "witnesses": [
+        {
+          "wayId": 354586334,
+          "beginMeters": 0.0,
+          "endMeters": 254.31308738669927,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320930813973525,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "3760550": {
+      "fromNode": 1451302,
+      "toNode": 1451303,
+      "lengthMeters": 254.8,
+      "witnesses": [
+        {
+          "wayId": 354586334,
+          "beginMeters": 254.30969935087802,
+          "endMeters": 509.589127762272,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320928076620145,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "3760551": {
+      "fromNode": 1451303,
+      "toNode": 1451304,
+      "lengthMeters": 237.1,
+      "witnesses": [
+        {
+          "wayId": 354586334,
+          "beginMeters": 509.5823155093731,
+          "endMeters": 746.9702688030051,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320925330641576,
+          "maxVertexDeviationMeters": 0.8214802895344783
+        }
+      ]
+    },
+    "3760552": {
+      "fromNode": 1451304,
+      "toNode": 1072683,
+      "lengthMeters": 238.2,
+      "witnesses": [
+        {
+          "wayId": 354586334,
+          "beginMeters": 746.9634877502896,
+          "endMeters": 985.4573327695159,
+          "reversed": false,
+          "continuousBoundMeters": 2.432092357458358,
+          "maxVertexDeviationMeters": 0.943830346507903
+        }
+      ]
+    },
+    "3760553": {
+      "fromNode": 1451305,
+      "toNode": 1451306,
+      "lengthMeters": 209.3,
+      "witnesses": [
+        {
+          "wayId": 354586335,
+          "beginMeters": 0.0,
+          "endMeters": 209.57432268338152,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320936822318213,
+          "maxVertexDeviationMeters": 1.7901099543612107
+        }
+      ]
+    },
+    "3760555": {
+      "fromNode": 1451306,
+      "toNode": 1451307,
+      "lengthMeters": 200.6,
+      "witnesses": [
+        {
+          "wayId": 354586335,
+          "beginMeters": 209.57647412459977,
+          "endMeters": 410.5167860770613,
+          "reversed": false,
+          "continuousBoundMeters": 2.432093742486973,
+          "maxVertexDeviationMeters": 0.7516444105881581
+        }
+      ]
+    },
+    "3760556": {
+      "fromNode": 1451307,
+      "toNode": 1451308,
+      "lengthMeters": 200.7,
+      "witnesses": [
+        {
+          "wayId": 354586335,
+          "beginMeters": 410.51825963452734,
+          "endMeters": 611.430400394801,
+          "reversed": false,
+          "continuousBoundMeters": 2.432093742486973,
+          "maxVertexDeviationMeters": 0.9112556634162545
+        }
+      ]
+    },
+    "3760557": {
+      "fromNode": 1451308,
+      "toNode": 200169,
+      "lengthMeters": 7.7,
+      "witnesses": [
+        {
+          "wayId": 506169927,
+          "beginMeters": 0.0,
+          "endMeters": 7.756813570987593,
+          "reversed": false,
+          "continuousBoundMeters": 2.432093722688861,
+          "maxVertexDeviationMeters": 8.899114524108741e-16
+        }
+      ]
+    },
+    "3760558": {
+      "fromNode": 1451309,
+      "toNode": 1451310,
+      "lengthMeters": 190.4,
+      "witnesses": [
+        {
+          "wayId": 1462376327,
+          "beginMeters": 0.0,
+          "endMeters": 190.53932304456535,
+          "reversed": false,
+          "continuousBoundMeters": 2.432093478224479,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "3760560": {
+      "fromNode": 1451310,
+      "toNode": 1451305,
+      "lengthMeters": 12.7,
+      "witnesses": [
+        {
+          "wayId": 354586337,
+          "beginMeters": 0.0,
+          "endMeters": 12.5893974004935,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320934911363645,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "4082131": {
+      "fromNode": 1584692,
+      "toNode": 1584693,
+      "lengthMeters": 182.5,
+      "witnesses": [
+        {
+          "wayId": 394554269,
+          "beginMeters": 0.0,
+          "endMeters": 182.73138326477783,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090552293333,
+          "maxVertexDeviationMeters": 0.7033322462566991
+        }
+      ]
+    },
+    "4082132": {
+      "fromNode": 1584693,
+      "toNode": 1246298,
+      "lengthMeters": 181.8,
+      "witnesses": [
+        {
+          "wayId": 914925029,
+          "beginMeters": 0.0,
+          "endMeters": 181.92584164700907,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090460182305,
+          "maxVertexDeviationMeters": 0.9258055265341857
+        }
+      ]
+    },
+    "4422233": {
+      "fromNode": 1726059,
+      "toNode": 213192,
+      "lengthMeters": 210.7,
+      "witnesses": [
+        {
+          "wayId": 944464854,
+          "beginMeters": 0.0,
+          "endMeters": 210.97844032697378,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320902466905823,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "4584951": {
+      "fromNode": 1794873,
+      "toNode": 1807995,
+      "lengthMeters": 199.5,
+      "witnesses": [
+        {
+          "wayId": 506205415,
+          "beginMeters": 0.0,
+          "endMeters": 199.58934195408764,
+          "reversed": false,
+          "continuousBoundMeters": 2.432093618533428,
+          "maxVertexDeviationMeters": 1.1897416718170641
+        }
+      ]
+    },
+    "4615124": {
+      "fromNode": 1807974,
+      "toNode": 1807975,
+      "lengthMeters": 201.3,
+      "witnesses": [
+        {
+          "wayId": 506169923,
+          "beginMeters": 0.0,
+          "endMeters": 201.48591820989054,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320937011691637,
+          "maxVertexDeviationMeters": 1.5682598806459083
+        }
+      ]
+    },
+    "4615125": {
+      "fromNode": 1807975,
+      "toNode": 1794873,
+      "lengthMeters": 39.8,
+      "witnesses": [
+        {
+          "wayId": 506169923,
+          "beginMeters": 201.4852067899219,
+          "endMeters": 241.39688525209763,
+          "reversed": false,
+          "continuousBoundMeters": 2.432093647800269,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "4615126": {
+      "fromNode": 1807976,
+      "toNode": 200183,
+      "lengthMeters": 216.4,
+      "witnesses": [
+        {
+          "wayId": 506169924,
+          "beginMeters": 0.0,
+          "endMeters": 216.70511987415395,
+          "reversed": false,
+          "continuousBoundMeters": 2.432093673623936,
+          "maxVertexDeviationMeters": 2.061041938951639
+        }
+      ]
+    },
+    "4615155": {
+      "fromNode": 1807989,
+      "toNode": 1451301,
+      "lengthMeters": 130.2,
+      "witnesses": [
+        {
+          "wayId": 1382613494,
+          "beginMeters": 0.0,
+          "endMeters": 130.10552677918645,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320932234291663,
+          "maxVertexDeviationMeters": 0.029969572880428418
+        }
+      ]
+    },
+    "4615156": {
+      "fromNode": 1807990,
+      "toNode": 1807991,
+      "lengthMeters": 8.7,
+      "witnesses": [
+        {
+          "wayId": 506205405,
+          "beginMeters": 0.0,
+          "endMeters": 8.74453357927753,
+          "reversed": false,
+          "continuousBoundMeters": 2.432093509212997,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "4615157": {
+      "fromNode": 1807991,
+      "toNode": 1807976,
+      "lengthMeters": 102.4,
+      "witnesses": [
+        {
+          "wayId": 506205406,
+          "beginMeters": 0.0,
+          "endMeters": 102.4686616628259,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320936013176304,
+          "maxVertexDeviationMeters": 0.8250878212123857
+        }
+      ]
+    },
+    "4615158": {
+      "fromNode": 1807992,
+      "toNode": 399248,
+      "lengthMeters": 114.5,
+      "witnesses": [
+        {
+          "wayId": 506205407,
+          "beginMeters": 0.0,
+          "endMeters": 114.52974363206519,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320929617459526,
+          "maxVertexDeviationMeters": 0.7856465546439567
+        }
+      ]
+    },
+    "4615159": {
+      "fromNode": 1807993,
+      "toNode": 200203,
+      "lengthMeters": 111.5,
+      "witnesses": [
+        {
+          "wayId": 506205410,
+          "beginMeters": 0.0,
+          "endMeters": 111.34530206365646,
+          "reversed": false,
+          "continuousBoundMeters": 2.432093375790055,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "4615160": {
+      "fromNode": 1807994,
+      "toNode": 1072621,
+      "lengthMeters": 188.8,
+      "witnesses": [
+        {
+          "wayId": 506205412,
+          "beginMeters": 0.0,
+          "endMeters": 189.17887358243462,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320926768193627,
+          "maxVertexDeviationMeters": 0.7585887681411311
+        }
+      ]
+    },
+    "4615161": {
+      "fromNode": 1807995,
+      "toNode": 1807993,
+      "lengthMeters": 24.3,
+      "witnesses": [
+        {
+          "wayId": 506205414,
+          "beginMeters": 0.0,
+          "endMeters": 24.61087308660164,
+          "reversed": false,
+          "continuousBoundMeters": 2.432093409361027,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "5402202": {
+      "fromNode": 2149271,
+      "toNode": 25617,
+      "lengthMeters": 68.9,
+      "witnesses": [
+        {
+          "wayId": 770780255,
+          "beginMeters": 266.1455278338992,
+          "endMeters": 334.9896496693096,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090542823984,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "5402203": {
+      "fromNode": 2149272,
+      "toNode": 56339,
+      "lengthMeters": 120.5,
+      "witnesses": [
+        {
+          "wayId": 770780255,
+          "beginMeters": 552.7320658002726,
+          "endMeters": 673.4624445602345,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090645265016,
+          "maxVertexDeviationMeters": 0.8478846416075317
+        }
+      ]
+    },
+    "5470067": {
+      "fromNode": 2179649,
+      "toNode": 2386932,
+      "lengthMeters": 70.4,
+      "witnesses": [
+        {
+          "wayId": 914925038,
+          "beginMeters": 0.0,
+          "endMeters": 70.40872635560062,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090260464273,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "5470464": {
+      "fromNode": 2179817,
+      "toNode": 286852,
+      "lengthMeters": 169.3,
+      "witnesses": [
+        {
+          "wayId": 800460934,
+          "beginMeters": 0.0,
+          "endMeters": 169.5606132478552,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320903103938663,
+          "maxVertexDeviationMeters": 1.6037923886367393
+        }
+      ]
+    },
+    "5640556": {
+      "fromNode": 2256663,
+      "toNode": 2256664,
+      "lengthMeters": 206.1,
+      "witnesses": [
+        {
+          "wayId": 840841808,
+          "beginMeters": 0.0,
+          "endMeters": 206.5440714310229,
+          "reversed": false,
+          "continuousBoundMeters": 2.432092561470912,
+          "maxVertexDeviationMeters": 0.8021803322255839
+        }
+      ]
+    },
+    "5640557": {
+      "fromNode": 2256664,
+      "toNode": 2256665,
+      "lengthMeters": 86.3,
+      "witnesses": [
+        {
+          "wayId": 840841808,
+          "beginMeters": 206.5442210186945,
+          "endMeters": 292.7082851768259,
+          "reversed": false,
+          "continuousBoundMeters": 2.432092720720559,
+          "maxVertexDeviationMeters": 0.6262461201921505
+        }
+      ]
+    },
+    "5640558": {
+      "fromNode": 2256665,
+      "toNode": 3005641,
+      "lengthMeters": 26.3,
+      "witnesses": [
+        {
+          "wayId": 1529763555,
+          "beginMeters": 0.0,
+          "endMeters": 26.411279818076647,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320927663433243,
+          "maxVertexDeviationMeters": 0.17846701593749761
+        }
+      ]
+    },
+    "5928993": {
+      "fromNode": 2386930,
+      "toNode": 286803,
+      "lengthMeters": 181.8,
+      "witnesses": [
+        {
+          "wayId": 914925032,
+          "beginMeters": 0.0,
+          "endMeters": 181.95900818339265,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090405948619,
+          "maxVertexDeviationMeters": 0.9548818394854125
+        }
+      ]
+    },
+    "5928994": {
+      "fromNode": 2386931,
+      "toNode": 477811,
+      "lengthMeters": 163.9,
+      "witnesses": [
+        {
+          "wayId": 914925036,
+          "beginMeters": 0.0,
+          "endMeters": 164.10242920753691,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320904042269134,
+          "maxVertexDeviationMeters": 0.9001107581369753
+        }
+      ]
+    },
+    "5928995": {
+      "fromNode": 2386932,
+      "toNode": 2386933,
+      "lengthMeters": 234.2,
+      "witnesses": [
+        {
+          "wayId": 914925039,
+          "beginMeters": 0.0,
+          "endMeters": 234.4519732780427,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090296620191,
+          "maxVertexDeviationMeters": 1.1097356340144249
+        }
+      ]
+    },
+    "5928996": {
+      "fromNode": 2386933,
+      "toNode": 1297174,
+      "lengthMeters": 66.4,
+      "witnesses": [
+        {
+          "wayId": 914925039,
+          "beginMeters": 234.4525441613832,
+          "endMeters": 300.87365803383,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320903164198477,
+          "maxVertexDeviationMeters": 0.05154754503035143
+        }
+      ]
+    },
+    "5999431": {
+      "fromNode": 2417886,
+      "toNode": 213201,
+      "lengthMeters": 182.8,
+      "witnesses": [
+        {
+          "wayId": 944464841,
+          "beginMeters": 0.0,
+          "endMeters": 183.00502090699422,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320907132719567,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "5999432": {
+      "fromNode": 2417887,
+      "toNode": 477809,
+      "lengthMeters": 16.0,
+      "witnesses": [
+        {
+          "wayId": 1462398358,
+          "beginMeters": 0.0,
+          "endMeters": 16.011132870710284,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320904472695286,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "5999435": {
+      "fromNode": 2417889,
+      "toNode": 1072623,
+      "lengthMeters": 45.9,
+      "witnesses": [
+        {
+          "wayId": 944464845,
+          "beginMeters": 534.3025765287948,
+          "endMeters": 580.1691777448128,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320914010830723,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "5999441": {
+      "fromNode": 2417892,
+      "toNode": 1072627,
+      "lengthMeters": 149.6,
+      "witnesses": [
+        {
+          "wayId": 944464848,
+          "beginMeters": 0.0,
+          "endMeters": 149.45240232862596,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320924340707784,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "5999442": {
+      "fromNode": 2417893,
+      "toNode": 2417892,
+      "lengthMeters": 79.3,
+      "witnesses": [
+        {
+          "wayId": 944464850,
+          "beginMeters": 518.1424069015671,
+          "endMeters": 597.8011432837777,
+          "reversed": false,
+          "continuousBoundMeters": 2.432092224031913,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "5999443": {
+      "fromNode": 2417894,
+      "toNode": 2417895,
+      "lengthMeters": 245.2,
+      "witnesses": [
+        {
+          "wayId": 944464852,
+          "beginMeters": 225.10895271553144,
+          "endMeters": 470.685967388321,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320915310686946,
+          "maxVertexDeviationMeters": 1.365349084170279
+        }
+      ]
+    },
+    "5999444": {
+      "fromNode": 2417895,
+      "toNode": 2417896,
+      "lengthMeters": 36.8,
+      "witnesses": [
+        {
+          "wayId": 944464852,
+          "beginMeters": 470.6857325708347,
+          "endMeters": 507.5759087647417,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320910395316373,
+          "maxVertexDeviationMeters": 6.07087979554246e-14
+        }
+      ]
+    },
+    "5999445": {
+      "fromNode": 2417896,
+      "toNode": 573811,
+      "lengthMeters": 88.1,
+      "witnesses": [
+        {
+          "wayId": 944464853,
+          "beginMeters": 0.0,
+          "endMeters": 88.17344909819485,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320909698035185,
+          "maxVertexDeviationMeters": 0.9780062331343942
+        }
+      ]
+    },
+    "5999446": {
+      "fromNode": 2417897,
+      "toNode": 213159,
+      "lengthMeters": 57.0,
+      "witnesses": [
+        {
+          "wayId": 944464858,
+          "beginMeters": 0.0,
+          "endMeters": 56.944381028568365,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320904162788497,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "5999447": {
+      "fromNode": 2417898,
+      "toNode": 213167,
+      "lengthMeters": 119.0,
+      "witnesses": [
+        {
+          "wayId": 944464862,
+          "beginMeters": 206.08336813257088,
+          "endMeters": 325.22667803520835,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090704663489,
+          "maxVertexDeviationMeters": 4.7664655742347644e-14
+        }
+      ]
+    },
+    "5999448": {
+      "fromNode": 2417899,
+      "toNode": 2417900,
+      "lengthMeters": 216.5,
+      "witnesses": [
+        {
+          "wayId": 944464863,
+          "beginMeters": 207.46041808978492,
+          "endMeters": 424.33588497348893,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320919468479376,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "5999449": {
+      "fromNode": 2417900,
+      "toNode": 2417901,
+      "lengthMeters": 217.2,
+      "witnesses": [
+        {
+          "wayId": 944464863,
+          "beginMeters": 424.3387983441405,
+          "endMeters": 641.6687199190693,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320919976364364,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "5999450": {
+      "fromNode": 2417901,
+      "toNode": 213501,
+      "lengthMeters": 189.7,
+      "witnesses": [
+        {
+          "wayId": 944464863,
+          "beginMeters": 641.6706518868458,
+          "endMeters": 831.6885928143167,
+          "reversed": false,
+          "continuousBoundMeters": 2.432092044981595,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "6291462": {
+      "fromNode": 2549266,
+      "toNode": 25635,
+      "lengthMeters": 98.4,
+      "witnesses": [
+        {
+          "wayId": 1070638880,
+          "beginMeters": 207.77844383201847,
+          "endMeters": 306.2361786965756,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090527328681,
+          "maxVertexDeviationMeters": 0.4291195685919342
+        }
+      ]
+    },
+    "6808107": {
+      "fromNode": 2782400,
+      "toNode": 1297199,
+      "lengthMeters": 140.3,
+      "witnesses": [
+        {
+          "wayId": 1417234469,
+          "beginMeters": 0.0,
+          "endMeters": 140.40125282364704,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320907735311827,
+          "maxVertexDeviationMeters": 0.09199425948245162
+        }
+      ]
+    },
+    "6808108": {
+      "fromNode": 2782401,
+      "toNode": 477727,
+      "lengthMeters": 55.6,
+      "witnesses": [
+        {
+          "wayId": 1307148718,
+          "beginMeters": 214.07476748803816,
+          "endMeters": 269.7762967401978,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090924178887,
+          "maxVertexDeviationMeters": 0.6794299139951572
+        }
+      ]
+    },
+    "6847230": {
+      "fromNode": 2800427,
+      "toNode": 720614,
+      "lengthMeters": 47.1,
+      "witnesses": [
+        {
+          "wayId": 1462398354,
+          "beginMeters": 0.0,
+          "endMeters": 47.242789490644014,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090553154183,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "6847231": {
+      "fromNode": 2800428,
+      "toNode": 2800429,
+      "lengthMeters": 48.7,
+      "witnesses": [
+        {
+          "wayId": 1318846141,
+          "beginMeters": 260.4765456592205,
+          "endMeters": 309.1583382015723,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090134779185,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "6847232": {
+      "fromNode": 2800429,
+      "toNode": 720617,
+      "lengthMeters": 33.7,
+      "witnesses": [
+        {
+          "wayId": 1349054050,
+          "beginMeters": 0.0,
+          "endMeters": 33.69934145658172,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090109814296,
+          "maxVertexDeviationMeters": 0.4407456815528336
+        }
+      ]
+    },
+    "6871960": {
+      "fromNode": 2812028,
+      "toNode": 2812029,
+      "lengthMeters": 297.6,
+      "witnesses": [
+        {
+          "wayId": 1327664525,
+          "beginMeters": 0.0,
+          "endMeters": 297.93901692613326,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090968942677,
+          "maxVertexDeviationMeters": 0.049155071172730706
+        }
+      ]
+    },
+    "6871961": {
+      "fromNode": 2812029,
+      "toNode": 2812030,
+      "lengthMeters": 74.9,
+      "witnesses": [
+        {
+          "wayId": 1327664525,
+          "beginMeters": 297.93908647888514,
+          "endMeters": 372.98267127423514,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320909698035185,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "6871962": {
+      "fromNode": 2812030,
+      "toNode": 2890441,
+      "lengthMeters": 183.3,
+      "witnesses": [
+        {
+          "wayId": 1417234467,
+          "beginMeters": 0.0,
+          "endMeters": 183.49653496775187,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320909698035185,
+          "maxVertexDeviationMeters": 1.5850781457924914
+        }
+      ]
+    },
+    "6871963": {
+      "fromNode": 2812031,
+      "toNode": 2812032,
+      "lengthMeters": 273.8,
+      "witnesses": [
+        {
+          "wayId": 1327664527,
+          "beginMeters": 0.0,
+          "endMeters": 274.0809340835467,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320910094022166,
+          "maxVertexDeviationMeters": 0.84930419921875
+        }
+      ]
+    },
+    "6871964": {
+      "fromNode": 2812032,
+      "toNode": 2812033,
+      "lengthMeters": 256.7,
+      "witnesses": [
+        {
+          "wayId": 1327664527,
+          "beginMeters": 274.0809340835467,
+          "endMeters": 531.0650864272253,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320910094022166,
+          "maxVertexDeviationMeters": 0.06688287324812865
+        }
+      ]
+    },
+    "6871965": {
+      "fromNode": 2812033,
+      "toNode": 477803,
+      "lengthMeters": 28.0,
+      "witnesses": [
+        {
+          "wayId": 1327664528,
+          "beginMeters": 0.0,
+          "endMeters": 27.944611416192085,
+          "reversed": false,
+          "continuousBoundMeters": 2.432091006819694,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "6915437": {
+      "fromNode": 2832738,
+      "toNode": 2832739,
+      "lengthMeters": 25.7,
+      "witnesses": [
+        {
+          "wayId": 1348048384,
+          "beginMeters": 0.0,
+          "endMeters": 25.73364141017651,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090640960776,
+          "maxVertexDeviationMeters": 0.42705665933610126
+        }
+      ]
+    },
+    "6915438": {
+      "fromNode": 2832739,
+      "toNode": 477441,
+      "lengthMeters": 58.3,
+      "witnesses": [
+        {
+          "wayId": 1348093065,
+          "beginMeters": 0.0,
+          "endMeters": 58.31753191530311,
+          "reversed": false,
+          "continuousBoundMeters": 2.43209063923908,
+          "maxVertexDeviationMeters": 0.5808378326885861
+        }
+      ]
+    },
+    "6915439": {
+      "fromNode": 2832740,
+      "toNode": 2832741,
+      "lengthMeters": 211.9,
+      "witnesses": [
+        {
+          "wayId": 1348048385,
+          "beginMeters": 286.50810429287696,
+          "endMeters": 498.70537160958696,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320906383782317,
+          "maxVertexDeviationMeters": 1.4465608308227573
+        }
+      ]
+    },
+    "6915440": {
+      "fromNode": 2832741,
+      "toNode": 2832738,
+      "lengthMeters": 51.2,
+      "witnesses": [
+        {
+          "wayId": 1348048385,
+          "beginMeters": 498.7070621004757,
+          "endMeters": 549.9104801953664,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090640960776,
+          "maxVertexDeviationMeters": 0.6437347650008667
+        }
+      ]
+    },
+    "6915441": {
+      "fromNode": 2832742,
+      "toNode": 477445,
+      "lengthMeters": 554.9,
+      "witnesses": [
+        {
+          "wayId": 1348048386,
+          "beginMeters": 0.0,
+          "endMeters": 555.4971034683285,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090681420618,
+          "maxVertexDeviationMeters": 1.7041027419299206
+        }
+      ]
+    },
+    "6915513": {
+      "fromNode": 2832777,
+      "toNode": 2832778,
+      "lengthMeters": 88.7,
+      "witnesses": [
+        {
+          "wayId": 1348093064,
+          "beginMeters": 0.0,
+          "endMeters": 88.7080233132799,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090424887374,
+          "maxVertexDeviationMeters": 0.631014141288084
+        }
+      ]
+    },
+    "6915515": {
+      "fromNode": 2832778,
+      "toNode": 2832779,
+      "lengthMeters": 33.8,
+      "witnesses": [
+        {
+          "wayId": 1348093066,
+          "beginMeters": 0.0,
+          "endMeters": 33.93747740042906,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090361184256,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "6915516": {
+      "fromNode": 2832779,
+      "toNode": 2834216,
+      "lengthMeters": 62.2,
+      "witnesses": [
+        {
+          "wayId": 1349053985,
+          "beginMeters": 0.0,
+          "endMeters": 62.17088810260721,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320903388020576,
+          "maxVertexDeviationMeters": 0.3762626486507407
+        }
+      ]
+    },
+    "6918464": {
+      "fromNode": 2834216,
+      "toNode": 282161,
+      "lengthMeters": 56.2,
+      "witnesses": [
+        {
+          "wayId": 1349053986,
+          "beginMeters": 0.0,
+          "endMeters": 56.20448767743493,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320903026461744,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "6918465": {
+      "fromNode": 2834217,
+      "toNode": 2834218,
+      "lengthMeters": 98.8,
+      "witnesses": [
+        {
+          "wayId": 1349054028,
+          "beginMeters": 0.0,
+          "endMeters": 98.82409102502476,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320904773993344,
+          "maxVertexDeviationMeters": 0.9076167801449562
+        }
+      ]
+    },
+    "6918466": {
+      "fromNode": 2834218,
+      "toNode": 32094,
+      "lengthMeters": 97.5,
+      "witnesses": [
+        {
+          "wayId": 1349054027,
+          "beginMeters": 0.0,
+          "endMeters": 97.65768943901699,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320903878707085,
+          "maxVertexDeviationMeters": 1.5888218580782548e-14
+        }
+      ]
+    },
+    "6918471": {
+      "fromNode": 2834221,
+      "toNode": 2945638,
+      "lengthMeters": 205.0,
+      "witnesses": [
+        {
+          "wayId": 1462398355,
+          "beginMeters": 0.0,
+          "endMeters": 205.260541710753,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320902492731498,
+          "maxVertexDeviationMeters": 0.501076838569643
+        }
+      ]
+    },
+    "6996503": {
+      "fromNode": 2870205,
+      "toNode": 477443,
+      "lengthMeters": 217.4,
+      "witnesses": [
+        {
+          "wayId": 1382613492,
+          "beginMeters": 0.0,
+          "endMeters": 217.6708579749114,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320905032248654,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "7039654": {
+      "fromNode": 2890441,
+      "toNode": 32317,
+      "lengthMeters": 173.8,
+      "witnesses": [
+        {
+          "wayId": 1417234468,
+          "beginMeters": 0.0,
+          "endMeters": 173.90624040742426,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320909663601515,
+          "maxVertexDeviationMeters": 1.5295023923038695
+        }
+      ]
+    },
+    "7156396": {
+      "fromNode": 2945638,
+      "toNode": 2945639,
+      "lengthMeters": 200.8,
+      "witnesses": [
+        {
+          "wayId": 1462398355,
+          "beginMeters": 205.261910258199,
+          "endMeters": 406.3096059248126,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090358601695,
+          "maxVertexDeviationMeters": 1.0535737659398094
+        }
+      ]
+    },
+    "7156397": {
+      "fromNode": 2945639,
+      "toNode": 2800427,
+      "lengthMeters": 223.2,
+      "witnesses": [
+        {
+          "wayId": 1462398355,
+          "beginMeters": 406.3124134583314,
+          "endMeters": 629.746103765415,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090516998476,
+          "maxVertexDeviationMeters": 0.9729078028709234
+        }
+      ]
+    },
+    "7156398": {
+      "fromNode": 2945640,
+      "toNode": 25630,
+      "lengthMeters": 144.4,
+      "witnesses": [
+        {
+          "wayId": 1462398362,
+          "beginMeters": 0.0,
+          "endMeters": 144.47090851645572,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090442965269,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "7156399": {
+      "fromNode": 2945641,
+      "toNode": 2945642,
+      "lengthMeters": 65.3,
+      "witnesses": [
+        {
+          "wayId": 1462398364,
+          "beginMeters": 0.0,
+          "endMeters": 65.17389422333213,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320907356539645,
+          "maxVertexDeviationMeters": 0.2892188700972944
+        }
+      ]
+    },
+    "7156400": {
+      "fromNode": 2945642,
+      "toNode": 25612,
+      "lengthMeters": 174.4,
+      "witnesses": [
+        {
+          "wayId": 1462398365,
+          "beginMeters": 0.0,
+          "endMeters": 174.6276970760349,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090642682472,
+          "maxVertexDeviationMeters": 1.7006803136125541
+        }
+      ]
+    },
+    "7156401": {
+      "fromNode": 2945643,
+      "toNode": 2945644,
+      "lengthMeters": 219.1,
+      "witnesses": [
+        {
+          "wayId": 1462398367,
+          "beginMeters": 0.0,
+          "endMeters": 218.91725053836564,
+          "reversed": false,
+          "continuousBoundMeters": 2.432091634368253,
+          "maxVertexDeviationMeters": 1.040961914904694
+        }
+      ]
+    },
+    "7156403": {
+      "fromNode": 2945644,
+      "toNode": 720836,
+      "lengthMeters": 142.0,
+      "witnesses": [
+        {
+          "wayId": 1462398367,
+          "beginMeters": 218.91669958292925,
+          "endMeters": 361.37335077838964,
+          "reversed": false,
+          "continuousBoundMeters": 2.432091210838521,
+          "maxVertexDeviationMeters": 1.2186611170026482
+        }
+      ]
+    },
+    "7156404": {
+      "fromNode": 2945645,
+      "toNode": 3006143,
+      "lengthMeters": 55.5,
+      "witnesses": [
+        {
+          "wayId": 1530114875,
+          "beginMeters": 0.0,
+          "endMeters": 55.51190643392683,
+          "reversed": false,
+          "continuousBoundMeters": 2.432090922457202,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "7278554": {
+      "fromNode": 3005641,
+      "toNode": 1807992,
+      "lengthMeters": 12.0,
+      "witnesses": [
+        {
+          "wayId": 1529763554,
+          "beginMeters": 0.0,
+          "endMeters": 12.156702318644768,
+          "reversed": false,
+          "continuousBoundMeters": 2.432092787002674,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "7278555": {
+      "fromNode": 3005642,
+      "toNode": 1807994,
+      "lengthMeters": 71.3,
+      "witnesses": [
+        {
+          "wayId": 1529763556,
+          "beginMeters": 0.0,
+          "endMeters": 71.44902516670035,
+          "reversed": false,
+          "continuousBoundMeters": 2.43209280249718,
+          "maxVertexDeviationMeters": 1.3784582263093104
+        }
+      ]
+    },
+    "7279635": {
+      "fromNode": 3006143,
+      "toNode": 200158,
+      "lengthMeters": 60.1,
+      "witnesses": [
+        {
+          "wayId": 1530114874,
+          "beginMeters": 0.0,
+          "endMeters": 60.16213381711553,
+          "reversed": false,
+          "continuousBoundMeters": 2.4320910102630577,
+          "maxVertexDeviationMeters": 0.15101765030560177
+        }
+      ]
+    }
+  }
+}

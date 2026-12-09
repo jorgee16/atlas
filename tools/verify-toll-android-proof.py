@@ -15,6 +15,8 @@ new_expected={r['id']:r for name in ('a1-ticket-cases.csv','a1-network-cases.csv
 new_cases=set()
 ascendi_expected={r['id']:r for r in csv.DictReader((fixture_root/'ascendi-national-fixed-cases.csv').open(),delimiter=';')}
 ascendi_cases=set()
+a41_expected={r['id']:r for r in csv.DictReader((fixture_root/'a41-mainline-cases.csv').open(),delimiter=';')}
+a41_cases=set()
 classes = set()
 ikea_cases = set()
 a28_expected = {r['id']: r for r in csv.DictReader((Path(__file__).resolve().parents[1] /
@@ -98,6 +100,24 @@ for case in cases:
         if case['id'].startswith('a16-local-idanha-') and [v['chargeId'] for v in after['tollRoads']]!=['ascendi:grande-lisboa:01']:
             raise ValueError('Wrong local Idanha plaza: '+case['id'])
         new_cases.add(case['id'])
+    elif case['id'] in a41_expected:
+        expected = a41_expected[case['id']]
+        if after['tollVehicleClass'] != int(expected['class']):
+            raise ValueError('Wrong A41 vehicle class: '+case['id'])
+        if expected['expectedPricing'] == 'exact':
+            parts = case['id'].split('-')
+            stations = ([int(parts[2])] if parts[1] == 'gate' else
+                        list(range(3, 10) if parts[2] == 'east' else range(9, 2, -1)))
+            amount = float(expected['expectedAmount'])
+            if (after['tollPricing'] != 'exact' or after['tollAmount'] != amount
+                    or after['tollFreeVerified'] != (amount == 0)
+                    or [r['chargeId'] for r in after['tollRoads']] !=
+                    [f'ascendi:grande-porto:{station:02d}' for station in stations]):
+                raise ValueError('A41 price, class exemption or crossing order is wrong: '+case['id'])
+        elif (after['tollPricing'] == 'exact' or after['tollFreeVerified']
+              or after.get('tollPricingReason') != 'unreviewed_edge'):
+            raise ValueError('An unreviewed A41 approach was certified: '+case['id'])
+        a41_cases.add(case['id'])
     elif case['id'] in ascendi_expected:
         expected=ascendi_expected[case['id']]
         charge_parts=case['id'].removeprefix('national-').split('-edge-',1)[0].split('-')
@@ -121,6 +141,8 @@ if new_cases!=set(new_expected):
     raise ValueError('Missing A1/approach proof cases')
 if ascendi_cases!=set(ascendi_expected):
     raise ValueError('Missing national Ascendi road/direction/class proof cases')
+if a41_cases!=set(a41_expected):
+    raise ValueError('Missing A41 carriageway, class or unreviewed approach cases')
 if classes != {1, 2, 3, 4}:
     raise ValueError('Missing vehicle classes')
 expected_ikea={f'ikea-loures-2645-575-{origin}-class-{klass}' for origin in ('south','north') for klass in (1,2,3,4)}

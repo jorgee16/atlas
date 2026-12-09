@@ -291,7 +291,7 @@ def generate(graph, review_path, source_path, seed_path):
     return text, report
 
 
-def generate_catalog(graph, catalog_path):
+def generate_catalog(graph, catalog_path, stop_before=None):
     """Compose reviewed corridors; keep each stage hash-bound and reproducible."""
     catalog = json.loads(catalog_path.read_text())
     if catalog['schemaVersion'] != 1 or not catalog['corridors']:
@@ -302,6 +302,8 @@ def generate_catalog(graph, catalog_path):
     stages = []
     with tempfile.TemporaryDirectory() as tmp:
         for i, entry in enumerate(catalog['corridors']):
+            if entry['review'] == stop_before:
+                break
             review, source = directory / entry['review'], directory / entry['source']
             if json.loads(review.read_text())['country'] != catalog['country']:
                 raise ValueError('Cross-country corridor composition')
