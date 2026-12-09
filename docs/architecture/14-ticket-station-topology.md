@@ -137,3 +137,27 @@ journey. The independent opposite-role and identity-anchor references
 must also be internally consistent. This is evidence for edge behavior,
 not proof of the operator identity or full route tariff. The 635-case
 regression matrix remains an additional gate. No production promotions.
+
+## Directed complete-route evidence
+
+Global weak components are deliberately still required for global
+interior certification; a single ambiguous or missing boundary can
+connect most of the national graph. The separate directed corridor
+experiment instead enumerates actual Atlas routes between candidate
+and reviewed collection lanes with an explicit directed fare. It
+requires the exact entry and exit edges, rejects unknown and intermediate
+collection events, and allows new full-edge network intervals only on
+paid main carriageways bearing the same unambiguous motorway reference.
+Existing reviewed intervals must agree; previously covered free edges,
+untolled or unnamed ramps are not reclassified. A trip which cannot be
+certified reports its first blocker and up to twenty directed edges.
+
+For each eligible path the production matcher is used on the complete
+route for all four vehicle classes and compared with the literal
+published fare cells. Navigation edges, nodes, distance and ETA must
+remain unchanged. Results are experimental; neither the production
+binding nor the existing regression candidate is changed. The separately
+generated directed candidate, if any, requires independent facility
+identity and corridor coverage review before promotion. The bounded
+sample (96 route attempts, 24 per motorway, 4 per endpoint lane) is not
+an exhaustive national fare matrix.

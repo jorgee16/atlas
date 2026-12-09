@@ -785,7 +785,147 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
   writeJson(output/"experimental-event-validation.json",eventAudit);
   std::cout<<"EXPERIMENTAL_EVENT_AUDIT="<<J({{"events",promoted.size()},{"runtimeChecks",edgeChecks},{"identityConsistencyChecks",semanticChecks},{"productionPromotion",false}}).dump()<<'\n';
 
-  J summary={{"status","candidate-only"},{"implementation","native-c++"},{"graphDigests",digests},{"sourceSha256",pbfSha},{"captureSha256",captureSha},{"officialDeviceCount",all.size()},{"stationIdentities",registry.size()},{"physicalCandidates",points.size()},{"uniqueGraphWitnesses",712},{"localDirectedRoles",roles},{"localKnownRoleControls",controls},{"experimentalEvents",promoted.size()},{"experimentalStationIdentities",candidateIds.size()},{"experimentalStationIds",candidateIds},{"unknownBoundaryEdges",unknownCount},{"conflictedComponents",conflicts},{"closedPaidComponents",closed},{"newInteriorEdges",interior},{"newInteriorMeters",interiorMeters},{"missingFixedTariffs",missingFixed.size()},{"sequenceCorridors",sequences.size()},{"candidateRuntimeChecks",edgeChecks},{"candidateIdentityConsistencyChecks",semanticChecks},{"officialDDIESources",sourceReport.size()},{"officialDDIESourcesDownloaded",importedSources},{"officialDDIEStructuredSources",structuredSources},{"officialDDIERows",inventory.size()},{"officialDDIESupplementalRows",extraRows},{"officialDDIEDerivedSequences",supplementalSequences.size()},{"officialDDIEDirectGroups",directOfficialGroups},{"officialDDIEPhysicalHints",physicalHints.size()},{"physicalStationGroups",physical.size()},{"sequenceWindows",windows},{"sequenceAlignmentWitnesses",sequenceProof.size()},{"sequenceNewLanes",sequenceAddedLanes},{"shippedBindingSha256",sha(binding)},{"candidateBindingSha256",sha(candidate)}};
+  // Directed route-level proof, separate from weak-component closure.
+  // Search actual Atlas routes from the upstream node of an entry lane
+  // to the downstream node of a different exit lane. Require the exact
+  // endpoint edges, a published four-class fare, no unknown collection
+  // edge, no intermediate event, and a continuous paid motorway corridor.
+  // Never publish the resulting experimental binding automatically.
+  struct RouteGate{E edge,from,to;std::string code,role,road;bool candidate;};
+  std::map<E,RouteGate> routeGates;
+  for(const auto& row:candidates){
+    if(!row.at("experimental").get<bool>()&&!row.at("alreadyReviewed").get<bool>())continue;
+    auto id=split(row.at("event").get<std::string>(),':');
+    if(id.size()!=3||id[1]!=network)continue;
+    const auto& v=row.at("graphWitness");E e=v.at("edge");
+    if(!events.count(e)||events.at(e).size()!=1||events.at(e).front().id!=row.at("event"))continue;
+    const auto role=id[0];auto roads=row.at("localTrace").at(role=="entry"?"after":"before").at("mainlines").get<Strings>();
+    if(roads.size()!=1)continue;
+    routeGates.emplace(e,RouteGate{e,v.at("fromNode"),v.at("toNode"),id[2],role,*roads.begin(),row.at("experimental")});
+  }
+  // Read the published fare cells independently of TollTariffs::parse.
+  // An absent class or directed pair is not an implicit zero.
+  std::map<std::pair<std::string,std::string>,std::array<double,4>> fareCells;
+  const auto fareText=read(assets/"toll-fares/Portugal.csv");
+  for(const auto& l:lines(fareText)){
+    if(l.empty()||starts(l,"#")||starts(l,"network;"))continue;
+    auto c=split(l,';');if(c.size()!=7||c[0]!=network)continue;
+    std::array<double,4> values{};bool complete=true;
+    for(size_t i=0;i<4;++i){
+      size_t used=0;try{values[i]=std::stod(c[i+3],&used);}
+      catch(const std::exception&){complete=false;break;}
+      if(used!=c[i+3].size()||!std::isfinite(values[i])||values[i]<0)complete=false;
+    }
+    if(complete)fareCells.emplace(std::make_pair(c[1],c[2]),values);
+  }
+  auto fareTariffs=TollTariffs::parse(fareText,"Portugal");
+  auto fixedTariffs=TollTariffs::parse(read(assets/"toll-charges/Portugal.csv"),"Portugal");
+  auto roadTariffs=TollTariffs::parse(read(assets/"tolls/Portugal.csv"),"Portugal");
+  struct Pair{RouteGate entry,exit;double distance;};
+  std::vector<Pair> pairs;
+  for(auto& [_,a]:routeGates)if(a.role=="entry")for(auto& [__,b]:routeGates)
+    if(b.role=="exit"&&a.code!=b.code&&a.road==b.road&&(a.candidate||b.candidate)&&fareCells.count({a.code,b.code})){
+      auto d=metres(graph.point(a.to),graph.point(b.from));
+      if(d>=500&&d<=130000)pairs.push_back({a,b,d});
+    }
+  std::sort(pairs.begin(),pairs.end(),[](auto& a,auto& b){
+    return std::tie(a.distance,a.entry.edge,a.exit.edge)<std::tie(b.distance,b.entry.edge,b.exit.edge);
+  });
+  // Bound the CI and distribute the search over corridors and lane pairs.
+  // This is a coverage sample, not the exhaustive 4,220-pair price matrix.
+  std::map<std::string,size_t> attemptedByRoad;
+  std::map<E,size_t> attemptedByLane;
+  J routeProof=J::array();std::map<E,Interval> routeInterior;
+  std::set<E> routeValidatedLanes;size_t routeAttempts=0,routeExact=0,routePriceChecks=0;
+  std::map<std::string,size_t> routeRejections;
+  auto makeBinding=[&](const std::map<E,Interval>& extra){
+    std::ostringstream result;for(const auto& l:header)result<<l<<'\n';
+    result<<"kind;edge;from;to;offsetMeters;edgeLengthMeters;chargeId\n";
+    for(auto e:covered)result<<"coverage;"<<e<<";;;;;\n";
+    for(auto& [e,_]:extra)if(!covered.count(e))result<<"coverage;"<<e<<";;;;;\n";
+    for(auto& l:oldRows)result<<l<<'\n';for(auto& l:newRows)result<<l<<'\n';
+    for(auto& [e,v]:extra)result<<"network;"<<e<<';'<<v.from<<';'<<v.to<<";0.000000000;"<<number(v.hi,1)<<';'<<v.network<<'\n';
+    return result.str();
+  };
+  for(auto& p:pairs){
+    if(routeAttempts>=96)break;
+    if(attemptedByRoad[p.entry.road]>=24||attemptedByLane[p.entry.edge]>=4||attemptedByLane[p.exit.edge]>=4)continue;
+    ++routeAttempts;++attemptedByRoad[p.entry.road];++attemptedByLane[p.entry.edge];++attemptedByLane[p.exit.edge];
+    J row={{"entry",p.entry.code},{"exit",p.exit.code},{"road",p.entry.road},{"entryEdge",p.entry.edge},{"exitEdge",p.exit.edge}};
+    auto reject=[&](const std::string& reason){row["status"]="rejected";row["reason"]=reason;++routeRejections[reason];routeProof.push_back(row);};
+    RouteOptions options;options.tariffs=&roadTariffs;options.tariffCountry="Portugal";options.maxExpanded=300000;
+    auto trip=route(graph,p.entry.from,p.exit.to,options);
+    if(!trip||trip->legs.size()<3){reject("no_route");continue;}
+    row["meters"]=trip->meters;row["edgeCount"]=trip->legs.size();
+    if(trip->legs.front().edge!=p.entry.edge||trip->legs.back().edge!=p.exit.edge){reject("different_lane_selected");continue;}
+    if(trip->meters>p.distance*2.5+6000){reject("corridor_detour");continue;}
+    std::vector<std::string> expectedEvents={"entry:"+std::string(network)+":"+p.entry.code,"exit:"+std::string(network)+":"+p.exit.code};
+    std::map<E,Interval> extra;std::string problem;
+    J blockers=J::array();
+    auto block=[&](const Leg& leg,const std::string& why){
+      if(problem.empty())problem=why;
+      if(blockers.size()<20)blockers.push_back({{"edge",leg.edge},{"from",leg.from},{"to",leg.to},{"ref",leg.road.ref},{"reason",why}});
+    };
+    for(size_t i=0;i<trip->legs.size();++i){
+      const auto& leg=trip->legs[i];auto e=leg.edge;
+      if(unknown.count(e)){block(leg,"unknown_collection_boundary");continue;}
+      if(i==0||i+1==trip->legs.size())continue;
+      if(events.count(e)){block(leg,"intermediate_collection_event");continue;}
+      const auto edge=graph.edge(e);const auto flags=graph.roadFlags(edge.road);
+      const auto cls=(edge.attributes>>24)&0x7fU;
+      // Only a paid main carriageway of the same official corridor may
+      // contribute a new interval. Existing reviewed intervals can prove
+      // already mapped ramps. No blank-ref or untolled access edge is
+      // promoted based merely on its presence on a successful route.
+      bool reviewedInterval=false;
+      if(intervals.count(e)){
+        const auto& vs=intervals.at(e);
+        reviewedInterval=vs.size()==1&&vs.front().network==network&&vs.front().lo<=1e-6&&std::abs(vs.front().hi-edge.distanceDm/10.)<1e-6;
+        if(!reviewedInterval){block(leg,"conflicting_existing_interval");continue;}
+      }
+      if(!reviewedInterval){
+        const auto ref=refs(graph.road(edge.road).ref);
+        if(cls!=1||!(flags&4u)||(flags&2u)||ref!=Strings{p.entry.road}){
+          block(leg,"unproven_access_or_corridor_edge");continue;
+        }
+        // Covered-without-network could be explicitly reviewed free.
+        // Do not change any existing certification.
+        if(covered.count(e)){block(leg,"covered_without_ticket_interval");continue;}
+        extra[e]={leg.from,leg.to,0.,edge.distanceDm/10.,network};
+      }
+    }
+    if(!problem.empty()){row["blockers"]=blockers;reject(problem);continue;}
+    auto trial=TollCrossingMatcher::parse(makeBinding(extra));trial.validateGraph(graph);
+    const auto expected=fareCells.at({p.entry.code,p.exit.code});
+    J amounts=J::array();bool ok=true;
+    for(int cls=1;cls<=4;++cls){
+      auto q=*trip;q.tollVehicleClass=cls;q.tollVehicleClasses={cls};
+      const auto published=fareTariffs.entryExitFare({network,p.entry.code,p.exit.code},cls);
+      check(published&&std::abs(*published-expected[cls-1])<1e-6,"Fare parser disagrees with explicit directed cell");
+      auto applied=applyTollCharges(graph,q,&fixedTariffs,&fareTariffs,trial,digests,false);
+      if(!applied||!q.tollPriceExact||std::abs(q.tollEuros-expected[cls-1])>1e-6||
+          q.edges!=trip->edges||q.nodes!=trip->nodes||q.meters!=trip->meters||q.seconds!=trip->seconds){ok=false;break;}
+      amounts.push_back(q.tollEuros);
+    }
+    if(!ok){reject("production_matcher_or_price_rejected");continue;}
+    ++routeExact;routePriceChecks+=4;routeValidatedLanes.insert(p.entry.edge);routeValidatedLanes.insert(p.exit.edge);
+    for(auto& [e,v]:extra){
+      auto [it,inserted]=routeInterior.emplace(e,v);
+      check(inserted||(it->second.from==v.from&&it->second.to==v.to&&it->second.hi==v.hi&&it->second.network==v.network),"Conflicting route proof");
+    }
+    row["status"]="experimental_complete_quote";row["prices"]=amounts;row["interiorEdges"]=extra.size();row["routeEdges"]=trip->edges;
+    routeProof.push_back(row);
+  }
+  writeJson(output/"directed-corridor-route-proof.json",routeProof);
+  // This separate candidate cannot change the shipped binding or the
+  // earlier candidate used by the established regression matrix.
+  if(!routeInterior.empty()){
+    auto routeBinding=makeBinding(routeInterior);
+    auto merged=TollCrossingMatcher::parse(routeBinding);merged.validateGraph(graph);
+    write(output/"mainland.directed-corridor-candidate.csv",routeBinding);
+  }
+  std::cout<<"DIRECTED_ROUTE_AUDIT="<<J({{"attempted",routeAttempts},{"eligiblePairs",pairs.size()},{"completeExperimentalQuotes",routeExact},{"classPriceChecks",routePriceChecks},{"validatedEndpointLanes",routeValidatedLanes.size()},{"newInteriorEdges",routeInterior.size()},{"rejections",routeRejections},{"productionPromotion",false}}).dump()<<'\n';
+  J summary={{"status","candidate-only"},{"implementation","native-c++"},{"graphDigests",digests},{"sourceSha256",pbfSha},{"captureSha256",captureSha},{"officialDeviceCount",all.size()},{"stationIdentities",registry.size()},{"physicalCandidates",points.size()},{"uniqueGraphWitnesses",712},{"localDirectedRoles",roles},{"localKnownRoleControls",controls},{"experimentalEvents",promoted.size()},{"experimentalStationIdentities",candidateIds.size()},{"experimentalStationIds",candidateIds},{"unknownBoundaryEdges",unknownCount},{"conflictedComponents",conflicts},{"closedPaidComponents",closed},{"newInteriorEdges",interior},{"newInteriorMeters",interiorMeters},{"missingFixedTariffs",missingFixed.size()},{"sequenceCorridors",sequences.size()},{"directedRouteAttempts",routeAttempts},{"directedRouteExactCandidates",routeExact},{"directedRoutePriceChecks",routePriceChecks},{"directedRouteInteriorEdges",routeInterior.size()},{"directedRouteValidatedLanes",routeValidatedLanes.size()},{"directedRouteRejections",routeRejections},{"candidateRuntimeChecks",edgeChecks},{"candidateIdentityConsistencyChecks",semanticChecks},{"officialDDIESources",sourceReport.size()},{"officialDDIESourcesDownloaded",importedSources},{"officialDDIEStructuredSources",structuredSources},{"officialDDIERows",inventory.size()},{"officialDDIESupplementalRows",extraRows},{"officialDDIEDerivedSequences",supplementalSequences.size()},{"officialDDIEDirectGroups",directOfficialGroups},{"officialDDIEPhysicalHints",physicalHints.size()},{"physicalStationGroups",physical.size()},{"sequenceWindows",windows},{"sequenceAlignmentWitnesses",sequenceProof.size()},{"sequenceNewLanes",sequenceAddedLanes},{"shippedBindingSha256",sha(binding)},{"candidateBindingSha256",sha(candidate)}};
   writeJson(output/"summary.json",summary);std::cout<<"TICKET_NATIVE_BATCH="<<summary.dump()<<'\n';
 }
 }
