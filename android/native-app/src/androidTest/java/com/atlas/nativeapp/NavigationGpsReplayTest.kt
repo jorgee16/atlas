@@ -1281,6 +1281,12 @@ class NavigationGpsReplayTest {
                             val ids = (0 until charges.length()).map { charges.getJSONObject(it).getString("chargeId") }
                             assertEquals(stations.map { "ascendi:grande-porto:${it.toString().padStart(2,'0')}" }, ids)
                             assertEquals(row[7].toDouble() == 0.0, after.getBoolean("tollFreeVerified"))
+                        } else if(row[0].startsWith("a5-oeiras-ii-")) {
+                            val free = row[7].toDouble() == 0.0
+                            val charges = after.getJSONArray("tollRoads")
+                            assertEquals(free, after.getBoolean("tollFreeVerified"))
+                            assertEquals(if(free) 0 else 1, charges.length())
+                            if(!free) assertEquals("brisa:0505", charges.getJSONObject(0).getString("chargeId"))
                         } else if(row[7].toDouble()>0) {
                             val charges=after.getJSONArray("tollRoads")
                             if(row[0].startsWith("a28-")) {

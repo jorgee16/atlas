@@ -193,7 +193,16 @@ class ActivatedBindingIntegrityTests(unittest.TestCase):
         self.assertEqual(report['bindingsSha256'],extension['seedSha256'])
         a41=json.loads((ROOT.parent/'docs/data/issue-2/a41-fixed-proof.json').read_text())
         self.assertEqual(extension['bindingsSha256'],a41['seedSha256'])
-        self.assertEqual(a41['bindingsSha256'],hashlib.sha256(asset.read_bytes()).hexdigest())
+        oeiras=json.loads((ROOT.parent/'docs/data/issue-2/oeiras-ii-exit-proof.json').read_text())
+        self.assertEqual(a41['bindingsSha256'],oeiras['seedSha256'])
+        self.assertEqual(oeiras['bindingsSha256'],hashlib.sha256(asset.read_bytes()).hexdigest())
+        for key, name in [('reviewSha256','portugal-oeiras-ii-exit.json'),
+                          ('sourceSha256','portugal-oeiras-ii-exit.source.json')]:
+            self.assertEqual(oeiras[key],hashlib.sha256((ROOT/'toll-binding-config'/name).read_bytes()).hexdigest())
+        self.assertEqual({258179637,9588718278},{v['osmNodeId'] for v in oeiras['crossings']})
+        self.assertEqual(2,len(oeiras['crossings']))
+        self.assertEqual({'brisa:0505'},{v['chargeId'] for v in oeiras['crossings']})
+        self.assertEqual([],oeiras['networks'])
         for key, name in [('reviewSha256','portugal-a41-fixed.json'),
                           ('sourceSha256','portugal-a41-fixed.source.json')]:
             self.assertEqual(a41[key],hashlib.sha256((ROOT/'toll-binding-config'/name).read_bytes()).hexdigest())
@@ -213,8 +222,24 @@ class ActivatedBindingIntegrityTests(unittest.TestCase):
         self.assertEqual([],extension['networks'])
         tag='# reviewedTerminalSpur.portugal-elvas-terminal-review='+extension['sourceSha256']
         final_lines=asset.read_text().splitlines(keepends=True)
-        a41_edges=set(a41['edgeWitnesses'])
+        oeiras_tag=f"# reviewedCorridor.{oeiras['reviewSha256']}={oeiras['sourceSha256']}\n"
+        oeiras_events={str(x['edge']) for x in oeiras['crossings']}
+        self.assertEqual(1,final_lines.count(oeiras_tag))
+        # A subsequent fixed stage groups the A41 crossing rows before the
+        # network again. Move them back to verify the exact A41 predecessor.
         a41_event_edges={str(x['edge']) for x in a41['crossings']}
+        oeiras_predecessor=[]
+        a41_rows=[]
+        for line in final_lines:
+            kind, _, edge=line.partition(';')
+            edge=edge.split(';',1)[0]
+            if line == oeiras_tag or (kind == 'coverage' and edge in oeiras['edgeWitnesses']) or (
+                    kind == 'crossing' and edge in oeiras_events):
+                continue
+            (a41_rows if kind == 'crossing' and edge in a41_event_edges else oeiras_predecessor).append(line)
+        final_lines=oeiras_predecessor+a41_rows
+        self.assertEqual(oeiras['seedSha256'],hashlib.sha256(''.join(final_lines).encode()).hexdigest())
+        a41_edges=set(a41['edgeWitnesses'])
         a41_tag=f"# reviewedCorridor.{a41['reviewSha256']}={a41['sourceSha256']}\n"
         self.assertEqual(1,final_lines.count(a41_tag))
         predecessor_lines=[line for line in final_lines if line != a41_tag and not (

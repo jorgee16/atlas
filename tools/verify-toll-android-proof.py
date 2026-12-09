@@ -92,6 +92,11 @@ for case in cases:
             charge='brisa:0504' if case['id'].startswith('a5-oeiras-i-') else 'brisa:0502'
             if [v['chargeId'] for v in after['tollRoads']]!=[charge]:
                 raise ValueError('Wrong physical access plaza: '+case['id'])
+        if case['id'].startswith('a5-oeiras-ii-'):
+            free=float(expected['expectedAmount'])==0
+            if (after['tollFreeVerified']!=free or
+                [v['chargeId'] for v in after['tollRoads']]!=([] if free else ['brisa:0505'])):
+                raise ValueError('Incorrect Oeiras II crossing: '+case['id'])
         if case['id'].startswith(('a9-','a16-a9-')) and expected['expectedPricing']=='exact':
             if not any(v['chargeId'].startswith('pt-a9-linear:') and v['road']=='A9 / CREL' for v in after['tollRoads']):
                 raise ValueError('Missing reviewed, named A9 network charge: '+case['id'])

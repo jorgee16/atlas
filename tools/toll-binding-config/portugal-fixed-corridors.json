@@ -57,6 +57,10 @@
     {
       "review": "portugal-a41-fixed.json",
       "source": "portugal-a41-fixed.source.json"
+    },
+    {
+      "review": "portugal-oeiras-ii-exit.json",
+      "source": "portugal-oeiras-ii-exit.source.json"
     }
   ]
 }

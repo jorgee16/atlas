@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "country": "Portugal",
+  "region": "portugal",
+  "partition": "mainland",
+  "reviewed": true,
+  "geometrySimplificationMeters": 2.0,
+  "allowedHighways": [
+    "motorway_link"
+  ],
+  "sourceSha256": "824f7b2bf3bd907492dcb2d13538532c7d46e23c5aaf3680e364532d761c423f",
+  "seedSha256": "de455452ac824aaa47ac2cdb36d80ba712a233a11b07877e9e7b7a104c82b984",
+  "wayIds": [
+    1041543285,
+    320284414,
+    1335131434,
+    1335131433,
+    418240488,
+    418240483,
+    418240480,
+    320283687,
+    418240481
+  ],
+  "chargePoints": {
+    "9588718278": "brisa:0505",
+    "258179637": "brisa:0505"
+  },
+  "scope": "A5 Oeiras II westbound exit toward Cacém and Porto Salvo: audited ramp from the mainline split through the two collection lanes and the short Cacém branch. No other access or carriageway is included.",
+  "sources": [
+    "https://www.brisaconcessao.pt/noticias/detalhe-de-noticia/id/320/saida-para-oeiras-ii-da-a5-cortada-este-fim-de-semana"
+  ],
+  "reviewedOn": "2026-12-09",
+  "identityEvidence": [
+    {
+      "chargeId": "brisa:0505",
+      "name": "Oeiras II",
+      "nodes": [
+        258179637,
+        9588718278
+      ],
+      "source": "https://www.brisaconcessao.pt/noticias/detalhe-de-noticia/id/320/saida-para-oeiras-ii-da-a5-cortada-este-fim-de-semana",
+      "sourceSha256": "f1270f2408bf16d5f844807ca8b63b4960e39bbeb4e9187b45feb17963839e38",
+      "basis": "The operator identifies the tolled exit in the Lisbon–Oeiras direction, toward Cacém/Porto Salvo, including Via Verde. Both forward OSM ways share that destination and split from and rejoin the same ramp. The retained national census has exactly these two collection points on the selected source ways."
+    }
+  ],
+  "tariffEvidence": {
+    "source": "https://www.brisaconcessao.pt/Portals/0/Documentos/TabelaEcadaTaxas_23iva_25082026_v7.pdf",
+    "sourceSha256": "dca8323f964ff6702a984a1afa1737a3a32cac1b21934b46ca1d0924e0b26274",
+    "page": 13,
+    "officialCode": "0505",
+    "prices": {
+      "brisa:0505": [
+        "0.40",
+        "0.75",
+        "0.75",
+        "0.75"
+      ]
+    }
+  }
+}

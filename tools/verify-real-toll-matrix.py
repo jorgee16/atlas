@@ -46,6 +46,11 @@ def check_case(case):
                 raise ValueError('Wrong A41 facilities or encounter order: ' + case['id'])
             if after['tollFreeVerified'] != (case['expectedAmount'] == 0):
                 raise ValueError('Wrong A41 class exemption: ' + case['id'])
+        elif case['id'].startswith('a5-oeiras-ii-'):
+            free = case['expectedAmount'] == 0
+            if (after['tollFreeVerified'] != free or
+                [row['chargeId'] for row in after['tollRoads']] != ([] if free else ['brisa:0505'])):
+                raise ValueError('Incorrect Oeiras II crossing: ' + case['id'])
     elif expected == 'none':
         if pricing != 'none' or amount != 0 or after['hasTolls'] or not after['tollFreeVerified']:
             raise ValueError('Incorrect certified free traversal: ' + case['id'])
