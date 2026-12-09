@@ -201,7 +201,8 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
   auto capture=readJson(evidence/"collection-source.json");check(capture.at("sourceSha256")==pbfSha,"Wrong original OSM snapshot");
   std::map<Id,J> current,retained,points,ways;
   for(const auto& p:capture.at("points"))current.emplace(p.at("id").get<Id>(),p);
-  for(const auto& p:readJson(retainedFile).at("chargeCandidates"))retained.emplace(p.at("id").get<Id>(),p);
+  const auto retainedSource=readJson(retainedFile);
+  for(const auto& p:retainedSource.at("chargeCandidates"))retained.emplace(p.at("id").get<Id>(),p);
   check(retained.size()==735,"Retained census incomplete");
   points=current;for(const auto& [id,p]:retained)points[id]=p;
   for(const auto& w:capture.at("ways"))ways.emplace(w.at("id").get<Id>(),w);
@@ -224,10 +225,11 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
   check(digests.size()==files.size(),"Incomplete graph identity");
   for(const auto& f:files)check(digests.at(f)==sha(graphPath/f),"Wrong graph file "+f);
   std::map<Id,std::string> known;
-  auto loadReview=[&](const std::string& file){auto j=readJson(config/file);for(auto& [id,event]:j.value("chargePoints",J::object()).items()){
+  auto loadReview=[&](const std::string& file){auto j=readJson(config/file);auto charges=j.value("chargePoints",J::object());for(auto& [id,event]:charges.items()){
     auto n=std::stoull(id);auto s=event.get<std::string>();auto [it,ok]=known.emplace(n,s);check(ok||it->second==s,"Conflicting reviewed node");
   }};
-  loadReview("portugal-a5-mainline.json");for(const auto& c:readJson(config/"portugal-fixed-corridors.json").at("corridors"))loadReview(c.at("review").get<std::string>());
+  loadReview("portugal-a5-mainline.json");const auto reviews=readJson(config/"portugal-fixed-corridors.json");
+  for(const auto& c:reviews.at("corridors"))loadReview(c.at("review").get<std::string>());
   std::map<std::string,Station> registry;
   auto names=readJson(repo/"docs/data/toll-candidates/Portugal.audit.json").at("stations");
   for(const auto& l:lines(read(assets/"toll-fares/Portugal.csv"))){
