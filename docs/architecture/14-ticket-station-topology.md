@@ -110,3 +110,30 @@ The manifest lists all sixteen links on the IMT DDIE index. Brisa and Brisal reu
 C++ adapters preserve Ascendi Norte/Grande Lisboa named station IDs and chainage, AEDL station codes/decimal coordinates and direction strings, anonymous Oeste chainage/items, and historical directional devices. Duplicate AEDL IDs are retained by row occurrence. Inconsistent A42 source labels are retained, not silently mapped to A32. Missing direction/GPS is not fabricated. Oeste item numbers are not tariff codes; its anonymous chainages are separately exported for a verified crosswalk. Generic or page-split formats retain raw rows and report partial parsing.
 
 Explicit station codes are joined only to published ticket identities. The compiler derives corridor sequences from unambiguous official chainages, splitting coincident PV/Nó cases. Direct official station names can seed unique entry/exit groups even without GPS. Other electronic devices contribute physical location hints only; a historical DDIE does not imply a currently charged road. No production bindings are modified.
+
+## Audited national evidence snapshot
+
+Run 48425777774 / artifact 16344905919 provides all sixteen PDFs and
+1,229 source records. The audited manifest pins each original PDF SHA-256
+and its actual row count, including Brisa 781 and Brisal 73. The workflow
+recovers this snapshot and re-extracts the tables using native Poppler;
+changed or missing evidence fails the audit, rather than silently
+reducing national coverage.
+
+Algarve's longitude column and Beira Interior's latitude column occur on
+separate PDF pages. The dedicated C++ adapters require the audited
+continuation heading and equal row counts, and join in table order.
+Norte Litoral decimal coordinates and Lusoponte's DMS variations are
+parsed explicitly. Historical devices without GPS remain valid extracted
+records with missing coordinates, not fabricated coordinates or tariff
+identities. The electronic source inventory does not establish whether
+a charge is still in force.
+
+A candidate-specific runtime audit now checks every experimental event
+against the exact graph and the production TollCrossingMatcher, including
+full crossing, the intervals before and after the crossing, a reversed
+edge, and an isolated event that cannot constitute a complete ticket
+journey. The independent opposite-role and identity-anchor references
+must also be internally consistent. This is evidence for edge behavior,
+not proof of the operator identity or full route tariff. The 635-case
+regression matrix remains an additional gate. No production promotions.

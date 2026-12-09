@@ -3,6 +3,8 @@
 #include "ticket_association_batch.hpp"
 #include "ticket_sequence_alignment.hpp"
 #include "ticket_official_inventory.hpp"
+#include "ticket_ddie_audit.hpp"
+#include "atlas/toll_crossings.hpp"
 #include <nlohmann/json.hpp>
 #include <openssl/evp.h>
 #include <proj.h>
@@ -216,7 +218,25 @@ void selfTest(){
     auto d=parseRow("electronic","2521 A25 W/E 25+621 8°30'34.00\" 40°41'12.00\"");
     check(d.at("chainageMeters")==25621&&d.at("coordinate").size()==2&&d.at("stationCode").is_null(),"Historical electronic device is not ticket identity");
   }
-  std::cout<<"Native station identity, grouping, sequence alignment and national DDIE import self-tests passed\n";
+  {
+    using namespace atlas::ticket_inventory;
+    auto a=parseAuditedDocument("algarve","generic",
+      "2205 Odiáxere O-E 9.100 37°10'10.80\"N\n\fCoord GPS (Long. Graus)\n8°39'35.94\"W\n");
+    check(a.size()==1&&a[0]["coordinate"].size()==2&&a[0]["chainageMeters"]==9100,"Algarve split-page coordinate");
+    auto b=parseAuditedDocument("beira-interior","electronic",
+      "232091 PdC A23 - Guarda Sul (km 209+000) S/N S/N 209+000 7° 14' 5.31\" O\n\fCoord. GPS (P)\n40° 30' 34.49\" N\n");
+    check(b.size()==1&&b[0]["coordinate"].size()==2,"Beira Interior split-page coordinate");
+    auto c=parseAuditedDocument("norte-litoral","generic",
+      "2803 2 Sul --> Norte 15+764 \"41.2662239074707\" \"-8.70164775848389\"\n");
+    check(c.size()==1&&c[0]["coordinate"].size()==2&&c[0]["stationCode"].is_null(),"Norte Litoral decimal coordinates");
+    auto d=parseAuditedDocument("lusoponte","generic",
+      "0099014 14 Sul/Norte 5,1 38 40'33,58'' 9o10'25,34''\n");
+    check(d.size()==1&&d[0]["coordinate"].size()==2&&d[0]["facilityCode"]=="0099","Lusoponte coordinate layout");
+    bool rejected=false;try{parseAuditedDocument("algarve","generic","2205 Odiáxere O-E 9.100 37°10'10.80\"N\n\fCoord GPS (Long. Graus)\n");}
+    catch(const std::exception&){rejected=true;}
+    check(rejected,"Do not join a partial continuation page");
+  }
+  std::cout<<"Native station identity, grouping, sequence alignment and national DDIE source audit self-tests passed\n";
 }
 void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,const fs::path& evidence,
     const fs::path& output,GraphStep geometry,GraphStep stations,GraphStep topology){
@@ -284,6 +304,8 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
   std::map<std::string,std::set<double>> anonymousChainages;
   size_t importedSources=0,structuredSources=0,extraRows=0;
   const auto sourceDir=output/"official-ddie";
+  const auto auditedSources=readJson(config/"portugal-imt-ddie-audited.json");
+  check(auditedSources.at("schemaVersion")==1&&auditedSources.at("documents").size()==16,"Invalid pinned DDIE evidence");
   for(const auto& line:lines(read(config/"portugal-imt-ddie-sources.tsv"))){
     if(line.empty()||starts(line,"#"))continue;
     auto c=split(line,'\t');check(c.size()==5,"Invalid national DDIE manifest");
@@ -294,6 +316,9 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
       report["status"]=fs::exists(status)?read(status):"unavailable";sourceReport.push_back(report);continue;
     }
     ++importedSources;report["sha256"]=sha(pdf);report["textSha256"]=sha(txt);
+    const auto& audited=auditedSources.at("documents").at(key);
+    check(report["sha256"]==audited.at("sha256"),"DDIE source changed since audit: "+key);
+    report["pinnedPdfVerified"]=true;
     if(format=="baseline"){
       const std::string baselineOwner=key=="brisa"?"Brisa":"Brisal";
       check(report["sha256"]==(key=="brisa"?brisaSha:brisalSha),"Baseline official PDF changed");
@@ -301,11 +326,13 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
         ++count;J r={{"concession",key},{"sourceId",d.id},{"stationCode",d.code},{"roads",refs(d.road)},{"role",d.role},{"chainageMeters",km(d.chainage)?J(*km(d.chainage)):J(nullptr)},{"coordinate",d.coord?J::array({d.coord->lat,d.coord->lon}):J(nullptr)},{"kind","station_device"},{"parseStatus","structured"}};
         inventory.push_back(r);if(auto k=km(d.chainage))for(auto& road:refs(d.road))officialChainages[road][d.code].insert(*k);
       }
+      check(count==audited.at("rows").get<size_t>(),"Baseline row count changed: "+key);
       report["rows"]=count;report["structuredRows"]=count;report["status"]="parsed";++structuredSources;sourceReport.push_back(report);continue;
     }
     size_t count=0,structured=0;std::map<std::string,size_t> occurrences;
-    for(const auto& row:lines(read(txt))){
-      auto r=atlas::ticket_inventory::parseRow(format,row);if(r.is_null())continue;
+    auto extracted=atlas::ticket_inventory::parseAuditedDocument(key,format,read(txt));
+    check(extracted.size()==audited.at("rows").get<size_t>(),"Audited source row count changed: "+key);
+    for(auto r:extracted){
       ++count;++extraRows;auto sid=r.at("sourceId").get<std::string>();r["concession"]=key;r["sourceRowOccurrence"]=++occurrences[sid];
       if(r.at("parseStatus")=="structured"||r.at("parseStatus")=="chainage_and_coordinate")++structured;
       auto roads=r.at("roads").get<Strings>();
@@ -360,7 +387,8 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
   writeJson(output/"official-ddie-sources.json",sourceReport);
   writeJson(output/"official-ddie-derived-sequences.json",supplementalSequences);
   writeJson(output/"official-ddie-anonymous-chainages.json",anonymousChainages);
-  check(sourceReport.size()==16,"Expected all 16 IMT source entries");
+  check(sourceReport.size()==16&&importedSources==16,"All 16 audited IMT PDFs required");
+  check(inventory.size()==auditedSources.at("sourceRows").get<size_t>(),"National source inventory row count changed");
   std::cout<<"DDIE_IMPORT="<<J({{"sources",sourceReport.size()},{"downloaded",importedSources},{"structuredSources",structuredSources},{"rows",inventory.size()},{"supplementalRows",extraRows},{"derivedSequences",supplementalSequences.size()}}).dump()<<'\n';
   std::map<std::string,double> calibrated;auto a1=readJson(config/"portugal-a1-coimbra-fatima.json"),a1source=readJson(config/"portugal-a1-coimbra-fatima.source.json");
   for(const auto& [node,ev]:a1.at("chargePoints").items()){
@@ -717,7 +745,47 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
   std::ostringstream payload;for(auto& l:header)payload<<l<<'\n';payload<<"kind;edge;from;to;offsetMeters;edgeLengthMeters;chargeId\n";
   for(auto e:covered)payload<<"coverage;"<<e<<";;;;;\n";for(auto& l:oldRows)payload<<l<<'\n';for(auto& l:newRows)payload<<l<<'\n';
   auto candidate=output/"mainland.topology-candidate.csv";write(candidate,payload.str());
-  J summary={{"status","candidate-only"},{"implementation","native-c++"},{"graphDigests",digests},{"sourceSha256",pbfSha},{"captureSha256",captureSha},{"officialDeviceCount",all.size()},{"stationIdentities",registry.size()},{"physicalCandidates",points.size()},{"uniqueGraphWitnesses",712},{"localDirectedRoles",roles},{"localKnownRoleControls",controls},{"experimentalEvents",promoted.size()},{"experimentalStationIdentities",candidateIds.size()},{"experimentalStationIds",candidateIds},{"unknownBoundaryEdges",unknownCount},{"conflictedComponents",conflicts},{"closedPaidComponents",closed},{"newInteriorEdges",interior},{"newInteriorMeters",interiorMeters},{"missingFixedTariffs",missingFixed.size()},{"sequenceCorridors",sequences.size()},{"officialDDIESources",sourceReport.size()},{"officialDDIESourcesDownloaded",importedSources},{"officialDDIEStructuredSources",structuredSources},{"officialDDIERows",inventory.size()},{"officialDDIESupplementalRows",extraRows},{"officialDDIEDerivedSequences",supplementalSequences.size()},{"officialDDIEDirectGroups",directOfficialGroups},{"officialDDIEPhysicalHints",physicalHints.size()},{"physicalStationGroups",physical.size()},{"sequenceWindows",windows},{"sequenceAlignmentWitnesses",sequenceProof.size()},{"sequenceNewLanes",sequenceAddedLanes},{"shippedBindingSha256",sha(binding)},{"candidateBindingSha256",sha(candidate)}};
+  // Test actual production crossing matcher on EVERY experimental event,
+  // using the candidate CSV and the exact installed graph. This is an edge
+  // behavior proof, not a complete trip or independent tariff identity proof.
+  auto matcher=TollCrossingMatcher::parse(payload.str());matcher.validateGraph(graph);
+  J eventAudit=J::array();
+  std::map<Id,J> laneIndex;
+  for(const auto& r:candidates)laneIndex[r.at("osmNode").get<Id>()]=r;
+  size_t edgeChecks=0,semanticChecks=0;
+  for(const auto& row:promoted){
+    const auto& v=row.at("graphWitness");auto id=row.at("event").get<std::string>();
+    E e=v.at("edge"),a=v.at("fromNode"),b=v.at("toNode");double offset=std::stod(number(v.at("offsetMeters").get<double>())),length=v.at("lengthMeters");
+    auto n=row.at("osmNode").get<Id>();
+    check(a<graph.nodeCount()&&e>=graph.offset(a)&&e<graph.offset(a+1)&&graph.edge(e).target==b,"Candidate directed edge mismatch");
+    check(graph.edge(e).allows(Profile::drive)&&std::abs(graph.edge(e).distanceDm/10.-length)<1e-6&&offset>=0&&offset<length,"Candidate graph length/offset mismatch");
+    auto role=id.substr(0,id.find(':')),identity=id.substr(id.find(':')+1);
+    check(registry.count(identity)&&registry.at(identity).roles.count(role),"Candidate has no published fare identity");
+    auto opposite=row.at("oppositeLane").get<Id>(),identityAnchor=row.at("identityAnchor").get<Id>();
+    check(laneIndex.count(opposite)&&laneIndex.count(identityAnchor),"Candidate missing independent station witness");
+    const auto otherId=laneIndex.at(opposite).at("event").get<std::string>();
+    check(otherId.substr(otherId.find(':')+1)==identity&&otherId.substr(0,otherId.find(':'))!=role,"Wrong opposite-role station witness");
+    const auto anchorId=laneIndex.at(identityAnchor).at("event").get<std::string>();
+    check(anchorId.substr(anchorId.find(':')+1)==identity&&!laneIndex.at(identityAnchor).at("directEvidence").get<std::string>().empty(),"Wrong station identity witness");
+    check(metres(gatePoint(points.at(n)),gatePoint(points.at(opposite)))<=150&&metres(gatePoint(points.at(n)),gatePoint(points.at(identityAnchor)))<=150,"Station witness outside grouping bound");
+    ++semanticChecks;
+    auto test=[&](E from,E to,double lo,double hi){return matcher.match(digests,"Portugal",{{e,from,to,lo,hi,"",true}});};
+    auto full=test(a,b,0.,length);
+    check(full&&full->complete&&full->chargeIds==std::vector<std::string>{id},"Full crossing not recognized: "+id);++edgeChecks;
+    auto before=test(a,b,0.,offset);
+    check(before&&before->chargeIds.empty(),"Charge incorrectly counted before gate: "+id);++edgeChecks;
+    const auto afterStart=offset+(length-offset)*.5;
+    auto after=test(a,b,afterStart,length);
+    check(after&&after->chargeIds.empty(),"Charge incorrectly counted after gate: "+id);++edgeChecks;
+    auto wrong=test(b,a,0.,length);
+    check(!wrong,"Reversed edge accepted: "+id);++edgeChecks;
+    check(!entryExitJourneys({id}),"Single ticket event produced a complete journey");++edgeChecks;
+    eventAudit.push_back({{"event",id},{"osmNode",n},{"edge",e},{"sourceWay",v.at("sourceWay")},{"identityAnchor",identityAnchor},{"oppositeLane",opposite},{"graphAndMatcherChecks","passed"},{"identityChecks","internal_consistency_only"},{"independentTariffIdentity","pending"},{"completePaidRoute","pending"}});
+  }
+  writeJson(output/"experimental-event-validation.json",eventAudit);
+  std::cout<<"EXPERIMENTAL_EVENT_AUDIT="<<J({{"events",promoted.size()},{"runtimeChecks",edgeChecks},{"identityConsistencyChecks",semanticChecks},{"productionPromotion",false}}).dump()<<'\n';
+
+  J summary={{"status","candidate-only"},{"implementation","native-c++"},{"graphDigests",digests},{"sourceSha256",pbfSha},{"captureSha256",captureSha},{"officialDeviceCount",all.size()},{"stationIdentities",registry.size()},{"physicalCandidates",points.size()},{"uniqueGraphWitnesses",712},{"localDirectedRoles",roles},{"localKnownRoleControls",controls},{"experimentalEvents",promoted.size()},{"experimentalStationIdentities",candidateIds.size()},{"experimentalStationIds",candidateIds},{"unknownBoundaryEdges",unknownCount},{"conflictedComponents",conflicts},{"closedPaidComponents",closed},{"newInteriorEdges",interior},{"newInteriorMeters",interiorMeters},{"missingFixedTariffs",missingFixed.size()},{"sequenceCorridors",sequences.size()},{"candidateRuntimeChecks",edgeChecks},{"candidateIdentityConsistencyChecks",semanticChecks},{"officialDDIESources",sourceReport.size()},{"officialDDIESourcesDownloaded",importedSources},{"officialDDIEStructuredSources",structuredSources},{"officialDDIERows",inventory.size()},{"officialDDIESupplementalRows",extraRows},{"officialDDIEDerivedSequences",supplementalSequences.size()},{"officialDDIEDirectGroups",directOfficialGroups},{"officialDDIEPhysicalHints",physicalHints.size()},{"physicalStationGroups",physical.size()},{"sequenceWindows",windows},{"sequenceAlignmentWitnesses",sequenceProof.size()},{"sequenceNewLanes",sequenceAddedLanes},{"shippedBindingSha256",sha(binding)},{"candidateBindingSha256",sha(candidate)}};
   writeJson(output/"summary.json",summary);std::cout<<"TICKET_NATIVE_BATCH="<<summary.dump()<<'\n';
 }
 }
