@@ -253,6 +253,57 @@ static void topology(const atlas::Graph& graph,std::istream& in,std::ostream& ou
     else{mark(a,network);mark(b,"outside");states[d.root(a)].exit=true;}
   }
   for(auto e:unknown){auto it=cuts.find(e);if(it!=cuts.end()){states[d.root(it->second.first)].unknown.insert(e);states[d.root(it->second.second)].unknown.insert(e);}}
+  // Multi-source directed BFS: every certified interior must be reachable
+  // from a reviewed entry and able to reach a reviewed exit. Weak closure
+  // alone cannot establish this property. Reverse traversal uses a compact
+  // adjacency index restricted to provisionally closed components.
+  std::vector<uint8_t> reach(graph.nodeCount(),0);
+  std::vector<uint32_t> reverseOffsets(size_t(graph.nodeCount())+1,0);
+  auto interior=[&](uint32_t a,EdgeId i){
+    auto e=graph.edge(i);auto r=d.root(a);auto it=states.find(r);
+    return e.allows(atlas::Profile::drive)&&!cuts.count(i)&&
+      it!=states.end()&&it->second.closed()&&d.root(e.target)==r;
+  };
+  for(uint32_t a=0;a<graph.nodeCount();++a)
+    for(auto i=graph.offset(a);i<graph.offset(a+1);++i)
+      if(interior(a,i))++reverseOffsets[size_t(graph.edge(i).target)+1];
+  for(size_t i=1;i<reverseOffsets.size();++i)reverseOffsets[i]+=reverseOffsets[i-1];
+  std::vector<uint32_t> reverseNodes(reverseOffsets.back());
+  auto cursor=reverseOffsets;
+  for(uint32_t a=0;a<graph.nodeCount();++a)
+    for(auto i=graph.offset(a);i<graph.offset(a+1);++i)
+      if(interior(a,i))reverseNodes[cursor[graph.edge(i).target]++]=a;
+  std::queue<uint32_t> forward;
+  std::vector<uint32_t> backward;
+  for(const auto& [e,v]:events){
+    if(v.size()!=1||unknown.count(e))continue;
+    auto [role,network]=ticket(v.front());auto [a,b]=cuts.at(e);
+    auto n=role=="entry"?b:a;auto it=states.find(d.root(n));
+    if(it==states.end()||!it->second.closed()||!it->second.labels.count(network))continue;
+    if(role=="entry"&&!(reach[n]&1)){reach[n]|=1;forward.push(n);}
+    if(role=="exit"&&!(reach[n]&2)){reach[n]|=2;backward.push_back(n);}
+  }
+  while(!forward.empty()){
+    auto a=forward.front();forward.pop();
+    for(auto i=graph.offset(a);i<graph.offset(a+1);++i){
+      if(!interior(a,i))continue;auto b=graph.edge(i).target;
+      if(!(reach[b]&1)){reach[b]|=1;forward.push(b);}
+    }
+  }
+  // Iterative reverse DFS avoids recursion on the national graph.
+  while(!backward.empty()){
+    auto b=backward.back();backward.pop_back();
+    for(auto i=reverseOffsets[b];i<reverseOffsets[size_t(b)+1];++i){
+      auto a=reverseNodes[i];if(!(reach[a]&2)){reach[a]|=2;backward.push_back(a);}
+    }
+  }
+  size_t directedRejected=0;
+  for(uint32_t a=0;a<graph.nodeCount();++a){
+    for(auto i=graph.offset(a);i<graph.offset(a+1);++i){
+      if(interior(a,i)&&(!(reach[a]&1)||!(reach[graph.edge(i).target]&2)))++directedRejected;
+    }
+  }
+  std::cerr<<"Directed reachability rejected "<<directedRejected<<" interior edges\n";
   for(const auto& [r,s]:states){
     if(s.labels.empty())continue;
     out<<"{\"kind\":\"component\",\"id\":"<<r<<",\"states\":[";bool comma=false;
@@ -266,7 +317,7 @@ static void topology(const atlas::Graph& graph,std::istream& in,std::ostream& ou
     auto r=d.root(a);auto it=states.find(r);if(it==states.end()||!it->second.closed())continue;
     for(auto i=graph.offset(a),end=graph.offset(a+1);i<end;++i){
       auto e=graph.edge(i);
-      if(!e.allows(atlas::Profile::drive)||coveredEdges.count(i)||events.count(i)||unknown.count(i)||d.root(e.target)!=r)continue;
+      if(!e.allows(atlas::Profile::drive)||coveredEdges.count(i)||events.count(i)||unknown.count(i)||d.root(e.target)!=r||!(reach[a]&1)||!(reach[e.target]&2))continue;
       out<<"{\"kind\":\"interior\",\"edge\":"<<i<<",\"fromNode\":"<<a<<",\"toNode\":"<<e.target
          <<",\"lengthMeters\":"<<e.distanceDm/10.<<",\"network\":"<<quoted(*it->second.labels.begin())<<",\"component\":"<<r<<"}\n";
     }
