@@ -359,10 +359,25 @@ def compile_batch(graph_path,pbf,brisal_pdf,output,binary):
         trace=traces.get(n,{})
         vs=matches.get(n,[])
         identities=station_identity_candidates(p,trace,groups,registry)
-        if not trace.get("role") and not identities:continue
+        # Retain rejected passages as well as successful role hypotheses.
+        # Otherwise the worklist hides the very failures we need to diagnose.
+        reasons=[]
+        if not vs: reasons.append("NO_GEOMETRY_WITNESS")
+        elif len(vs)!=1: reasons.append("AMBIGUOUS_GEOMETRY")
+        if not trace.get("role"):
+            reasons.append("NO_DIRECTED_ROLE")
+            for side in ("before","after"):
+                evidence=trace.get(side,{})
+                for flag in ("blocked","truncated"):
+                    if evidence.get(flag): reasons.append(side.upper()+"_"+flag.upper())
+                if evidence.get("outside") and evidence.get("mainlines"):
+                    reasons.append(side.upper()+"_MIXED_ROADS")
+        if not identities: reasons.append("NO_OFFICIAL_IDENTITY")
+        elif len(identities)!=1: reasons.append("AMBIGUOUS_OFFICIAL_IDENTITY")
+        elif not identities[0]["matchedName"]: reasons.append("NAME_NOT_VERIFIED")
         row=dict(osmNode=n,coordinate=(p["lat"],p["lon"]),sourceTags=p["tags"],
                  officialCandidates=identities,graphWitnesses=vs,localTrace=trace,
-                 status="review_required")
+                 status="review_required",rejectionReasons=reasons)
         for ident in identities:
             if ident["identity"] in registry:registry[ident["identity"]]["candidates"].append(row)
         if len(identities)==1 and identities[0]["hasPublishedFare"] and trace.get("role"):
@@ -429,6 +444,14 @@ def compile_batch(graph_path,pbf,brisal_pdf,output,binary):
         shippedBindingSha256=sha(BINDINGS),candidateBindingSha256=sha(output/"mainland.topology-candidate.csv"))
     write(output/"station-registry.json",list(registry.values()))
     write(output/"station-candidates.json",station_candidates)
+    write(output/"station-diagnostics.geojson",dict(type="FeatureCollection",features=[
+        dict(type="Feature",geometry=dict(type="Point",coordinates=list(reversed(r["coordinate"]))),
+             properties=dict(osmNode=r["osmNode"],reasons=r["rejectionReasons"],
+                 role=r["localTrace"].get("role",""),candidateEdges=[v["edge"] for v in r["graphWitnesses"]],
+                 experimentalEvent=r.get("experimentalEvent")))
+        for r in station_candidates]))
+    summary["stationDiagnosticReasons"]=dict(Counter(
+        reason for r in station_candidates for reason in r["rejectionReasons"]))
     write(output/"topology-proof.json",dict(summary=summary,interiorEdges=new,
         components=[dict(id=r,states=sorted(v),closed=r in closed,
             unknownBoundaries=sorted(tainted.get(r,()))) for r,v in labels.items()]))
