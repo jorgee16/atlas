@@ -30,6 +30,16 @@ class CandidateTests(unittest.TestCase):
 
 
 class GraphWitnessTests(unittest.TestCase):
+    def test_candidate_edges_match_persisted_json_without_accepting_drift(self):
+        crossings=[dict(edge=7, osmNodeId=8, chargeId="fixture:1", offsetMeters=3.0)]
+        candidate=dict(crossings=crossings, edgeWitnesses={7: {}, 10: {}})
+        shipped=json.loads(json.dumps(candidate))
+        self.assertTrue(a41.same_graph_bindings(candidate, shipped))
+        missing_edge=dict(candidate, edgeWitnesses={7: {}})
+        self.assertFalse(a41.same_graph_bindings(missing_edge, shipped))
+        moved_crossing=dict(candidate, crossings=[dict(crossings[0], offsetMeters=3.1)])
+        self.assertFalse(a41.same_graph_bindings(moved_crossing, shipped))
+
     def test_exact_coordinate_and_direction_endpoint_rule(self):
         spec=importlib.util.spec_from_file_location("geometry",ROOT/"tools/audit-national-collection-geometry.py")
         geometry=importlib.util.module_from_spec(spec);spec.loader.exec_module(geometry)

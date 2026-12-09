@@ -152,6 +152,13 @@ def directed_witness(config,ways,coordinates,gates):
     return chosen,nodes,identities,measurements
 
 
+def same_graph_bindings(candidate, shipped):
+    # The compiler uses integer edge IDs. The persisted JSON proof uses
+    # strings for object keys. Crossing identities have identical types.
+    return (candidate["crossings"] == shipped["crossings"]
+            and {str(edge) for edge in candidate["edgeWitnesses"]} == shipped["edgeWitnesses"].keys())
+
+
 def run(graph,pbf,output):
     output.mkdir(parents=True,exist_ok=True)
     config=json.loads((CONFIG/"portugal-a41-device-candidates.json").read_text())
@@ -204,8 +211,7 @@ def run(graph,pbf,output):
             "Unexpected fixed tariff identity")
     if is_adopted:
         shipped=json.loads((ROOT/"docs/data/issue-2/a41-fixed-proof.json").read_text())
-        require(report["crossings"]==shipped["crossings"]
-                and report["edgeWitnesses"].keys()==shipped["edgeWitnesses"].keys(),
+        require(same_graph_bindings(report,shipped),
                 "Refreshed A41 evidence differs from the shipped A41 graph bindings")
     for kind,additional in (("crossing;",14),("network;",0)):
         old=[l for l in seed.read_text().splitlines() if l.startswith(kind)]
