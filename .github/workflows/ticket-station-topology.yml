@@ -7,6 +7,8 @@ on:
       - 'tools/ticket_network_topology.py'
       - 'native/src/ticket_topology_cli.cpp'
       - 'native/src/ticket_association_batch.*'
+      - 'native/src/ticket_sequence_alignment.hpp'
+      - 'tools/toll-binding-config/portugal-ticket-corridor-sequences.json'
       - 'native/CMakeLists.txt'
       - 'tools/compile-national-ticket-bindings.py'
       - 'tools/test_ticket_network_topology.py'

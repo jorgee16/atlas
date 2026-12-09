@@ -1,6 +1,7 @@
 // Host-only national association from pinned source evidence.
 // No Python dependency in the association/compiler itself.
 #include "ticket_association_batch.hpp"
+#include "ticket_sequence_alignment.hpp"
 #include <nlohmann/json.hpp>
 #include <openssl/evp.h>
 #include <proj.h>
@@ -188,7 +189,20 @@ void selfTest(){
   b.code=a.code;b.pos.lat+=.005;check(!groupWitness(a,b),"No transitive distant group");
   b.pos=a.pos;b.trace["after"]["outsideRefs"]=J::array({"EN 10"});check(!groupWitness(a,b),"Conflicting exterior references");
   check(km("274.920")==274920.&&km("10308")==10308.,"Preserve official chainage units");
-  std::cout<<"Native station identity and grouping self-tests passed\n";
+  {
+    using namespace atlas::ticket_sequence;
+    const auto inf=std::numeric_limits<double>::infinity();
+    std::vector<std::vector<double>> c{{0.1,inf,inf},{inf,inf,0.2}};
+    auto best=align(c,3);
+    check(best.matches.size()==2&&best.matches[1].physical==2,"Alignment skips extra physical station");
+    check(margin(c,3,best,best.matches[0])>1.,"Unique station alignment");
+    c={{0.,0.}};best=align(c,2);
+    check(best.matches.size()==1&&margin(c,2,best,best.matches[0])<1e-8,"Ambiguous alignments cannot certify identity");
+    c={{inf,0.},{0.,inf}};best=align(c,2);
+    check(best.matches.size()==1,"Cannot reverse official station order");
+    c={{inf}};check(align(c,1).matches.empty(),"Incompatible identity must remain unmatched");
+  }
+  std::cout<<"Native station identity, grouping and sequence alignment self-tests passed\n";
 }
 void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,const fs::path& evidence,
     const fs::path& output,GraphStep geometry,GraphStep stations,GraphStep topology){
@@ -321,6 +335,170 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
       (p.at("tags").value("barrier",std::string{})=="toll_booth"||p.at("tags").value("highway",std::string{})=="toll_gantry");
     byStation[code+":"+l.road].push_back(lanes.size());lanes.push_back(std::move(l));
   }
+  // Sequence evidence is computed from all directed physical lanes,
+  // including ones rejected by the old coordinate-only identity filter.
+  // Source station names and official section lengths are independent of
+  // the graph; topology determines order and the actual distances.
+  struct Physical {
+    std::string road;std::vector<Lane> lanes;std::set<E> nodes;
+    Strings codes,anchors;bool entry=false,exit=false,conflict=false;
+  };
+  std::vector<Physical> physical;
+  auto sequenceConfig=readJson(config/"portugal-ticket-corridor-sequences.json");
+  check(sequenceConfig.at("schemaVersion")==1&&sequenceConfig.at("year")==2026,"Wrong sequence evidence version");
+  const auto sequences=sequenceConfig.at("sequences");
+  std::map<std::string,Strings> sequenceCodes;
+  for(const auto& seq:sequences){
+    auto road=seq.at("road").get<std::string>();
+    for(auto& c:seq.at("stations")){
+      auto code=c.get<std::string>();check(registry.count(std::string(network)+":"+code),"Unknown tariff identity in corridor sequence "+code);
+      sequenceCodes[road].insert(code);
+    }
+  }
+  auto exterior=[](const Lane& l){return l.trace.at(l.role=="entry"?"before":"after").value("outsideRefs",Strings{});};
+  auto compatible=[&](const Lane& a,const Lane& b){
+    auto ar=exterior(a),br=exterior(b);
+    return a.road==b.road&&metres(a.pos,b.pos)<=150&&(ar.empty()||br.empty()||intersects(ar,br));
+  };
+  for(auto& [n,p]:points){
+    if(matches[n].size()!=1||!traces.count(n)||traces[n].at("role")=="")continue;
+    const auto& t=traces[n];auto role=t.at("role").get<std::string>();const auto& paid=t.at(role=="entry"?"after":"before");
+    auto roads=paid.at("mainlines").get<Strings>();
+    if(roads.size()!=1||!sequenceCodes.count(*roads.begin()))continue;
+    const auto& v=matches[n].front();Lane l;l.node=n;l.edge=v.at("edge");l.from=v.at("fromNode");l.to=v.at("toNode");l.offset=v.at("offsetMeters");l.length=v.at("lengthMeters");
+    l.role=role;l.road=*roads.begin();l.pos=gatePoint(p);l.name=p.at("tags").value("name",std::string{});l.match=v;l.trace=t;
+    l.eligible=!known.count(n)&&!covered.count(l.edge)&&!events.count(l.edge)&&!uncertain.count(l.edge)&&edgeNodes[l.edge].size()==1&&l.offset>=0&&l.offset<l.length&&
+      (p.at("tags").value("barrier",std::string{})=="toll_booth"||p.at("tags").value("highway",std::string{})=="toll_gantry");
+    Strings plausible,exact;
+    bool fixedKnown=false;
+    if(known.count(n)){
+      auto c=split(known.at(n),':');
+      if(c.size()==3&&c[0]==role&&c[1]==network){plausible.insert(c[2]);exact.insert(c[2]);}
+      else fixedKnown=true;
+    }
+    const auto& way=ways.at(v.at("sourceWay").get<Id>());
+    // All official groups (including competing fixed facilities) can
+    // constrain identity. Missing coordinates do not create a match.
+    Strings geographic;
+    for(const auto& [code,ds]:groups){
+      for(const auto& d:ds)if(d.role==role&&d.coord&&refs(d.road).count(l.road)&&metres(l.pos,*d.coord)<=1500){geographic.insert(code);break;}
+    }
+    for(const auto& code:sequenceCodes.at(l.road)){
+      const auto& station=registry.at(std::string(network)+":"+code);
+      if(!station.roles.count(role))continue;
+      if(!geographic.empty()&&!geographic.count(code))continue;
+      plausible.insert(code);
+      auto evidence=directEvidence(station.names,p,way,role);
+      if(!evidence.empty())exact.insert(code);
+    }
+    if(fixedKnown)plausible.clear();
+    if(known.count(n)&&!fixedKnown){
+      auto c=split(known.at(n),':');plausible={c[2]};exact=plausible;
+    }
+    // A nonempty collection name is a restriction, never silently replaced
+    // by an unrelated official identity inferred from distance.
+    if(!l.name.empty()&&!known.count(n))plausible=exact;
+    if(exact.size()==1){l.code=*exact.begin();l.evidence=known.count(n)?"previous_reviewed_identity":"exact_corridor_name_or_destination";}
+    l.choices=plausible;l.known=known.count(n)>0;
+    std::vector<size_t> candidates;
+    for(size_t i=0;i<physical.size();++i)if(physical[i].road==l.road&&
+      std::all_of(physical[i].lanes.begin(),physical[i].lanes.end(),[&](const Lane& a){return compatible(l,a);}))candidates.push_back(i);
+    // Complete-link clustering; no merge across ambiguous neighboring
+    // interchanges. An ambiguous cluster is ineligible as an anchor.
+    if(candidates.size()>1){for(auto i:candidates)physical[i].conflict=true;continue;}
+    if(candidates.empty()){Physical cluster;cluster.road=l.road;physical.push_back(std::move(cluster));candidates.push_back(physical.size()-1);}
+    auto& pgroup=physical[candidates.front()];
+    if(pgroup.lanes.empty())pgroup.codes=plausible;
+    else{Strings intersection;std::set_intersection(pgroup.codes.begin(),pgroup.codes.end(),plausible.begin(),plausible.end(),std::inserter(intersection,intersection.begin()));pgroup.codes=std::move(intersection);}
+    if(exact.size()==1)pgroup.anchors.insert(*exact.begin());
+    pgroup.conflict=pgroup.conflict||fixedKnown||pgroup.anchors.size()>1;
+    auto ns=paid.value("mainlineNodes",std::set<E>{});pgroup.nodes.insert(ns.begin(),ns.end());
+    pgroup.entry|=role=="entry";pgroup.exit|=role=="exit";pgroup.lanes.push_back(std::move(l));
+  }
+  // Existing named matches remain the baseline. This stage contributes
+  // only sequence-supported proposals, not a production binding.
+  J sequenceProof=J::array();std::map<Id,std::set<std::string>> sequenceVotes;
+  std::map<Id,Lane> sequenceLanes;size_t windows=0;
+  for(const auto& seq:sequences){
+    auto road=seq.at("road").get<std::string>();auto ids=seq.at("stations").get<std::vector<std::string>>();
+    auto gaps=seq.at("meters").get<std::vector<double>>();check(gaps.size()+1==ids.size(),"Wrong official section sequence");
+    std::vector<double> chain{0.};for(double g:gaps){check(g>0&&std::isfinite(g),"Invalid section length");chain.push_back(chain.back()+g);}
+    const bool diagnostic=seq.value("diagnosticOnly",false);
+    std::vector<size_t> candidates;for(size_t i=0;i<physical.size();++i){
+      auto& p=physical[i];if(p.road==road&&!p.conflict&&p.entry&&p.exit&&!p.nodes.empty()&&!p.codes.empty())candidates.push_back(i);
+    }
+    std::map<size_t,size_t> anchors;
+    for(size_t i=0;i<ids.size();++i){
+      std::vector<size_t> matches;
+      for(auto j:candidates){auto& p=physical[j];if(p.anchors==Strings{ids[i]}&&p.codes.count(ids[i]))matches.push_back(j);}
+      if(matches.size()==1)anchors[i]=matches.front();
+    }
+    // Cache directed mainline distances within each corridor. Never use
+    // straight-line distance as the ordering oracle.
+    std::map<std::pair<size_t,size_t>,std::optional<double>> distances;
+    auto dist=[&](size_t a,size_t b){
+      auto key=std::make_pair(a,b);auto it=distances.find(key);
+      if(it!=distances.end())return it->second;
+      return distances.emplace(key,corridorDistance(graph,physical[a].nodes,physical[b].nodes,road,150000)).first->second;
+    };
+    auto agrees=[](double a,double b){return std::abs(a-b)<=std::max(650.,b*.06);};
+    for(auto left=anchors.begin();left!=anchors.end();++left){
+      auto right=std::next(left);if(right==anchors.end())break;
+      size_t li=left->first,ri=right->first,a=left->second,b=right->second;
+      double span=chain[ri]-chain[li];if(ri<=li+1||a==b||span>120000)continue;
+      auto ab=dist(a,b),ba=dist(b,a);
+      if(!ab||!ba||!agrees(*ab,span)||!agrees(*ba,span))continue;
+      ++windows;
+      struct Located{size_t cluster;double along;};
+      std::vector<Located> ordered;
+      for(auto c:candidates){
+        if(c==a||c==b)continue;
+        auto ac=dist(a,c),ca=dist(c,a),cb=dist(c,b),bc=dist(b,c);
+        if(!ac||!ca||!cb||!bc)continue;
+        if(!agrees(*ac+*cb,*ab)||!agrees(*bc+*ca,*ba))continue;
+        double along=(*ac+*ca)/2;
+        if(along>200&&along<span-200)ordered.push_back({c,along});
+      }
+      std::sort(ordered.begin(),ordered.end(),[](auto& x,auto& y){return x.along<y.along;});
+      // Nearly coincident different physical clusters are not reliably
+      // ordered; skip this window rather than impose an arbitrary order.
+      bool tied=false;for(size_t j=1;j<ordered.size();++j)if(ordered[j].along-ordered[j-1].along<150)tied=true;
+      if(tied||ordered.empty())continue;
+      const double inf=std::numeric_limits<double>::infinity();
+      std::vector<std::vector<double>> cost(ri-li-1,std::vector<double>(ordered.size(),inf));
+      for(size_t i=li+1;i<ri;++i){
+        double expected=chain[i]-chain[li],remaining=chain[ri]-chain[i];
+        for(size_t j=0;j<ordered.size();++j){
+          auto c=ordered[j].cluster;auto& p=physical[c];
+          if(!p.codes.count(ids[i])||(!p.anchors.empty()&&!p.anchors.count(ids[i])))continue;
+          auto ac=dist(a,c),ca=dist(c,a),cb=dist(c,b),bc=dist(b,c);
+          if(!agrees(*ac,expected)||!agrees(*ca,expected)||!agrees(*cb,remaining)||!agrees(*bc,remaining))continue;
+          cost[i-li-1][j]=(std::abs(*ac-expected)+std::abs(*ca-expected)+std::abs(*cb-remaining)+std::abs(*bc-remaining))/(4*std::max(650.,span*.06));
+        }
+      }
+      auto best=atlas::ticket_sequence::align(cost,ordered.size());
+      for(auto m:best.matches){
+        auto code=ids[li+1+m.official];auto c=ordered[m.physical].cluster;
+        double margin=atlas::ticket_sequence::margin(cost,ordered.size(),best,m);
+        const bool strong=margin>=1.0&&!diagnostic;
+        auto& p=physical[c];J ns=J::array();for(auto& l:p.lanes)ns.push_back(l.node);
+        sequenceProof.push_back({{"road",road},{"stationId",code},{"leftAnchor",ids[li]},{"rightAnchor",ids[ri]},{"expectedFromLeftMeters",chain[li+1+m.official]-chain[li]},{"graphFromLeftMeters",ordered[m.physical].along},{"alignmentMargin",margin},{"diagnosticOnly",diagnostic},{"strongCandidate",strong},{"osmNodes",ns}});
+        if(strong)for(auto& l:p.lanes)if(l.eligible){
+          sequenceVotes[l.node].insert(code);sequenceLanes[l.node]=l;
+        }
+      }
+    }
+  }
+  writeJson(output/"sequence-alignment-witnesses.json",sequenceProof);
+  size_t sequenceAddedLanes=0;
+  for(auto& [n,votes]:sequenceVotes){
+    if(votes.size()!=1)continue;auto l=sequenceLanes.at(n);auto code=*votes.begin();
+    // Existing unique coordinate-based evidence is not overwritten.
+    auto it=std::find_if(lanes.begin(),lanes.end(),[&](const Lane& a){return a.node==n;});
+    if(it!=lanes.end()){if(it->code!=code)continue;if(it->evidence.empty())it->evidence="two_anchor_sequence_alignment";continue;}
+    l.code=code;l.evidence="two_anchor_sequence_alignment";
+    byStation[code+":"+l.road].push_back(lanes.size());lanes.push_back(std::move(l));++sequenceAddedLanes;
+  }
   // Chainage comparisons use actual directed motorway paths, not straight
   // line distances. They are evidence only; a matching spacing does not
   // independently authorize a monetary event.
@@ -410,7 +588,7 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
   std::ostringstream payload;for(auto& l:header)payload<<l<<'\n';payload<<"kind;edge;from;to;offsetMeters;edgeLengthMeters;chargeId\n";
   for(auto e:covered)payload<<"coverage;"<<e<<";;;;;\n";for(auto& l:oldRows)payload<<l<<'\n';for(auto& l:newRows)payload<<l<<'\n';
   auto candidate=output/"mainland.topology-candidate.csv";write(candidate,payload.str());
-  J summary={{"status","candidate-only"},{"implementation","native-c++"},{"graphDigests",digests},{"sourceSha256",pbfSha},{"captureSha256",captureSha},{"officialDeviceCount",all.size()},{"stationIdentities",registry.size()},{"physicalCandidates",points.size()},{"uniqueGraphWitnesses",712},{"localDirectedRoles",roles},{"localKnownRoleControls",controls},{"experimentalEvents",promoted.size()},{"experimentalStationIdentities",candidateIds.size()},{"experimentalStationIds",candidateIds},{"unknownBoundaryEdges",unknownCount},{"conflictedComponents",conflicts},{"closedPaidComponents",closed},{"newInteriorEdges",interior},{"newInteriorMeters",interiorMeters},{"missingFixedTariffs",missingFixed.size()},{"shippedBindingSha256",sha(binding)},{"candidateBindingSha256",sha(candidate)}};
+  J summary={{"status","candidate-only"},{"implementation","native-c++"},{"graphDigests",digests},{"sourceSha256",pbfSha},{"captureSha256",captureSha},{"officialDeviceCount",all.size()},{"stationIdentities",registry.size()},{"physicalCandidates",points.size()},{"uniqueGraphWitnesses",712},{"localDirectedRoles",roles},{"localKnownRoleControls",controls},{"experimentalEvents",promoted.size()},{"experimentalStationIdentities",candidateIds.size()},{"experimentalStationIds",candidateIds},{"unknownBoundaryEdges",unknownCount},{"conflictedComponents",conflicts},{"closedPaidComponents",closed},{"newInteriorEdges",interior},{"newInteriorMeters",interiorMeters},{"missingFixedTariffs",missingFixed.size()},{"sequenceCorridors",sequences.size()},{"physicalStationGroups",physical.size()},{"sequenceWindows",windows},{"sequenceAlignmentWitnesses",sequenceProof.size()},{"sequenceNewLanes",sequenceAddedLanes},{"shippedBindingSha256",sha(binding)},{"candidateBindingSha256",sha(candidate)}};
   writeJson(output/"summary.json",summary);std::cout<<"TICKET_NATIVE_BATCH="<<summary.dump()<<'\n';
 }
 }

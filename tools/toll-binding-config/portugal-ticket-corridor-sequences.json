@@ -1,0 +1,273 @@
+{
+  "schemaVersion": 1,
+  "status": "candidate-evidence-only",
+  "source": "https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/",
+  "year": 2026,
+  "notes": "Lengths are published section lengths, not lane GPS. Summed intervals omit intervening junctions not assigned a tariff identity here. A8 north uses Tornada Nó as a hypothesis; A1 Feira–Grijó PV endpoint includes Espinho and Carvalhos and is a hypothesis; these uncertain sequences are diagnostic only. No fixed charges or terminal mainline roles inferred from this file.",
+  "sequences": [
+    {
+      "road": "A2",
+      "operator": "Brisa",
+      "stations": [
+        "0213",
+        "0214",
+        "0215",
+        "0216",
+        "0217",
+        "0218",
+        "0219",
+        "0220",
+        "0221"
+      ],
+      "meters": [
+        19300,
+        27100,
+        22600,
+        15400,
+        31500,
+        26800,
+        16800,
+        33100
+      ],
+      "diagnosticOnly": false
+    },
+    {
+      "road": "A3",
+      "operator": "Brisa",
+      "stations": [
+        "0315",
+        "0316",
+        "0317"
+      ],
+      "meters": [
+        7300,
+        4500
+      ],
+      "diagnosticOnly": false
+    },
+    {
+      "road": "A4",
+      "operator": "Brisa",
+      "stations": [
+        "0413",
+        "0414",
+        "0415",
+        "0416",
+        "0417",
+        "0418"
+      ],
+      "meters": [
+        5000,
+        6400,
+        5800,
+        2600,
+        2200
+      ],
+      "diagnosticOnly": false
+    },
+    {
+      "road": "A6",
+      "operator": "Brisa",
+      "stations": [
+        "0611",
+        "0612",
+        "0613",
+        "0614",
+        "0615",
+        "0616",
+        "0617"
+      ],
+      "meters": [
+        18700,
+        5500,
+        15200,
+        16000,
+        29800,
+        12000
+      ],
+      "diagnosticOnly": false
+    },
+    {
+      "road": "A8",
+      "operator": "Oeste",
+      "stations": [
+        "0812",
+        "0814",
+        "0815",
+        "0816",
+        "0817",
+        "0818"
+      ],
+      "meters": [
+        10300,
+        9500,
+        5900,
+        2200,
+        9500
+      ],
+      "diagnosticOnly": false
+    },
+    {
+      "road": "A8",
+      "operator": "Oeste",
+      "stations": [
+        "0831",
+        "0832",
+        "0833",
+        "0834",
+        "0835",
+        "0836",
+        "0837"
+      ],
+      "meters": [
+        7600,
+        12100,
+        7000,
+        9500,
+        5200,
+        4300
+      ],
+      "diagnosticOnly": true
+    },
+    {
+      "road": "A13",
+      "operator": "Brisa",
+      "stations": [
+        "1313",
+        "1312",
+        "1311"
+      ],
+      "meters": [
+        23300,
+        19300
+      ],
+      "diagnosticOnly": false
+    },
+    {
+      "road": "A14",
+      "operator": "Brisa",
+      "stations": [
+        "1412",
+        "1413",
+        "1414"
+      ],
+      "meters": [
+        8000,
+        9600
+      ],
+      "diagnosticOnly": false
+    },
+    {
+      "road": "A15",
+      "operator": "Oeste",
+      "stations": [
+        "1513",
+        "1514",
+        "1515",
+        "1516"
+      ],
+      "meters": [
+        5700,
+        3300,
+        7500
+      ],
+      "diagnosticOnly": false
+    },
+    {
+      "road": "A17",
+      "operator": "Brisal",
+      "stations": [
+        "1711",
+        "1712",
+        "1713",
+        "1714",
+        "1715",
+        "1716",
+        "1718",
+        "1719",
+        "1720"
+      ],
+      "meters": [
+        4500,
+        5300,
+        6600,
+        5600,
+        6500,
+        24900,
+        14300,
+        10300
+      ],
+      "diagnosticOnly": false
+    },
+    {
+      "road": "A21",
+      "operator": "IP",
+      "stations": [
+        "2102",
+        "2103",
+        "2104"
+      ],
+      "meters": [
+        6800,
+        5300
+      ],
+      "diagnosticOnly": false
+    },
+    {
+      "road": "A32",
+      "operator": "Douro Litoral",
+      "stations": [
+        "3201",
+        "3202",
+        "3203",
+        "3204",
+        "3205"
+      ],
+      "meters": [
+        2100,
+        8600,
+        5400,
+        3700
+      ],
+      "diagnosticOnly": false
+    },
+    {
+      "road": "A41",
+      "operator": "Douro Litoral",
+      "stations": [
+        "4122",
+        "4123",
+        "4124",
+        "4125"
+      ],
+      "meters": [
+        3400,
+        9200,
+        6300
+      ],
+      "diagnosticOnly": false
+    },
+    {
+      "road": "A1",
+      "operator": "Brisa",
+      "stations": [
+        "0117",
+        "0116",
+        "0115",
+        "0114",
+        "0113",
+        "0112",
+        "0134"
+      ],
+      "meters": [
+        11700,
+        23600,
+        14700,
+        10400,
+        16800,
+        17100
+      ],
+      "diagnosticOnly": true
+    }
+  ]
+}

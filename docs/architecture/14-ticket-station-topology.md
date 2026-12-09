@@ -77,3 +77,28 @@ Geofabrik and IMT requests during iteration; the original capture must be
 archived durably before artifact expiry. A fresh PBF capture is still the
 old intake path, not part of this pinned native compiler. Python remains
 in the existing graph-fetch and independent test harness only for this CI.
+
+## Corridor sequence alignment
+
+The 2026 IMT published section lengths are retained in
+`portugal-ticket-corridor-sequences.json`, with explicit station-code
+crosswalk hypotheses. Fourteen separate ordered sections are processed.
+The compiler now clusters all uniquely located directed lanes, including
+those without official projected coordinates. Clustering is complete-link,
+with independent entrance and exit roles and compatible exterior refs.
+Historical coordinate collisions, contradictory named facilities, already
+known fixed facilities and multiple possible clusters remain ambiguous.
+
+For each corridor, pairs of uniquely identified anchors bracket candidate
+stations. Dijkstra on directed motorway carriageways measures distances
+from both anchors in both directions. Dynamic programming aligns physical
+and official sequences with explicit unmatched penalties; it disallows
+incompatible identities and reversed order. Each proposed match must
+survive an alternative alignment with that pair forbidden, with a cost
+margin of at least one. Uncertain crosswalk sections (A1 north endpoint
+and A8 north) remain diagnostic-only. The algorithm does not infer a
+fixed-charge plaza or terminal-mainline role. The new proposals remain
+experimental and use the same lane and existing-binding safety gates.
+No production rows or prices are changed. This does not imply the
+published distances are exact collection offsets or that all concessions
+are now documented. Source: IMT 2026 toll tables.
