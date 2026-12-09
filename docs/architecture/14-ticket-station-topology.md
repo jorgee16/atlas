@@ -38,3 +38,7 @@ closed paid components are found, and how many new interior edges can be
 proposed. The worklist is the next review input, not a national coverage
 claim. The issue stays open until active boundary identities and exclusions
 are resolved and the new confirmed fares are independently tested.
+
+## Native preprocessing
+
+The host-only `atlas_ticket_topology` executable runs the national directed geometry scan and union-find component analysis in optimized C++17, reusing the existing mmap Graph reader. Python remains the PDF/PBF importer, evidence serializer and small station-identity review orchestrator. Explicit candidate input/output files preserve reproducibility. The Python topology routine remains a test oracle for small fixtures, not a production graph scan. No Android runtime or shipped binding changes. Run the focused workflow to validate the native implementation and record its actual execution time.

@@ -8,19 +8,13 @@ on their own to activate a fare. Existing production rows are immutable here.
 import argparse
 import csv
 from collections import Counter, defaultdict
-from contextlib import ExitStack
 import hashlib
-import importlib.util
 import json
 import math
-import mmap
 from pathlib import Path
 import re
-import struct
 import urllib.request
 
-from ticket_network_topology import classify, proposed_role
-from toll_free_geometry import clipped_way_witness, _project, _distance
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "tools/toll-binding-config"
@@ -184,108 +178,70 @@ def capture(pbf, retained):
     return g.points,g.ways,c.values
 
 
-class Graph:
-    def __init__(self, path, stack):
-        self.n,self.e,self.g,self.r,self.s=[stack.enter_context(mmap.mmap(
-            stack.enter_context((path/f).open("rb")).fileno(),0,access=mmap.ACCESS_READ)) for f in FILES[:5]]
-        for buf,magic in zip((self.n,self.e,self.g,self.r,self.s),(b"RNOD",b"REDG",b"RGEO",b"RROD",b"RSTR")):
-            require(buf[:4]==magic and self.u32(buf,4)==6,"Unsupported graph format")
-        self.count=self.u32(self.n,8)
-        self.base=20+(self.count+1)*4
-        self.points_base=24+self.u32(self.g,8)*8
-
-    @staticmethod
-    def u32(b,o):return struct.unpack_from("<I",b,o)[0]
-
-    def point(self,n):return struct.unpack_from("<ff",self.n,16+n*12)
-
-    def edges(self):
-        for a in range(self.count):
-            start,end=struct.unpack_from("<II",self.e,20+a*4)
-            for edge in range(start,end):
-                b,dm,attrs,geom,road=struct.unpack_from("<IIIII",self.e,self.base+edge*20)
-                if geom&0x20000000:yield edge,a,b,dm/10,attrs,geom,road
-
-    def shape(self,a,b,geom):
-        offset,count=struct.unpack_from("<II",self.g,24+(geom&0x1fffffff)*8)
-        shape=[struct.unpack_from("<ff",self.g,self.points_base+(offset+i)*8) for i in range(count)]
-        if geom&0x80000000:shape.reverse()
-        return [self.point(a),*shape,self.point(b)]
-
-    def ref(self,road):
-        offset=12+self.u32(self.r,16+road*36+4)
-        return self.s[offset:self.s.find(b"\0",offset)].decode("utf-8")
+def run_native(binary, graph, mode, request, response):
+    import subprocess
+    subprocess.run([str(binary.resolve()), str(graph.resolve()), mode,
+                    str(request), str(response)], check=True)
+    with response.open() as stream:
+        return [json.loads(line) for line in stream if line.strip()]
 
 
-def geometry_candidates(graph,retained,current,ways,coordinates):
-    # Use the same continuous directed source-geometry witness and half-open
-    # collection offsets as the shipped fixed-corridor compiler.
-    spec=importlib.util.spec_from_file_location("fixed",ROOT/"tools/build-fixed-toll-corridors.py")
-    fixed=importlib.util.module_from_spec(spec);spec.loader.exec_module(fixed)
+def geometry_candidates(binary, graph, retained, current, ways, coordinates, output):
     all_points={**current,**retained}
     stable={n for n in current if n not in retained or metres(
         (current[n]["lat"],current[n]["lon"]),(retained[n]["lat"],retained[n]["lon"]))<=2}
-    source_shapes={w["id"]:[coordinates[n] for n in w["nodes"]] for w in ways.values()}
-    gate_grid, way_grid=defaultdict(set),defaultdict(set)
-    cell=.002
-    def tile(p):return math.floor(p[0]/cell),math.floor(p[1]/cell)
-    def tiles(lo,hi):
-        a,b=tile(lo),tile(hi)
-        for x in range(a[0],b[0]+1):
-            for y in range(a[1],b[1]+1):yield x,y
-    for node,p in all_points.items():
-        gate_grid[tile((p["lat"],p["lon"]))].add(node)
-    for wid,shape in source_shapes.items():
-        for t in tiles((min(p[0] for p in shape)-.00006,min(p[1] for p in shape)-.00008),
-                       (max(p[0] for p in shape)+.00006,max(p[1] for p in shape)+.00008)):
-            way_grid[t].add(wid)
+    request=output/"native-geometry-input.txt"
+    with request.open("w") as f:
+        for n,p in sorted(all_points.items()):
+            f.write(f"G {n} {p['lat']:.17g} {p['lon']:.17g}\n")
+        for wid,w in sorted(ways.items()):
+            if not any(n in stable and n in all_points for n in w["nodes"]):continue
+            f.write(f"W {wid} {w['version']} {len(w['nodes'])}\n")
+            for n in w["nodes"]:
+                lat,lon=coordinates[n]
+                gate=n if n in stable and n in all_points else 0
+                f.write(f"{lat:.17g} {lon:.17g} {gate}\n")
     matches,near=defaultdict(list),defaultdict(set)
-    for edge,a,b,length,attrs,geom,road in graph.edges():
-        p=graph.point(a)
-        # Entire edge lies within full path length of its source. Use a
-        # generous bounding box, then full geometry distance for unknown cuts.
-        radius=length+50
-        dy=radius/110000
-        dx=radius/(110000*max(.1,math.cos(math.radians(abs(p[0])+dy))))
-        nearby=set()
-        for t in tiles((p[0]-dy,p[1]-dx),(p[0]+dy,p[1]+dx)):
-            nearby.update(gate_grid.get(t,()))
-        possible=way_grid.get(tile(p),set())&way_grid.get(tile(graph.point(b)),set())
-        if not nearby and not possible:continue
-        shape=graph.shape(a,b,geom)
-        line=_project(shape,p)
-        for n in nearby:
-            q=all_points[n]
-            if _distance(_project([(q["lat"],q["lon"])],p)[0],line)<=35:
-                near[n].add(edge)
-        if not possible:continue
-        tol=2+2*max(fixed.binding.quantization_radius(q) for q in shape)
-        for wid in sorted(possible):
-            w=ways[wid]
-            gates={n:str(n) for n in w["nodes"] if n in all_points and n in stable}
-            if not gates:continue
-            witness=clipped_way_witness(shape,source_shapes[wid],tolerance=tol)
-            if not witness:continue
-            try:
-                events=fixed.crossing_offsets(shape,source_shapes[wid],w["nodes"],gates,witness,length)
-            except ValueError:
-                continue
-            for event in events:
-                n=event["osmNodeId"]
-                matches[n].append(dict(edge=edge,fromNode=a,toNode=b,lengthMeters=length,
-                    offsetMeters=event["offsetMeters"],sourceWay=wid,sourceVersion=w["version"],
-                    ref=graph.ref(road),witness=witness))
-    # Adjacent source ways may provide the same witness, not a new passage.
+    for row in run_native(binary,graph,"geometry",request,output/"native-geometry.jsonl"):
+        if row.pop("kind")=="near":
+            near[row["node"]].add(row["edge"])
+        else:
+            n=row.pop("node")
+            matches[n].append(row)
     for n,values in matches.items():
         unique={}
         for v in values:
-            key=(v["edge"],round(v["offsetMeters"],3))
-            unique.setdefault(key,v)
+            unique.setdefault((v["edge"],round(v["offsetMeters"],3)),v)
         matches[n]=list(unique.values())
     return matches,near
 
 
-def compile_batch(graph_path,pbf,brisal_pdf,output):
+def topology_native(binary,graph,events,networks,covered,unknown,matches,output):
+    request=output/"native-topology-input.txt"
+    with request.open("w") as f:
+        for edge,evs in sorted(events.items()):
+            f.write("B "+str(edge)+" "+str(len(evs))+" "+" ".join(v[1] for v in sorted(evs))+"\n")
+        for e in sorted(unknown):f.write(f"U {e}\n")
+        for e in sorted(covered):f.write(f"C {e}\n")
+        for e,values in sorted(networks.items()):
+            for a,b,start,end,network in values:
+                f.write(f"A {e} {a} {b} {start:.17g} {end:.17g} {network}\n")
+        for node in sorted({v[k] for vs in matches.values() for v in vs for k in ("fromNode","toNode")}):
+            f.write(f"Q {node}\n")
+    labels,roots,closed,tainted,new={},{},{},{},[]
+    for row in run_native(binary,graph,"topology",request,output/"native-topology.jsonl"):
+        kind=row.pop("kind")
+        if kind=="component":
+            r=row["id"];labels[r]=set(row["states"]);tainted[r]=row["unknownBoundaries"]
+            if row["closed"]:closed[r]=next(iter(labels[r]))
+        elif kind=="root":roots[row["node"]]=row["root"]
+        elif kind=="interior":new.append(row)
+        elif kind=="summary":unknown_count=row["unknownBoundaryEdges"]
+        else:raise ValueError("Unexpected native topology record")
+    return labels,roots,closed,tainted,new,unknown_count
+
+
+def compile_batch(graph_path,pbf,brisal_pdf,output,binary):
     output.mkdir(parents=True,exist_ok=True)
     lines=BINDINGS.read_text().splitlines()
     hashes={f:sha(graph_path/f) for f in FILES}
@@ -315,110 +271,90 @@ def compile_batch(graph_path,pbf,brisal_pdf,output):
     write(output/"collection-source.json",dict(source=OSM,sourceSha256=sha(pbf),
         attribution="OpenStreetMap contributors, ODbL",points=list(current.values()),
         ways=list(ways.values()),coordinates=coordinates))
-    with ExitStack() as stack:
-        graph=Graph(graph_path,stack)
-        matches,near=geometry_candidates(graph,retained,current,ways,coordinates)
-        unknown=set()
-        all_points={**current,**retained}
-        for n in all_points:
-            # Previously reviewed events remain authoritative even when
-            # current OSM geometry changed. Other candidate points cut
-            # connectivity, including ambiguous/unmatched nearby edges.
-            known=known_nodes.get(n)
-            if known and any(known==ev[1] for v in matches.get(n,[]) for ev in events.get(v["edge"],[])):
-                continue
-            unknown.update(v["edge"] for v in matches.get(n,[]))
-            unknown.update(near.get(n,()))
-        # Never cut a reviewed event itself as unknown solely because an
-        # unrelated nearby physical candidate exists: retain the uncertainty
-        # on adjacent non-event edges instead. A conflicting candidate on an
-        # actual event edge still taints its component below.
-        anchors=[]
-        partial=set()
-        for edge,values in networks.items():
-            for a,b,start,end,network in values:
-                length=graph.u32(graph.e,graph.base+edge*20+4)/10
-                if start<=1e-6:anchors.append((a,network))
-                if end>=length-1e-6:anchors.append((b,network))
-                if edge not in events and (start>1e-6 or end<length-1e-6):partial.add(edge)
-        unknown.update(partial)
-        boundary={e:[v[1] for v in sorted(evs)] for e,evs in events.items()}
-        edge_iter=lambda:((e,a,b) for e,a,b,*_ in graph.edges())
-        dsu,labels,closed,tainted,ends=classify(graph.count,edge_iter,boundary,unknown,anchors)
-        # Index every historic code, including open-system stations, so
-        # grouped GPS collisions never silently select a ticket station.
-        positions=defaultdict(set)
-        for code,devices in groups.items():
-            for d in devices:
-                if d["coordinateHypothesis"]:positions[code].add(tuple(d["coordinateHypothesis"]))
-        station_candidates=[]
-        for n,p in all_points.items():
-            if n in known_nodes:continue
-            point=(p["lat"],p["lon"])
-            distances=sorted((min(metres(point,q) for q in loc),code)
-                             for code,loc in positions.items())
-            nearby=[dict(stationId=code,meters=round(dist,1)) for dist,code in distances if dist<=750]
-            if not nearby:continue
-            witnesses=matches.get(n,[])
-            row=dict(osmNode=n,coordinate=point,sourceTags=p["tags"],officialCandidates=nearby,
-                     graphWitnesses=witnesses,nearEdges=sorted(near.get(n,())),
-                     status="review_required")
-            if len(nearby)==1 and len(witnesses)==1:
-                code=nearby[0]["stationId"]
-                identity="brisa-published:"+code
-                if identity in registry:
-                    v=witnesses[0]
-                    role=proposed_role(dsu,labels,v["fromNode"],v["toNode"],"brisa-published")
-                    if role and role in registry[identity]["requiredRoles"]:
-                        row["proposedEvent"]=role+":"+identity
-                    registry[identity]["candidates"].append(row)
-            else:
-                for candidate in nearby:
-                    identity="brisa-published:"+candidate["stationId"]
-                    if identity in registry:registry[identity]["candidates"].append(row)
-            station_candidates.append(row)
-        new=[]
-        for e,a,b,length,*_ in graph.edges():
-            root=dsu.root(a)
-            if e not in covered and e not in boundary and e not in unknown and root in closed and dsu.root(b)==root:
-                new.append(dict(edge=e,fromNode=a,toNode=b,lengthMeters=length,network=closed[root],component=root))
-        # Candidate-only expansion: no unreviewed monetary event is inserted.
-        # It is valid only for a fully enclosed component of already reviewed
-        # ticket boundaries; outside components never become globally free.
-        additions=["coverage;"+str(v["edge"])+";;;;;" for v in new]
-        coverage=sorted(covered|{v["edge"] for v in new})
-        payload="\n".join([l for l in lines if l.startswith("#")]+
-            ["kind;edge;from;to;offsetMeters;edgeLengthMeters;chargeId"]+
-            ["coverage;"+str(e)+";;;;;" for e in coverage]+
-            [l for l in lines if l.startswith(("crossing;","network;"))]+
-            ["network;{edge};{fromNode};{toNode};0.000000000;{lengthMeters:.1f};{network}".format(**v) for v in new])+"\n"
-        (output/"mainland.topology-candidate.csv").write_text(payload)
-        for r in registry.values():r["mappedRoles"]=sorted(set(r["mappedRoles"]))
-        # Preserve *every* fare identity even where an official document has
-        # missing coordinates or provides another operator's chainage only.
-        summary=dict(status="candidate-only",graphDigests=hashes,sourceSha256=sha(pbf),
-            official=official,stationIdentities=len(registry),
-            identitiesWithOfficialDevices=sum(bool(r["devices"]) for r in registry.values()),
-            identitiesWithGraphCandidates=sum(bool(r["candidates"]) for r in registry.values()),
-            identitiesWithProposedRole=sum(any("proposedEvent" in c for c in r["candidates"]) for r in registry.values()),
-            physicalCandidates=len(all_points),uniqueGraphWitnesses=sum(len(v)==1 for v in matches.values()),
-            ambiguousGraphWitnesses=sum(len(v)>1 for v in matches.values()),
-            unknownBoundaryEdges=len(unknown),conflictedComponents=sum(len(v)>1 for v in labels.values()),
-            closedPaidComponents=len(closed),newInteriorEdges=len(new),
-            newInteriorMeters=round(sum(v["lengthMeters"] for v in new),1),
-            shippedBindingSha256=sha(BINDINGS),candidateBindingSha256=sha(output/"mainland.topology-candidate.csv"))
-        write(output/"station-registry.json",list(registry.values()))
-        write(output/"station-candidates.json",station_candidates)
-        write(output/"topology-proof.json",dict(summary=summary,interiorEdges=new,
-            components=[dict(id=r,states=sorted(v),closed=r in closed,
-                unknownBoundaries=sorted(tainted.get(r,()))) for r,v in labels.items()]))
-        write(output/"summary.json",summary)
-        print("TICKET_TOPOLOGY="+json.dumps(summary,ensure_ascii=False),flush=True)
+    matches,near=geometry_candidates(binary,graph_path,retained,current,ways,coordinates,output)
+    unknown=set()
+    all_points={**current,**retained}
+    for n in all_points:
+        known=known_nodes.get(n)
+        if known and any(known==ev[1] for v in matches.get(n,[]) for ev in events.get(v["edge"],[])):
+            continue
+        unknown.update(v["edge"] for v in matches.get(n,[]))
+        unknown.update(near.get(n,()))
+    labels,roots,closed,tainted,new,unknown_count=topology_native(
+        binary,graph_path,events,networks,covered,unknown,matches,output)
+    # Index every historic code, including open-system stations, so
+    # grouped GPS collisions never silently select a ticket station.
+    positions=defaultdict(set)
+    for code,devices in groups.items():
+        for d in devices:
+            if d["coordinateHypothesis"]:positions[code].add(tuple(d["coordinateHypothesis"]))
+    station_candidates=[]
+    for n,p in all_points.items():
+        if n in known_nodes:continue
+        point=(p["lat"],p["lon"])
+        distances=sorted((min(metres(point,q) for q in loc),code)
+                         for code,loc in positions.items())
+        nearby=[dict(stationId=code,meters=round(dist,1)) for dist,code in distances if dist<=750]
+        if not nearby:continue
+        witnesses=matches.get(n,[])
+        row=dict(osmNode=n,coordinate=point,sourceTags=p["tags"],officialCandidates=nearby,
+                 graphWitnesses=witnesses,nearEdges=sorted(near.get(n,())),
+                 status="review_required")
+        if len(nearby)==1 and len(witnesses)==1:
+            code=nearby[0]["stationId"]
+            identity="brisa-published:"+code
+            if identity in registry:
+                v=witnesses[0]
+                left=labels.get(roots[v["fromNode"]],set())
+                right=labels.get(roots[v["toNode"]],set())
+                role="entry" if left=={"outside"} and right=={"brisa-published"} else (
+                    "exit" if left=={"brisa-published"} and right=={"outside"} else None)
+                if role and role in registry[identity]["requiredRoles"]:
+                    row["proposedEvent"]=role+":"+identity
+                registry[identity]["candidates"].append(row)
+        else:
+            for candidate in nearby:
+                identity="brisa-published:"+candidate["stationId"]
+                if identity in registry:registry[identity]["candidates"].append(row)
+        station_candidates.append(row)
+    # Candidate-only expansion: no unreviewed monetary event is inserted.
+    # It is valid only for a fully enclosed component of already reviewed
+    # ticket boundaries; outside components never become globally free.
+    additions=["coverage;"+str(v["edge"])+";;;;;" for v in new]
+    coverage=sorted(covered|{v["edge"] for v in new})
+    payload="\n".join([l for l in lines if l.startswith("#")]+
+        ["kind;edge;from;to;offsetMeters;edgeLengthMeters;chargeId"]+
+        ["coverage;"+str(e)+";;;;;" for e in coverage]+
+        [l for l in lines if l.startswith(("crossing;","network;"))]+
+        ["network;{edge};{fromNode};{toNode};0.000000000;{lengthMeters:.1f};{network}".format(**v) for v in new])+"\n"
+    (output/"mainland.topology-candidate.csv").write_text(payload)
+    for r in registry.values():r["mappedRoles"]=sorted(set(r["mappedRoles"]))
+    # Preserve *every* fare identity even where an official document has
+    # missing coordinates or provides another operator's chainage only.
+    summary=dict(status="candidate-only",graphDigests=hashes,sourceSha256=sha(pbf),
+        official=official,stationIdentities=len(registry),
+        identitiesWithOfficialDevices=sum(bool(r["devices"]) for r in registry.values()),
+        identitiesWithGraphCandidates=sum(bool(r["candidates"]) for r in registry.values()),
+        identitiesWithProposedRole=sum(any("proposedEvent" in c for c in r["candidates"]) for r in registry.values()),
+        physicalCandidates=len(all_points),uniqueGraphWitnesses=sum(len(v)==1 for v in matches.values()),
+        ambiguousGraphWitnesses=sum(len(v)>1 for v in matches.values()),
+        unknownBoundaryEdges=unknown_count,conflictedComponents=sum(len(v)>1 for v in labels.values()),
+        closedPaidComponents=len(closed),newInteriorEdges=len(new),
+        newInteriorMeters=round(sum(v["lengthMeters"] for v in new),1),
+        shippedBindingSha256=sha(BINDINGS),candidateBindingSha256=sha(output/"mainland.topology-candidate.csv"))
+    write(output/"station-registry.json",list(registry.values()))
+    write(output/"station-candidates.json",station_candidates)
+    write(output/"topology-proof.json",dict(summary=summary,interiorEdges=new,
+        components=[dict(id=r,states=sorted(v),closed=r in closed,
+            unknownBoundaries=sorted(tainted.get(r,()))) for r,v in labels.items()]))
+    write(output/"summary.json",summary)
+    print("TICKET_TOPOLOGY="+json.dumps(summary,ensure_ascii=False),flush=True)
 
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--graph",type=Path,required=True)
+    p.add_argument("--binary",type=Path,required=True)
     p.add_argument("--output",type=Path,required=True)
     p.add_argument("--pbf",type=Path)
     p.add_argument("--brisal",type=Path)
@@ -436,4 +372,4 @@ if __name__=="__main__":
         download(OSM,a.pbf,1500*1024*1024)
         with a.pbf.open("rb") as f:
             require(hashlib.file_digest(f,"md5").hexdigest()==expected,"PBF changed during capture")
-    compile_batch(a.graph,a.pbf,a.brisal,a.output)
+    compile_batch(a.graph,a.pbf,a.brisal,a.output,a.binary)

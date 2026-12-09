@@ -1,0 +1,301 @@
+// Offline, host-only national ticket association. No change to Android runtime.
+#include "atlas/core.hpp"
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstdint>
+#include <fstream>
+#include <iomanip>
+#include <iostream>
+#include <map>
+#include <set>
+#include <sstream>
+#include <stdexcept>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
+
+using atlas::Point;
+using Id=uint64_t;
+using EdgeId=uint32_t;
+using Cell=uint64_t;
+constexpr double pi=3.14159265358979323846, cell=.002;
+struct XY { double x,y; };
+struct Projection { double dist,along; size_t segment; double t; };
+struct Witness { double begin,end,tolerance,deviation; };
+using Line=std::vector<XY>;
+static void require(bool b,const char* m){if(!b)throw std::runtime_error(m);}
+static XY project(Point p,Point origin){
+  return {(p.lon-origin.lon)*111320*std::cos(origin.lat*pi/180),(p.lat-origin.lat)*111320};
+}
+static Line project(const std::vector<Point>& points,Point origin){
+  Line v;v.reserve(points.size());for(auto p:points)v.push_back(project(p,origin));return v;
+}
+static double norm(XY a,XY b){return std::hypot(a.x-b.x,a.y-b.y);}
+static bool eq(Point a,Point b){return a.lat==b.lat&&a.lon==b.lon;}
+static bool quantizedEq(Point a,Point b){return float(a.lat)==float(b.lat)&&float(a.lon)==float(b.lon);}
+static double segmentDistance(XY p,XY a,XY b){
+  const double dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy;
+  const double t=d?std::clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/d,0.,1.):0.;
+  return norm(p,{a.x+t*dx,a.y+t*dy});
+}
+static double lineDistance(XY p,const Line& line){
+  double d=std::numeric_limits<double>::infinity();
+  for(size_t i=1;i<line.size();++i)d=std::min(d,segmentDistance(p,line[i-1],line[i]));
+  if(line.size()==1)d=norm(p,line.front());
+  return d;
+}
+static std::pair<std::vector<Projection>,double> projections(XY p,const Line& l){
+  std::vector<Projection> out;double along=0;
+  for(size_t i=1;i<l.size();++i){
+    const auto a=l[i-1],b=l[i];double dx=b.x-a.x,dy=b.y-a.y,s=dx*dx+dy*dy;
+    if(!s)continue;
+    double len=std::sqrt(s),t=std::clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/s,0.,1.);
+    out.push_back({norm(p,{a.x+t*dx,a.y+t*dy}),along+t*len,i-1,t});along+=len;
+  }
+  std::sort(out.begin(),out.end(),[](auto a,auto b){return a.dist<b.dist||(a.dist==b.dist&&a.along<b.along);});
+  return {out,along};
+}
+static bool covered(XY a,XY b,const Line& l,double tol,int& budget,unsigned depth=0){
+  if(--budget<0)return false;
+  for(size_t i=1;i<l.size();++i)
+    if(segmentDistance(a,l[i-1],l[i])<=tol&&segmentDistance(b,l[i-1],l[i])<=tol)return true;
+  if(depth>=24)return false;
+  XY mid{(a.x+b.x)/2,(a.y+b.y)/2};
+  return lineDistance(mid,l)<=tol&&covered(a,mid,l,tol,budget,depth+1)&&covered(mid,b,l,tol,budget,depth+1);
+}
+static std::vector<double> cumulative(const Line& line){
+  std::vector<double> v{0};for(size_t i=1;i<line.size();++i)v.push_back(v.back()+norm(line[i-1],line[i]));return v;
+}
+static std::optional<Witness> clipped(std::vector<Point> g,std::vector<Point> s,double tol){
+  if(tol<0||tol>4||!std::isfinite(tol))return {};
+  g.erase(std::unique(g.begin(),g.end(),eq),g.end());s.erase(std::unique(s.begin(),s.end(),eq),s.end());
+  if(g.size()<2||s.size()<2)return {};
+  const auto gg=project(g,g.front()),ss=project(s,g.front());const bool loop=eq(s.front(),s.back());
+  std::vector<double> progress;double total=0,extra=0;
+  for(auto p:gg){
+    auto [c,len]=projections(p,ss);total=len;
+    if(c.empty()||c.front().dist>tol)return {};
+    const auto best=c.front();
+    for(size_t j=1;j<c.size();++j){
+      const double delta=std::abs(c[j].along-best.along);
+      if(std::abs(c[j].dist-best.dist)<.005&&(loop?std::min(delta,std::abs(delta-total)):delta)>.1)return {};
+    }
+    double v=best.along;
+    if(loop&&!progress.empty()&&v+extra<progress.back()-total/2)extra+=total;
+    v+=extra;
+    if(!progress.empty()&&v<progress.back()-.10)return {};
+    progress.push_back(v);
+  }
+  double begin=progress.front(),end=progress.back();
+  if(end-begin<.01||end-begin>total+.1)return {};
+  auto cs=cumulative(ss);
+  const auto at=[&](double v){
+    if(v>total)v-=total;
+    auto i=std::upper_bound(cs.begin(),cs.end(),v)-cs.begin();
+    size_t j=std::min(ss.size()-2,size_t(i?i-1:0));
+    double len=cs[j+1]-cs[j],t=len?(v-cs[j])/len:0;
+    return XY{ss[j].x+t*(ss[j+1].x-ss[j].x),ss[j].y+t*(ss[j+1].y-ss[j].y)};
+  };
+  Line path{at(begin)};
+  for(unsigned lap=0;lap<=(loop?1u:0u);++lap)
+    for(size_t j=0;j<ss.size();++j)if(begin<cs[j]+lap*total&&cs[j]+lap*total<end)path.push_back(ss[j]);
+  path.push_back(at(end));
+  int budget=20000;double deviation=0;
+  for(auto pair:{std::make_pair(&gg,static_cast<const Line*>(&path)),std::make_pair(static_cast<const Line*>(&path),&gg)})
+    for(size_t i=1;i<pair.first->size();++i){
+      auto a=(*pair.first)[i-1],b=(*pair.first)[i];
+      if(!covered(a,b,*pair.second,tol,budget))return {};
+      deviation=std::max({deviation,lineDistance(a,*pair.second),lineDistance(b,*pair.second)});
+    }
+  return Witness{begin,end,tol,deviation};
+}
+static double quantization(Point p){
+  auto ulp=[](double v){float f=float(std::abs(v));return double(std::nextafter(f,std::numeric_limits<float>::infinity()))-std::abs(v);};
+  return std::hypot(ulp(p.lat)*111320,ulp(p.lon)*111320*std::cos(p.lat*pi/180))/2;
+}
+struct Way { Id id;unsigned version;std::vector<Point> points;std::vector<Id> gates; };
+static std::optional<double> gateOffset(const std::vector<Point>& g,const Way& w,size_t j,const Witness& witness,double length){
+  auto raw=w.points[j];
+  if(quantizedEq(raw,g.back()))return {};
+  if(quantizedEq(raw,g.front()))return 0.;
+  const auto source=project(w.points,g.front()),rendered=project(g,g.front());
+  auto cs=cumulative(source);double along=cs[j];
+  if(!(witness.begin<=along&&along<witness.end))return {};
+  auto [pos,total]=projections(source[j],rendered);
+  if(pos.empty()||total<=0||pos.front().dist>witness.tolerance)return {};
+  for(size_t i=1;i<pos.size();++i)
+    if(std::abs(pos[i].dist-pos.front().dist)<.005&&std::abs(pos[i].along-pos.front().along)>.1)return {};
+  return pos.front().along/total*length;
+}
+static Cell key(int a,int b){return (uint64_t(uint32_t(a))<<32)|uint32_t(b);}
+static Cell tile(Point p){return key(int(std::floor(p.lat/cell)),int(std::floor(p.lon/cell)));}
+template<class F>static void tiles(Point lo,Point hi,F f){
+  int x0=int(std::floor(lo.lat/cell)),x1=int(std::floor(hi.lat/cell)),y0=int(std::floor(lo.lon/cell)),y1=int(std::floor(hi.lon/cell));
+  require(int64_t(x1-x0+1)*(y1-y0+1)<=1000000,"Oversized spatial query");
+  for(int x=x0;x<=x1;++x)for(int y=y0;y<=y1;++y)f(key(x,y));
+}
+static std::string quoted(const std::string& s){return atlas::jsonString(s);}
+static void geometry(const atlas::Graph& graph,std::istream& in,std::ostream& out){
+  std::map<Id,Point> gates;std::vector<Way> ways;
+  std::unordered_map<Cell,std::vector<Id>> gateGrid;
+  std::unordered_map<Cell,std::vector<size_t>> wayGrid;
+  char kind;
+  while(in>>kind){
+    if(kind=='G'){Id id;Point p;require(bool(in>>id>>p.lat>>p.lon)&&atlas::valid(p)&&id,"Invalid gate");require(gates.emplace(id,p).second,"Duplicate gate");gateGrid[tile(p)].push_back(id);}
+    else if(kind=='W'){
+      Way w;size_t n;require(bool(in>>w.id>>w.version>>n)&&n>=2&&n<=100000,"Invalid way");
+      Point lo{90,180},hi{-90,-180};
+      for(size_t i=0;i<n;++i){Point p;Id gate;require(bool(in>>p.lat>>p.lon>>gate)&&atlas::valid(p),"Invalid source point");
+        require(!gate||gates.count(gate),"Unknown source gate");w.points.push_back(p);w.gates.push_back(gate);
+        lo.lat=std::min(lo.lat,p.lat);lo.lon=std::min(lo.lon,p.lon);hi.lat=std::max(hi.lat,p.lat);hi.lon=std::max(hi.lon,p.lon);}
+      lo.lat-=.00006;lo.lon-=.00008;hi.lat+=.00006;hi.lon+=.00008;
+      tiles(lo,hi,[&](Cell t){wayGrid[t].push_back(ways.size());});ways.push_back(std::move(w));
+    }else throw std::runtime_error("Invalid geometry input");
+  }
+  require(in.eof()&&!gates.empty()&&!ways.empty(),"Incomplete geometry input");
+  out<<std::setprecision(17);
+  std::vector<Point> shape;std::vector<Id> nearby;size_t examined=0;
+  for(uint32_t a=0;a<graph.nodeCount();++a){
+    const auto p=graph.point(a);const auto startWays=wayGrid.find(tile(p));
+    for(auto i=graph.offset(a),end=graph.offset(a+1);i<end;++i){
+      const auto e=graph.edge(i);if(!e.allows(atlas::Profile::drive))continue;
+      double length=e.distanceDm/10.,radius=length+50,dy=radius/110000,dx=radius/(110000*std::max(.1,std::cos((std::abs(p.lat)+dy)*pi/180)));
+      nearby.clear();
+      tiles({p.lat-dy,p.lon-dx},{p.lat+dy,p.lon+dx},[&](Cell t){auto it=gateGrid.find(t);if(it!=gateGrid.end())nearby.insert(nearby.end(),it->second.begin(),it->second.end());});
+      const auto endWays=wayGrid.find(tile(graph.point(e.target)));
+      bool possible=startWays!=wayGrid.end()&&endWays!=wayGrid.end();
+      if(nearby.empty()&&!possible)continue;
+      shape.clear();shape.push_back(p);graph.appendGeometry(e,shape);++examined;
+      const auto line=project(shape,p);
+      for(auto n:nearby)if(lineDistance(project(gates.at(n),p),line)<=35)
+        out<<"{\"kind\":\"near\",\"node\":"<<n<<",\"edge\":"<<i<<"}\n";
+      if(!possible)continue;
+      double tol=2;for(auto q:shape)tol=std::max(tol,2+2*quantization(q));
+      for(auto widx:startWays->second){
+        if(!std::binary_search(endWays->second.begin(),endWays->second.end(),widx))continue;
+        const auto& w=ways[widx];auto proof=clipped(shape,w.points,tol);if(!proof)continue;
+        for(size_t j=0;j<w.gates.size();++j){
+          if(!w.gates[j])continue;
+          auto offset=gateOffset(shape,w,j,*proof,length);if(!offset)continue;
+          out<<"{\"kind\":\"match\",\"node\":"<<w.gates[j]<<",\"edge\":"<<i
+             <<",\"fromNode\":"<<a<<",\"toNode\":"<<e.target<<",\"lengthMeters\":"<<length
+             <<",\"offsetMeters\":"<<*offset<<",\"sourceWay\":"<<w.id<<",\"sourceVersion\":"<<w.version
+             <<",\"ref\":"<<quoted(graph.road(e.road).ref)<<",\"witness\":{\"beginMeters\":"<<proof->begin
+             <<",\"endMeters\":"<<proof->end<<",\"continuousBoundMeters\":"<<proof->tolerance
+             <<",\"maxVertexDeviationMeters\":"<<proof->deviation<<",\"reversed\":false}}\n";
+        }
+      }
+    }
+  }
+  std::cerr<<"C++ geometry examined "<<examined<<" candidate edges\n";
+}
+class Components {
+  std::vector<int32_t> parent;
+public:
+  explicit Components(size_t n):parent(n,-1){require(n<=size_t(INT32_MAX),"Too many graph nodes");}
+  uint32_t root(uint32_t a){while(parent.at(a)>=0){auto b=uint32_t(parent[a]);if(parent[b]>=0)parent[a]=parent[b];a=b;}return a;}
+  void unite(uint32_t a,uint32_t b){a=root(a);b=root(b);if(a==b)return;if(parent[a]>parent[b])std::swap(a,b);parent[a]+=parent[b];parent[b]=int32_t(a);}
+};
+struct State{std::set<std::string> labels;std::set<EdgeId> unknown;bool entry=false,exit=false;
+  bool closed() const{return labels.size()==1&&!labels.count("outside")&&entry&&exit&&unknown.empty();}};
+struct Anchor{EdgeId edge;uint32_t a,b;double start,end;std::string network;};
+static std::pair<std::string,std::string> ticket(const std::string& s){
+  auto a=s.find(':'),b=s.find(':',a==std::string::npos?0:a+1);
+  if(a==std::string::npos||b==std::string::npos||s.find(':',b+1)!=std::string::npos)return {};
+  auto role=s.substr(0,a);if(role!="entry"&&role!="exit")return {};
+  return {role,s.substr(a+1,b-a-1)};
+}
+static void topology(const atlas::Graph& graph,std::istream& in,std::ostream& out){
+  std::map<EdgeId,std::vector<std::string>> events;
+  std::unordered_set<EdgeId> unknown,coveredEdges;std::vector<Anchor> anchors;std::set<uint32_t> queries;
+  char kind;
+  while(in>>kind){
+    EdgeId e;require(bool(in>>e),"Invalid topology input");
+    if(kind=='Q'){require(e<graph.nodeCount(),"Invalid query node");queries.insert(e);continue;}
+    require(e<graph.edgeCount(),"Invalid edge");
+    if(kind=='B'){size_t n;require(bool(in>>n)&&n>0&&n<=100,"Invalid event count");auto& v=events[e];require(v.empty(),"Duplicate event edge");while(n--){std::string s;require(bool(in>>s),"Missing event");v.push_back(s);}}
+    else if(kind=='U')unknown.insert(e);
+    else if(kind=='C')coveredEdges.insert(e);
+    else if(kind=='A'){
+      Anchor a{e,0,0,0,0,{}};require(bool(in>>a.a>>a.b>>a.start>>a.end>>a.network),"Invalid anchor");
+      require(a.a<graph.nodeCount()&&a.b<graph.nodeCount()&&a.start>=0&&a.end>a.start&&std::isfinite(a.end),"Invalid anchor interval");anchors.push_back(a);
+    }else throw std::runtime_error("Invalid topology kind");
+  }
+  require(in.eof(),"Incomplete topology input");
+  for(auto& a:anchors){
+    auto e=graph.edge(a.edge);double length=e.distanceDm/10.;
+    require(a.edge>=graph.offset(a.a)&&a.edge<graph.offset(a.a+1)&&e.target==a.b&&a.end<=length+1e-6,"Anchor does not match graph");
+    if(!events.count(a.edge)&&(a.start>1e-6||a.end<length-1e-6))unknown.insert(a.edge);
+  }
+  Components d(graph.nodeCount());
+  std::map<EdgeId,std::pair<uint32_t,uint32_t>> cuts;
+  for(uint32_t a=0;a<graph.nodeCount();++a)for(auto i=graph.offset(a),end=graph.offset(a+1);i<end;++i){
+    auto e=graph.edge(i);if(!e.allows(atlas::Profile::drive))continue;
+    if(unknown.count(i)||events.count(i))cuts.emplace(i,std::make_pair(a,e.target));else d.unite(a,e.target);
+  }
+  std::map<uint32_t,State> states;
+  auto mark=[&](uint32_t n,const std::string& label){states[d.root(n)].labels.insert(label);};
+  for(auto a:anchors){
+    double length=graph.edge(a.edge).distanceDm/10.;
+    if(a.start<=1e-6)mark(a.a,a.network);
+    if(a.end>=length-1e-6)mark(a.b,a.network);
+  }
+  for(const auto& [e,v]:events){
+    require(cuts.count(e),"Reviewed event absent from drive graph");auto [a,b]=cuts.at(e);
+    auto [role,network]=ticket(v.front());
+    if(v.size()!=1||role.empty()||network.empty()){
+      states[d.root(a)].unknown.insert(e);states[d.root(b)].unknown.insert(e);continue;
+    }
+    if(role=="entry"){mark(a,"outside");mark(b,network);states[d.root(b)].entry=true;}
+    else{mark(a,network);mark(b,"outside");states[d.root(a)].exit=true;}
+  }
+  for(auto e:unknown){auto it=cuts.find(e);if(it!=cuts.end()){states[d.root(it->second.first)].unknown.insert(e);states[d.root(it->second.second)].unknown.insert(e);}}
+  for(const auto& [r,s]:states){
+    if(s.labels.empty())continue;
+    out<<"{\"kind\":\"component\",\"id\":"<<r<<",\"states\":[";bool comma=false;
+    for(const auto& label:s.labels){if(comma)out<<',';comma=true;out<<quoted(label);}
+    out<<"],\"closed\":"<<(s.closed()?"true":"false")<<",\"unknownBoundaries\":[";comma=false;
+    for(auto e:s.unknown){if(comma)out<<',';comma=true;out<<e;}out<<"]}\n";
+  }
+  for(auto n:queries)out<<"{\"kind\":\"root\",\"node\":"<<n<<",\"root\":"<<d.root(n)<<"}\n";
+  out<<std::setprecision(17);
+  for(uint32_t a=0;a<graph.nodeCount();++a){
+    auto r=d.root(a);auto it=states.find(r);if(it==states.end()||!it->second.closed())continue;
+    for(auto i=graph.offset(a),end=graph.offset(a+1);i<end;++i){
+      auto e=graph.edge(i);
+      if(!e.allows(atlas::Profile::drive)||coveredEdges.count(i)||events.count(i)||unknown.count(i)||d.root(e.target)!=r)continue;
+      out<<"{\"kind\":\"interior\",\"edge\":"<<i<<",\"fromNode\":"<<a<<",\"toNode\":"<<e.target
+         <<",\"lengthMeters\":"<<e.distanceDm/10.<<",\"network\":"<<quoted(*it->second.labels.begin())<<",\"component\":"<<r<<"}\n";
+    }
+  }
+  out<<"{\"kind\":\"summary\",\"unknownBoundaryEdges\":"<<unknown.size()<<"}\n";
+}
+static void selfTest(){
+  const std::vector<Point> line{{40,-8},{40.001,-8},{40.002,-8}};
+  auto w=clipped(line,line,2.);require(w.has_value(),"Identical geometry must match");
+  auto reverse=line;std::reverse(reverse.begin(),reverse.end());
+  require(!clipped(reverse,line,2.),"Reverse direction must not match");
+  auto displaced=line;displaced[1].lon+=.001;
+  require(!clipped(displaced,line,2.),"Shortcut or displaced shape must fail");
+  Way way{1,1,line,{0,10,20}};
+  auto offset=gateOffset(line,way,1,*w,222.);
+  require(offset&&std::abs(*offset-111.)<.1,"Interior crossing offset");
+  require(!gateOffset(line,way,2,*w,222.),"End boundary belongs to outgoing edge");
+  Components c(5);c.unite(1,2);c.unite(2,3);
+  require(c.root(1)==c.root(3)&&c.root(0)!=c.root(1),"Component split");
+  State s;s.labels.insert("brisa");s.entry=s.exit=true;require(s.closed(),"Closed ticket network");
+  s.unknown.insert(1);require(!s.closed(),"Unknown crossing must block closure");s.unknown.clear();
+  s.labels.insert("outside");require(!s.closed(),"Bypass must block closure");
+}
+int main(int argc,char** argv){
+  try{
+    if(argc==2&&std::string(argv[1])=="--self-test"){selfTest();std::cout<<"Native ticket topology self-test passed\n";return 0;}
+    require(argc==5,"Usage: atlas_ticket_topology GRAPH geometry|topology INPUT OUTPUT");
+    auto start=std::chrono::steady_clock::now();atlas::Graph graph(argv[1]);
+    std::ifstream in(argv[3]);std::ofstream out(argv[4]);require(bool(in)&&bool(out),"Missing input or output");
+    std::string mode=argv[2];if(mode=="geometry")geometry(graph,in,out);else if(mode=="topology")topology(graph,in,out);else throw std::runtime_error("Unknown mode");
+    out.flush();require(bool(out),"Output failure");
+    std::cerr<<"C++ "<<mode<<" completed in "<<std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count()<<" seconds\n";return 0;
+  }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
+}

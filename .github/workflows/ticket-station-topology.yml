@@ -5,6 +5,8 @@ on:
     types: [opened, synchronize, reopened]
     paths:
       - 'tools/ticket_network_topology.py'
+      - 'native/src/ticket_topology_cli.cpp'
+      - 'native/CMakeLists.txt'
       - 'tools/compile-national-ticket-bindings.py'
       - 'tools/test_ticket_network_topology.py'
       - '.github/workflows/ticket-station-topology.yml'
@@ -21,6 +23,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Test cut, bypass, direction and official station parser
         run: python3 -m unittest discover -s tools -p test_ticket_network_topology.py
+      - name: Build optimized C++ association engine and test
+        run: |
+          cmake -S native -B /tmp/atlas-ticket-proof -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/atlas-ticket-proof --target atlas_ticket_topology atlas_toll_quote -j2
+          /tmp/atlas-ticket-proof/atlas_ticket_topology --self-test
       - name: Fetch and verify exact distributed graph
         env:
           R2_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_R2_ACCOUNT_ID || secrets.R2_ACCOUNT_ID }}
@@ -30,11 +37,9 @@ jobs:
       - name: Compile national station candidates and closed paid components
         run: |
           python3 -m pip install 'PyMuPDF==1.26.5' 'pyproj==3.7.2' 'osmium==4.1.1'
-          python3 tools/compile-national-ticket-bindings.py --graph .native-gps-routing --output ticket-topology
+          python3 tools/compile-national-ticket-bindings.py --binary /tmp/atlas-ticket-proof/atlas_ticket_topology --graph .native-gps-routing --output ticket-topology
       - name: Validate unchanged published fare matrix against topology candidate
         run: |
-          cmake -S native -B /tmp/atlas-ticket-proof -DCMAKE_BUILD_TYPE=Release
-          cmake --build /tmp/atlas-ticket-proof --target atlas_toll_quote -j2
           cp ticket-topology/mainland.topology-candidate.csv android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
           python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/matrix
       - uses: actions/upload-artifact@v4
