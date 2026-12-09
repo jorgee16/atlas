@@ -61,4 +61,27 @@ class TopologyTests(unittest.TestCase):
         with self.assertRaises(ValueError):batch.parse_device_row("0112105 A1 unknown 12".split(),"Brisa",1)
 
 
+    def test_station_identity_uses_name_road_and_direction(self):
+        p={"id":123,"lat":40.0,"lon":-8.0,"tags":{"name":"Portagem de Fátima (A1)","barrier":"toll_booth"}}
+        trace={"role":"entry","before":{"mainlines":[],"outside":True},
+               "after":{"mainlines":["A1"],"outside":False}}
+        groups={"0122":[{"device":"0122101","role":"entry","road":"A1","coordinateHypothesis":[40.,-8.]}],
+                "9999":[{"device":"9999101","role":"entry","road":"A2","coordinateHypothesis":[40.,-8.]}]}
+        registry={"brisa-published:0122":{"names":["Fátima"],"requiredRoles":["entry","exit"]}}
+        ids=batch.station_identity_candidates(p,trace,groups,registry)
+        self.assertEqual(["0122"],[v["stationId"] for v in ids])
+        self.assertTrue(ids[0]["matchedName"])
+        m={"edge":3,"offsetMeters":10.,"lengthMeters":20.}
+        candidate=batch.candidate_event(p,trace,ids,m,{3:{123}},set(),{},set())
+        self.assertEqual("entry:brisa-published:0122",candidate["event"])
+        self.assertIsNone(batch.candidate_event(p,trace,ids,m,{3:{123,124}},set(),{},set()))
+        self.assertIsNone(batch.candidate_event(p,trace,ids,m,{3:{123}},{3},{},set()))
+        self.assertIsNone(batch.candidate_event(p,trace,ids,m,{3:{123}},set(),{},{3}))
+        groups["9999"][0]["road"]="A1"
+        ids=batch.station_identity_candidates(p,trace,groups,registry)
+        self.assertIsNone(batch.candidate_event(p,trace,ids,m,{3:{123}},set(),{},set()))
+        self.assertNotEqual(batch.normalized_station("Grijó PV"),batch.normalized_station("Grijó Nó"))
+        self.assertEqual([],batch.station_identity_candidates(p,{"role":""},groups,registry))
+
+
 if __name__=="__main__":unittest.main()

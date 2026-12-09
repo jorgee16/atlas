@@ -14,6 +14,7 @@ import math
 from pathlib import Path
 import re
 import urllib.request
+import unicodedata
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -241,6 +242,69 @@ def topology_native(binary,graph,events,networks,covered,unknown,matches,output)
     return labels,roots,closed,tainted,new,unknown_count
 
 
+def local_station_roles(binary,graph,matches,events,output):
+    request=output/"native-stations-input.txt"
+    cuts=set(events)|{v["edge"] for vs in matches.values() for v in vs}
+    with request.open("w") as f:
+        for edge in sorted(cuts):f.write(f"B {edge}\n")
+        for n,vs in sorted(matches.items()):
+            if len(vs)!=1:continue
+            v=vs[0]
+            f.write(f"S {n} {v['edge']} {v['fromNode']} {v['toNode']}\n")
+    rows=run_native(binary,graph,"stations",request,output/"native-stations.jsonl")
+    return {r["node"]:r for r in rows}
+
+
+def road_refs(text):
+    return {"A"+str(int(n)) for n in re.findall(r"(?<![A-Za-z0-9])A\s*0*(\d+)(?!\d)",text.upper())}
+
+
+def normalized_station(text):
+    # Remove descriptive prefixes/road suffixes, not meaningful PV/Nó or
+    # directional qualifiers. No fuzzy similarity or nearest-price matching.
+    text="".join(c for c in unicodedata.normalize("NFKD",text.lower()) if not unicodedata.combining(c))
+    text=re.sub(r"\(\s*a\s*\d+\s*\)","",text)
+    text=re.sub(r"^(?:praca de portagem|portagem)\s+(?:de|do|da|dos|das)\s+","",text)
+    return "".join(c for c in text if c.isalnum())
+
+
+def station_identity_candidates(point,trace,groups,registry):
+    role=trace.get("role","")
+    if role not in ("entry","exit"):return []
+    paid=trace["after"] if role=="entry" else trace["before"]
+    roads=set(paid["mainlines"])
+    position=(point["lat"],point["lon"])
+    name=normalized_station(point["tags"].get("name",""))
+    result=[]
+    for code,devices in groups.items():
+        relevant=[d for d in devices if d["role"]==role and road_refs(d["road"])&roads and d["coordinateHypothesis"]]
+        if not relevant:continue
+        distance=min(metres(position,d["coordinateHypothesis"]) for d in relevant)
+        if distance>1500:continue
+        identity="brisa-published:"+code
+        entry=registry.get(identity)
+        names=entry["names"] if entry else []
+        named=bool(name and name in {normalized_station(n) for n in names})
+        result.append(dict(stationId=code,identity=identity,role=role,meters=round(distance,1),
+            matchedName=named,hasPublishedFare=bool(entry and role in entry["requiredRoles"]),
+            devices=sorted(d["device"] for d in relevant),motorways=sorted(roads)))
+    return sorted(result,key=lambda r:(not r["matchedName"],r["meters"],r["stationId"]))
+
+
+def candidate_event(point,trace,identities,match,edge_nodes,covered,events,uncertain_edges):
+    # Named lane + official code/road/role + independently directed graph
+    # witness. Unnamed or colliding groups remain review candidates. The
+    # output is NOT a shipped or independently approved mapping.
+    named=[r for r in identities if r["matchedName"] and r["hasPublishedFare"]]
+    if len(named)!=1 or len(identities)!=1:return None
+    if point["tags"].get("barrier")!="toll_booth" and point["tags"].get("highway")!="toll_gantry":return None
+    edge=match["edge"]
+    if edge in covered or edge in events or edge in uncertain_edges or len(edge_nodes[edge])!=1:return None
+    if not 0<=match["offsetMeters"]<match["lengthMeters"]:return None
+    return dict(osmNode=point["id"],event=named[0]["role"]+":"+named[0]["identity"],
+        match=match,identityWitness=named[0],localTrace=trace,status="candidate-only")
+
+
 def compile_batch(graph_path,pbf,brisal_pdf,output,binary):
     output.mkdir(parents=True,exist_ok=True)
     lines=BINDINGS.read_text().splitlines()
@@ -272,60 +336,76 @@ def compile_batch(graph_path,pbf,brisal_pdf,output,binary):
         attribution="OpenStreetMap contributors, ODbL",points=list(current.values()),
         ways=list(ways.values()),coordinates=coordinates))
     matches,near=geometry_candidates(binary,graph_path,retained,current,ways,coordinates,output)
-    unknown=set()
     all_points={**current,**retained}
+    traces=local_station_roles(binary,graph_path,matches,events,output)
+    # A uniquely witnessed physical gate cuts only its directed edge, not
+    # nearby parallel lanes. Unmatched gates retain conservative proximity cuts.
+    unknown_by_node={}
+    edge_nodes=defaultdict(set)
     for n in all_points:
+        vs=matches.get(n,[])
+        for v in vs:edge_nodes[v["edge"]].add(n)
         known=known_nodes.get(n)
-        if known and any(known==ev[1] for v in matches.get(n,[]) for ev in events.get(v["edge"],[])):
-            continue
-        unknown.update(v["edge"] for v in matches.get(n,[]))
-        unknown.update(near.get(n,()))
-    labels,roots,closed,tainted,new,unknown_count=topology_native(
-        binary,graph_path,events,networks,covered,unknown,matches,output)
-    # Index every historic code, including open-system stations, so
-    # grouped GPS collisions never silently select a ticket station.
-    positions=defaultdict(set)
-    for code,devices in groups.items():
-        for d in devices:
-            if d["coordinateHypothesis"]:positions[code].add(tuple(d["coordinateHypothesis"]))
-    station_candidates=[]
+        if known and any(known==ev[1] and abs(v["offsetMeters"]-ev[0])<.02
+                         for v in vs for ev in events.get(v["edge"],[])):
+            unknown_by_node[n]=set()
+        else:
+            unknown_by_node[n]={v["edge"] for v in vs} if vs else set(near.get(n,()))
+    uncertain_edges={e for n,es in unknown_by_node.items() if not matches.get(n) for e in es}
+    station_candidates=[];new_events=[]
+    baseline_covered=set(covered)
     for n,p in all_points.items():
         if n in known_nodes:continue
-        point=(p["lat"],p["lon"])
-        distances=sorted((min(metres(point,q) for q in loc),code)
-                         for code,loc in positions.items())
-        nearby=[dict(stationId=code,meters=round(dist,1)) for dist,code in distances if dist<=750]
-        if not nearby:continue
-        witnesses=matches.get(n,[])
-        row=dict(osmNode=n,coordinate=point,sourceTags=p["tags"],officialCandidates=nearby,
-                 graphWitnesses=witnesses,nearEdges=sorted(near.get(n,())),
+        trace=traces.get(n,{})
+        vs=matches.get(n,[])
+        identities=station_identity_candidates(p,trace,groups,registry)
+        if not trace.get("role") and not identities:continue
+        row=dict(osmNode=n,coordinate=(p["lat"],p["lon"]),sourceTags=p["tags"],
+                 officialCandidates=identities,graphWitnesses=vs,localTrace=trace,
                  status="review_required")
-        if len(nearby)==1 and len(witnesses)==1:
-            code=nearby[0]["stationId"]
-            identity="brisa-published:"+code
-            if identity in registry:
-                v=witnesses[0]
-                left=labels.get(roots[v["fromNode"]],set())
-                right=labels.get(roots[v["toNode"]],set())
-                role="entry" if left=={"outside"} and right=={"brisa-published"} else (
-                    "exit" if left=={"brisa-published"} and right=={"outside"} else None)
-                if role and role in registry[identity]["requiredRoles"]:
-                    row["proposedEvent"]=role+":"+identity
-                registry[identity]["candidates"].append(row)
-        else:
-            for candidate in nearby:
-                identity="brisa-published:"+candidate["stationId"]
-                if identity in registry:registry[identity]["candidates"].append(row)
+        for ident in identities:
+            if ident["identity"] in registry:registry[ident["identity"]]["candidates"].append(row)
+        if len(identities)==1 and identities[0]["hasPublishedFare"] and trace.get("role"):
+            row["proposedEvent"]=trace["role"]+":"+identities[0]["identity"]
+        if len(vs)==1:
+            candidate=candidate_event(p,trace,identities,vs[0],edge_nodes,covered,events,uncertain_edges)
+            if candidate:
+                new_events.append(candidate)
+                row["experimentalEvent"]=candidate["event"]
         station_candidates.append(row)
-    # Candidate-only expansion: no unreviewed monetary event is inserted.
-    # It is valid only for a fully enclosed component of already reviewed
-    # ticket boundaries; outside components never become globally free.
+    # Compile strong candidates into an isolated experimental binding.
+    # No existing rows or prices are replaced. Closure is now a SECOND pass.
+    crossing_rows=[];station_network_rows=[]
+    for item in new_events:
+        v=item["match"];e=v["edge"];a=v["fromNode"];b=v["toNode"]
+        offset=v["offsetMeters"];length=v["lengthMeters"];event=item["event"]
+        role,network,_=event.split(":")
+        covered.add(e);events[e].append((offset,event,a,b))
+        unknown_by_node[item["osmNode"]]=set()
+        crossing_rows.append(f"crossing;{e};{a};{b};{offset:.9f};{length:.1f};{event}")
+        lo,hi=(offset,length) if role=="entry" else (0.,offset)
+        if hi>lo:
+            networks[e].append((a,b,lo,hi,network))
+            station_network_rows.append(f"network;{e};{a};{b};{lo:.9f};{hi:.9f};{network}")
+    unknown=set().union(*unknown_by_node.values())
+    labels,roots,closed,tainted,new,unknown_count=topology_native(
+        binary,graph_path,events,networks,covered,unknown,matches,output)
+    write(output/"experimental-station-events.json",new_events)
+    # Preserve the lane-level calibration against existing reviewed events.
+    controls=[]
+    for n,event in known_nodes.items():
+        if event.startswith(("entry:","exit:")) and traces.get(n,{}).get("role"):
+            controls.append(dict(osmNode=n,expected=event.split(":")[0],observed=traces[n]["role"]))
+    write(output/"known-station-role-controls.json",controls)
+    require(all(c["expected"]==c["observed"] for c in controls),"Local role conflicts with a reviewed station")
+    # Experimental candidate only: the new crossings require independent
+    # review before shipping. Never certify the exterior as globally free.
     additions=["coverage;"+str(v["edge"])+";;;;;" for v in new]
     coverage=sorted(covered|{v["edge"] for v in new})
     payload="\n".join([l for l in lines if l.startswith("#")]+
         ["kind;edge;from;to;offsetMeters;edgeLengthMeters;chargeId"]+
         ["coverage;"+str(e)+";;;;;" for e in coverage]+
-        [l for l in lines if l.startswith(("crossing;","network;"))]+
+        [l for l in lines if l.startswith(("crossing;","network;"))]+crossing_rows+station_network_rows+
         ["network;{edge};{fromNode};{toNode};0.000000000;{lengthMeters:.1f};{network}".format(**v) for v in new])+"\n"
     (output/"mainland.topology-candidate.csv").write_text(payload)
     for r in registry.values():r["mappedRoles"]=sorted(set(r["mappedRoles"]))
@@ -336,6 +416,11 @@ def compile_batch(graph_path,pbf,brisal_pdf,output,binary):
         identitiesWithOfficialDevices=sum(bool(r["devices"]) for r in registry.values()),
         identitiesWithGraphCandidates=sum(bool(r["candidates"]) for r in registry.values()),
         identitiesWithProposedRole=sum(any("proposedEvent" in c for c in r["candidates"]) for r in registry.values()),
+        localDirectedRoles=sum(bool(t["role"]) for t in traces.values()),
+        localKnownRoleControls=len(controls),
+        experimentalEvents=len(new_events),
+        experimentalStationIdentities=len({v["event"].split(":",1)[1] for v in new_events}),
+        experimentalEventIds=sorted({v["event"] for v in new_events}),
         physicalCandidates=len(all_points),uniqueGraphWitnesses=sum(len(v)==1 for v in matches.values()),
         ambiguousGraphWitnesses=sum(len(v)>1 for v in matches.values()),
         unknownBoundaryEdges=unknown_count,conflictedComponents=sum(len(v)>1 for v in labels.values()),

@@ -8,6 +8,8 @@
 #include <iomanip>
 #include <iostream>
 #include <map>
+#include <queue>
+#include <regex>
 #include <set>
 #include <sstream>
 #include <stdexcept>
@@ -271,7 +273,118 @@ static void topology(const atlas::Graph& graph,std::istream& in,std::ostream& ou
   }
   out<<"{\"kind\":\"summary\",\"unknownBoundaryEdges\":"<<unknown.size()<<"}\n";
 }
+// Local directed searches are independent of global network closure.
+// Reverse adjacency is built once, then reused for every physical collection.
+struct Incoming{uint32_t edge,source;};
+struct LocalSide{
+  std::set<std::string> mainlines;
+  bool outside=false,blocked=false,truncated=false;
+  bool paidOnly=true;
+};
+static std::set<std::string> motorwayRefs(const std::string& ref){
+  std::set<std::string> out;
+  static const std::regex pattern(R"((?:^|[;,/ ])A\s*([0-9]+)(?:$|[;,/ ]))");
+  for(auto i=std::sregex_iterator(ref.begin(),ref.end(),pattern);i!=std::sregex_iterator();++i)
+    out.insert("A"+(*i)[1].str());
+  return out;
+}
+static std::string localRole(const LocalSide& before,const LocalSide& after){
+  const auto main=[](const LocalSide& s){return s.mainlines.size()==1&&!s.outside&&!s.truncated&&s.paidOnly;};
+  const auto local=[](const LocalSide& s){return s.outside&&s.mainlines.empty()&&!s.truncated;};
+  if(local(before)&&main(after))return "entry";
+  if(main(before)&&local(after))return "exit";
+  return "";
+}
+static void localStations(const atlas::Graph& graph,std::istream& in,std::ostream& out){
+  std::set<EdgeId> cuts;struct Query{Id node;EdgeId edge;uint32_t from,to;};std::vector<Query> queries;
+  char kind;
+  while(in>>kind){
+    if(kind=='B'){EdgeId e;require(bool(in>>e)&&e<graph.edgeCount(),"Invalid collection cut");cuts.insert(e);}
+    else if(kind=='S'){
+      Query q;require(bool(in>>q.node>>q.edge>>q.from>>q.to)&&q.edge<graph.edgeCount()&&
+         q.from<graph.nodeCount()&&q.to<graph.nodeCount(),"Invalid station query");
+      require(q.edge>=graph.offset(q.from)&&q.edge<graph.offset(q.from+1)&&
+         graph.edge(q.edge).target==q.to,"Station query does not match graph");queries.push_back(q);cuts.insert(q.edge);
+    }else throw std::runtime_error("Invalid station input");
+  }
+  require(in.eof(),"Incomplete station input");
+  const auto n=graph.nodeCount();
+  std::vector<uint32_t> offsets(size_t(n)+1,0);
+  for(uint32_t a=0;a<n;++a)for(auto i=graph.offset(a),end=graph.offset(a+1);i<end;++i){
+    auto e=graph.edge(i);if(e.allows(atlas::Profile::drive))++offsets.at(size_t(e.target)+1);
+  }
+  for(size_t i=1;i<offsets.size();++i)offsets[i]+=offsets[i-1];
+  std::vector<Incoming> incoming(offsets.back());auto cursor=offsets;
+  for(uint32_t a=0;a<n;++a)for(auto i=graph.offset(a),end=graph.offset(a+1);i<end;++i){
+    auto e=graph.edge(i);if(e.allows(atlas::Profile::drive))incoming.at(cursor[e.target]++)={i,a};
+  }
+  auto trace=[&](uint32_t start,bool reverse){
+    LocalSide result;
+    using Item=std::pair<double,uint32_t>;
+    std::priority_queue<Item,std::vector<Item>,std::greater<Item>> queue;
+    std::unordered_map<uint32_t,double> best{{start,0.}};queue.push({0,start});
+    constexpr double limit=3000.;constexpr size_t budget=12000;
+    while(!queue.empty()){
+      auto [dist,node]=queue.top();queue.pop();
+      if(best.at(node)!=dist)continue;
+      if(best.size()>budget){result.truncated=true;break;}
+      auto visit=[&](EdgeId i,uint32_t next){
+        auto e=graph.edge(i);
+        if(!e.allows(atlas::Profile::drive))return;
+        if(cuts.count(i)){result.blocked=true;return;}
+        const auto cls=(e.attributes>>24)&0x7fU;
+        const auto flags=graph.roadFlags(e.road);
+        // Stop at the first public carriageway. Never follow it onwards to
+        // a different interchange and call that the station's direction.
+        if(cls==1&&!(flags&2u)){
+          auto refs=motorwayRefs(graph.road(e.road).ref);
+          if(refs.empty()){result.truncated=true;return;}
+          result.mainlines.insert(refs.begin(),refs.end());
+          result.paidOnly=result.paidOnly&&bool(flags&4u);return;
+        }
+        if(cls>=3&&cls<=6&&!(flags&2u)&&!(flags&4u)){
+          result.outside=true;return;
+        }
+        const double value=dist+e.distanceDm/10.;
+        if(value>limit){result.truncated=true;return;}
+        auto it=best.find(next);
+        if(it==best.end()||value<it->second){best[next]=value;queue.push({value,next});}
+      };
+      if(reverse){
+        for(auto i=offsets[node];i<offsets[size_t(node)+1];++i)visit(incoming[i].edge,incoming[i].source);
+      }else{
+        for(auto i=graph.offset(node),end=graph.offset(node+1);i<end;++i)visit(i,graph.edge(i).target);
+      }
+    }
+    return result;
+  };
+  auto printSide=[&](const LocalSide& s){
+    out<<"{\"mainlines\":[";bool comma=false;
+    for(const auto& r:s.mainlines){if(comma)out<<',';comma=true;out<<quoted(r);}
+    out<<"],\"outside\":"<<(s.outside?"true":"false")<<",\"blocked\":"<<(s.blocked?"true":"false")
+       <<",\"truncated\":"<<(s.truncated?"true":"false")<<",\"paidOnly\":"<<(s.paidOnly?"true":"false")<<'}';
+  };
+  for(auto q:queries){
+    const auto e=graph.edge(q.edge);
+    auto before=trace(q.from,true),after=trace(q.to,false);
+    // A gate sitting on a main carriageway can be a terminal plaza, fixed
+    // charge, or ticket boundary. Do not assign it a ramp role.
+    const auto flags=graph.roadFlags(e.road);
+    auto role=((e.attributes>>24)&0x7fU)==1&&!(flags&2u)?std::string{}:localRole(before,after);
+    out<<"{\"node\":"<<q.node<<",\"edge\":"<<q.edge<<",\"role\":"<<quoted(role)<<",\"before\":";
+    printSide(before);out<<",\"after\":";printSide(after);out<<"}\n";
+  }
+  std::cerr<<"C++ classified "<<queries.size()<<" physical station passages independently\n";
+}
+
 static void selfTest(){
+  LocalSide external,main;external.outside=true;main.mainlines.insert("A1");
+  require(localRole(external,main)=="entry"&&localRole(main,external)=="exit","Independent directed ramp roles");
+  require(localRole(main,main).empty(),"Mainline plaza is ambiguous");
+  auto ambiguous=main;ambiguous.outside=true;require(localRole(external,ambiguous).empty(),"Mixed local paths must not assign role");
+  ambiguous=main;ambiguous.truncated=true;require(localRole(external,ambiguous).empty(),"Truncated trace must not assign role");
+  ambiguous=main;ambiguous.paidOnly=false;require(localRole(external,ambiguous).empty(),"Free motorway must not identify ticket entry");
+  require(motorwayRefs("A 1;IP 1")==std::set<std::string>{"A1"},"Motorway reference parser");
   const std::vector<Point> line{{40,-8},{40.001,-8},{40.002,-8}};
   auto w=clipped(line,line,2.);require(w.has_value(),"Identical geometry must match");
   auto reverse=line;std::reverse(reverse.begin(),reverse.end());
@@ -294,7 +407,7 @@ int main(int argc,char** argv){
     require(argc==5,"Usage: atlas_ticket_topology GRAPH geometry|topology INPUT OUTPUT");
     auto start=std::chrono::steady_clock::now();atlas::Graph graph(argv[1]);
     std::ifstream in(argv[3]);std::ofstream out(argv[4]);require(bool(in)&&bool(out),"Missing input or output");
-    std::string mode=argv[2];if(mode=="geometry")geometry(graph,in,out);else if(mode=="topology")topology(graph,in,out);else throw std::runtime_error("Unknown mode");
+    std::string mode=argv[2];if(mode=="geometry")geometry(graph,in,out);else if(mode=="topology")topology(graph,in,out);else if(mode=="stations")localStations(graph,in,out);else throw std::runtime_error("Unknown mode");
     out.flush();require(bool(out),"Output failure");
     std::cerr<<"C++ "<<mode<<" completed in "<<std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count()<<" seconds\n";return 0;
   }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
