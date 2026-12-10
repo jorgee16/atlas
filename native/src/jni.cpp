@@ -190,9 +190,9 @@ Java_com_atlas_nativeapp_NativeCore_find(JNIEnv *env, jobject, jlong id,
     env->GetByteArrayRegion(query, 0, n, reinterpret_cast<jbyte *>(q.data()));
     auto results =
         nearby ? e.search->nearby({lat, lon}, 3000, string(env, category))
-               : e.search->query(q, {lat, lon});
+               : e.search->query(q, {lat, lon}, 24);
     if (!nearby && e.addresses) {
-      auto more = e.addresses->addresses(q, {lat, lon}, 12);
+      auto more = e.addresses->addresses(q, {lat, lon}, 24);
       results.insert(results.end(), more.begin(), more.end());
       std::stable_sort(results.begin(), results.end(),
                        [](const atlas::Place &a, const atlas::Place &b) {
@@ -206,14 +206,14 @@ Java_com_atlas_nativeapp_NativeCore_find(JNIEnv *env, jobject, jlong id,
               [&](const atlas::Place &p) {
                 auto key =
                     atlas::normalize(p.name()) + '|' +
+                    atlas::normalize(p.fields[3].empty()?p.fields[1]:p.fields[3]) + '|' +
                     std::to_string(std::floor(p.point.lat * 10000 + .5)) + '|' +
                     std::to_string(std::floor(p.point.lon * 10000 + .5));
                 return !seen.insert(key).second;
               }),
           results.end());
-      if (results.size() > 12)
-        results.resize(12);
     }
+    if(!nearby&&results.size()>12)results.resize(12);
     // Most raw OSM POIs have no addr:city/municipality. Provide a clearly
     // approximate nearby locality from the already downloaded search index.
     // Do not misrepresent a nearest village as a municipality/district.

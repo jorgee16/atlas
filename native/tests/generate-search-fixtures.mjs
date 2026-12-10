@@ -22,6 +22,13 @@ place('station','Estação Central',-9.143,38.719,{railway:'station',ref:'CENTRA
  // depend on the presence of an addr:housenumber node or a Nearby POI.
 place('street-eiras','Rua Professor Albuquerque de Matos',-8.41170,40.24887,
   {highway:'residential','addr:city':'Coimbra'});
+// Dedicated native ranking examples; synthetic coordinates intentionally
+// put the small homonym close to the GPS anchor.
+place('coimbra-city','Coimbra',-8.42,40.20,{place:'city'});
+place('coimbra-hamlet','Coimbra',-9.14,38.71,{place:'hamlet'});
+place('coimbra-town','Coimbra',-8.41,40.21,{place:'town'});
+place('coimbra-prefix-other','Coimbrão',-8.8,39.9,{place:'village'});
+place('coimbra-cafe','Coimbra Café',-8.43,40.20,{amenity:'cafe'});
 await fs.writeFile(root+'/raw.geojson',JSON.stringify({type:'FeatureCollection',features}));
 await normalizeRegion({rawGeoJson:root+'/raw.geojson',outputDir:root+'/data',config:{id:'parity',name:'Parity',country:'Portugal',bbox:[-10,38,1,52],categories:{cafe:[{key:'amenity',values:['cafe']}],square:[{key:'amenity',values:['square']}],museum:[{key:'tourism',values:['museum']}],hotel:[{key:'tourism',values:['hotel']}],station:[{key:'railway',values:['station']}]}}});
 const region={id:'parity',name:'Parity',poiUrl:root+'/data/pois.geojson',assets:{pois:root+'/data/pois.geojson',search:root+'/data/search-index.bin',searchRecords:root+'/data/search-records.bin',addressSearch:root+'/data/address-index.bin',addressRecords:root+'/data/address-records.bin'}};
@@ -33,4 +40,11 @@ for(const anchor of [{lat:38.71,lon:-9.14},{lat:51.503,lon:-.12}])for(const quer
  const expected=kind==='poi'?await provider.searchByName(query,anchor,{limit:12,includeScore:true}):await provider.search(query,anchor,{limit:12});
  cases.push({kind,query,anchor,expected:expected.map(p=>({id:kind==='address'?String(p.id).replace(/^address:parity:/,''):String(p.id),name:p.name,score:p.matchScore,distance:p.distance}))});
 }
+await fs.writeFile(root+'/native-relevance.json',JSON.stringify([
+  {query:'Coimbra',first:'coimbra-city',includes:['coimbra-hamlet','coimbra-town']},
+  {query:'Coi',first:'coimbra-city'},
+  {query:'Coimrba',includes:['coimbra-city']},
+  {query:'Coimbrão',first:'coimbra-prefix-other'},
+  {query:'Coimbra Café',first:'coimbra-cafe'}
+]));
 await fs.writeFile(root+'/expected.json',JSON.stringify(cases));console.log(`Generated ${cases.length} search parity cases in ${root}`);
