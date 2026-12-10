@@ -59,10 +59,11 @@ internal object AtlasCartography {
      * Labels require glyph PBFs;
      * package glyphs locally before promising a fully offline labelled map.
      */
-    fun offlineStyle(pmtilesUrl: String, dark: Boolean, navigating: Boolean): String {
+    fun offlineStyle(pmtilesUrl: String, dark: Boolean, navigating: Boolean, outdoor: Boolean = false): String {
         val base = if (dark) "#1D2B38" else "#F0F2EF"
         val water = if (dark) "#24485E" else "#A7D7E7"
-        val park = if (dark) "#2B473A" else "#D7EAD1"
+        val park = if (outdoor && !navigating) { if(dark) "#365442" else "#C6DDBA" }
+            else if (dark) "#2B473A" else "#D7EAD1"
         val building = if (dark) "#364958" else "#DFE4E3"
         val outline = if (dark) "#63788A" else "#BAC7CD"
         val roadCasing = if (dark) "#344555" else "#D5DADD"
@@ -88,6 +89,13 @@ internal object AtlasCartography {
               "filter":["in",["get","class"],["literal",["park","forest","grass","wood"]]],
               "paint":{"fill-color":"$park","fill-opacity":0.7}}
         """.trimIndent()
+        val trails = if(!outdoor || navigating) "" else """
+            ,{"id":"atlas-outdoor-paths","type":"line","source":"atlas","source-layer":"transportation",
+              "minzoom":12,"filter":["==",["get","class"],"path"],
+              "paint":{"line-color":"${if(dark) "#A0C6A0" else "#537A52"}",
+              "line-width":["interpolate",["linear"],["zoom"],12,1,16,2,19,3],
+              "line-dasharray":[2,1.5]}}
+        """.trimIndent()
         return """
         {
           "version":8,
@@ -108,7 +116,8 @@ internal object AtlasCartography {
               "line-width":["interpolate",["linear"],["zoom"],8,1.5,14,3.8,18,8]}},
             {"id":"atlas-road-surface","type":"line","source":"atlas","source-layer":"transportation",
               "paint":{"line-color":"$road",
-              "line-width":["interpolate",["linear"],["zoom"],8,0.8,14,2.5,18,6]}},
+              "line-width":["interpolate",["linear"],["zoom"],8,0.8,14,2.5,18,6]}}
+            $trails,
             {"id":"atlas-road-labels","type":"symbol","source":"atlas","source-layer":"transportation_name",
               "minzoom":13,"layout":{"symbol-placement":"line","text-field":["coalesce",["get","name"],["get","name:latin"],["get","name:en"]],
               "text-font":["Noto Sans Regular"],"text-size":${if(dark) 12 else 11}},
@@ -121,7 +130,7 @@ internal object AtlasCartography {
     }
 
     /** Add a legible building footprint below streets/labels from the vector source. */
-    fun enhanceOnline(style: Style, dark: Boolean, navigating: Boolean) {
+    fun enhanceOnline(style: Style, dark: Boolean, navigating: Boolean, outdoor: Boolean = false) {
         val source = style.getSource("openmaptiles")
             ?: style.getSource("openfreemap")
             ?: style.sources.filterIsInstance<VectorSource>().firstOrNull()
@@ -190,6 +199,25 @@ internal object AtlasCartography {
                     PropertyFactory.textHaloWidth(1.4f))
             poi.setMinZoom(16.0f)
             style.addLayer(poi)
+        }
+
+        if(outdoor && !navigating) {
+            for(layer in style.layers.filterIsInstance<FillLayer>()) {
+                val id=layer.id.lowercase()
+                if(id.contains("park") || id.contains("forest") || id.contains("wood"))
+                    layer.setProperties(PropertyFactory.fillColor(if(dark) "#365442" else "#C6DDBA"))
+            }
+            if(style.getLayer("atlas-outdoor-paths")==null) {
+                val paths=LineLayer("atlas-outdoor-paths",source.id)
+                    .withSourceLayer("transportation")
+                    .withFilter(Expression.eq(Expression.get("class"),Expression.literal("path")))
+                    .withProperties(PropertyFactory.lineColor(if(dark) "#A0C6A0" else "#537A52"),
+                        PropertyFactory.lineWidth(2.2f),
+                        PropertyFactory.lineDasharray(arrayOf(2f,1.5f)))
+                paths.setMinZoom(12f)
+                val before=style.layers.firstOrNull { it is SymbolLayer }?.id
+                if(before!=null) style.addLayerBelow(paths,before) else style.addLayer(paths)
+            }
         }
 
         if (style.getLayer("atlas-building-footprints") == null) {

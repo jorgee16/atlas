@@ -291,7 +291,40 @@ def generate(graph, review_path, source_path, seed_path):
     return text, report
 
 
-def generate_catalog(graph, catalog_path):
+def replay_reviewed_exterior(graph, review_path, seed):
+    """Reproduce the exact previously audited native C++ free-edge delta.
+    This is serialization of a frozen proof, not geographic inference.
+    """
+    review = json.loads(review_path.read_text())
+    if review['schemaVersion'] != 1 or review['country'] != 'Portugal' or review['reviewed'] is not True:
+        raise ValueError('Invalid reviewed exterior proof')
+    if free.digest(seed) != review['seedSha256']:
+        raise ValueError('Exterior proof predecessor differs')
+    text = seed.read_text()
+    metadata = dict(line[8:].split('=', 1) for line in text.splitlines() if line.startswith('# graph.'))
+    if metadata != review['graphDigests'] or len(metadata) != 7:
+        raise ValueError('Exterior graph identity differs')
+    if any(free.digest(graph / name) != digest for name, digest in metadata.items()):
+        raise ValueError('Actual graph differs from exterior proof')
+    edges = review['edges']
+    if len(edges) != 17 or edges != sorted(set(edges)) or any(type(e) is not int or e < 0 for e in edges):
+        raise ValueError('Unexpected exterior edge set')
+    existing = {int(line.split(';')[1]) for line in text.splitlines()
+                if line.startswith(('coverage;', 'crossing;', 'network;'))}
+    if existing.intersection(edges):
+        raise ValueError('Exterior overlaps existing proof')
+    if not text.endswith('\n'):
+        raise ValueError('Unexpected predecessor serialization')
+    text += ''.join(f'coverage;{edge};;;;;\n' for edge in edges)
+    digest = hashlib.sha256(text.encode()).hexdigest()
+    if digest != review['bindingsSha256']:
+        raise ValueError('Exterior proof output differs')
+    return text, dict(country='Portugal', scope=review['scope'], additionalFreeEdges=len(edges),
+                      bindingsSha256=digest, reviewSha256=free.digest(review_path),
+                      graphDigests=metadata, evidenceRun=review['evidenceRun'])
+
+
+def generate_catalog(graph, catalog_path, stop_before=None):
     """Compose reviewed corridors; keep each stage hash-bound and reproducible."""
     catalog = json.loads(catalog_path.read_text())
     if catalog['schemaVersion'] != 1 or not catalog['corridors']:
@@ -302,10 +335,20 @@ def generate_catalog(graph, catalog_path):
     stages = []
     with tempfile.TemporaryDirectory() as tmp:
         for i, entry in enumerate(catalog['corridors']):
+            if entry['review'] == stop_before:
+                break
             review, source = directory / entry['review'], directory / entry['source']
             if json.loads(review.read_text())['country'] != catalog['country']:
                 raise ValueError('Cross-country corridor composition')
-            text, stage = (free.generate if entry.get('kind') == 'free' else generate)(graph, review, source, seed)
+            if entry.get('kind') == 'reviewed-exterior':
+                text, stage = replay_reviewed_exterior(graph, review, seed)
+            elif entry.get('kind') == 'terminal-spur':
+                spec = importlib.util.spec_from_file_location('terminal_spur_review', ROOT / 'tools/review-terminal-toll-spur.py')
+                terminal = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(terminal)
+                text, stage = terminal.generate(graph, review, source, seed)
+            else:
+                text, stage = (free.generate if entry.get('kind') == 'free' else generate)(graph, review, source, seed)
             stages.append(stage)
             seed = Path(tmp) / (str(i) + '.csv')
             seed.write_text(text)

@@ -1,0 +1,307 @@
+{
+  "schemaVersion": 1,
+  "country": "Portugal",
+  "ways": [
+    {
+      "id": 1041543285,
+      "version": 3,
+      "nodes": [
+        9588718275,
+        9588718276,
+        9588718277,
+        9588718278,
+        9588718279,
+        9588718280,
+        3267864295
+      ],
+      "tags": {
+        "destination": "Cacém;Porto Salvo",
+        "destination:ref": "EN 249-3",
+        "highway": "motorway_link",
+        "lanes": "2",
+        "oneway": "yes",
+        "surface": "asphalt"
+      }
+    },
+    {
+      "id": 320284414,
+      "version": 8,
+      "nodes": [
+        9588718275,
+        3267864299,
+        258179637,
+        3267864298,
+        8273211062,
+        3267864297,
+        3267864296
+      ],
+      "tags": {
+        "destination": "Cacém;Porto Salvo",
+        "destination:ref": "EN 249-3",
+        "highway": "motorway_link",
+        "lanes": "3",
+        "oneway": "yes",
+        "surface": "asphalt"
+      }
+    },
+    {
+      "id": 1335131434,
+      "version": 2,
+      "nodes": [
+        3267864296,
+        8273211063,
+        3267864295
+      ],
+      "tags": {
+        "destination": "Cacém;Porto Salvo",
+        "destination:ref": "EN 249-3",
+        "highway": "motorway_link",
+        "lanes": "2",
+        "oneway": "yes",
+        "surface": "asphalt"
+      }
+    },
+    {
+      "id": 1335131433,
+      "version": 1,
+      "nodes": [
+        3267138177,
+        9588718275
+      ],
+      "tags": {
+        "destination": "Cacém;Porto Salvo",
+        "destination:ref": "EN 249-3",
+        "highway": "motorway_link",
+        "lanes": "3",
+        "oneway": "yes",
+        "surface": "asphalt"
+      }
+    },
+    {
+      "id": 418240488,
+      "version": 4,
+      "nodes": [
+        3267864295,
+        258179638
+      ],
+      "tags": {
+        "destination": "Cacém;Porto Salvo",
+        "destination:ref": "EN 249-3",
+        "highway": "motorway_link",
+        "lanes": "2",
+        "oneway": "yes",
+        "surface": "asphalt"
+      }
+    },
+    {
+      "id": 418240483,
+      "version": 2,
+      "nodes": [
+        3267859270,
+        3267138177
+      ],
+      "tags": {
+        "destination": "Cacém;Porto Salvo",
+        "destination:ref": "EN 249-3",
+        "highway": "motorway_link",
+        "lanes": "2",
+        "oneway": "yes",
+        "surface": "asphalt"
+      }
+    },
+    {
+      "id": 418240480,
+      "version": 2,
+      "nodes": [
+        258179638,
+        258179639
+      ],
+      "tags": {
+        "destination": "Cacém;Porto Salvo",
+        "destination:ref": "EN 249-3",
+        "highway": "motorway_link",
+        "lanes": "3",
+        "oneway": "yes",
+        "placement": "right_of:1",
+        "surface": "asphalt",
+        "toll": "yes"
+      }
+    },
+    {
+      "id": 320283687,
+      "version": 4,
+      "nodes": [
+        258179009,
+        3267859270
+      ],
+      "tags": {
+        "destination": "Cacém;Porto Salvo",
+        "destination:ref": "EN 249-3",
+        "highway": "motorway_link",
+        "lanes": "1",
+        "oneway": "yes",
+        "surface": "asphalt"
+      }
+    },
+    {
+      "id": 418240481,
+      "version": 7,
+      "nodes": [
+        258179639,
+        258179802
+      ],
+      "tags": {
+        "destination": "Cacém;Tagus Park",
+        "destination:ref": "EN 249-3",
+        "highway": "motorway_link",
+        "lanes": "1",
+        "oneway": "yes",
+        "surface": "asphalt"
+      }
+    }
+  ],
+  "coordinates": {
+    "3267864295": [
+      38.713585,
+      -9.2940188
+    ],
+    "9588718275": [
+      38.7136183,
+      -9.2916422
+    ],
+    "9588718276": [
+      38.7135789,
+      -9.2917931
+    ],
+    "9588718277": [
+      38.7135513,
+      -9.2919287
+    ],
+    "9588718278": [
+      38.7135393,
+      -9.2927544
+    ],
+    "9588718279": [
+      38.7135381,
+      -9.2930656
+    ],
+    "9588718280": [
+      38.7135669,
+      -9.2937912
+    ],
+    "258179637": [
+      38.7136212,
+      -9.2927364
+    ],
+    "3267864296": [
+      38.7136132,
+      -9.2935601
+    ],
+    "3267864297": [
+      38.7136195,
+      -9.2933898
+    ],
+    "3267864298": [
+      38.7136206,
+      -9.2929875
+    ],
+    "3267864299": [
+      38.7136206,
+      -9.2924497
+    ],
+    "8273211062": [
+      38.7136204,
+      -9.293053
+    ],
+    "8273211063": [
+      38.7135986,
+      -9.2937972
+    ],
+    "3267138177": [
+      38.7136176,
+      -9.2914185
+    ],
+    "258179638": [
+      38.7136229,
+      -9.2946693
+    ],
+    "3267859270": [
+      38.7136582,
+      -9.2902932
+    ],
+    "258179639": [
+      38.7136477,
+      -9.2949918
+    ],
+    "258179009": [
+      38.7136381,
+      -9.289429
+    ],
+    "258179802": [
+      38.7137568,
+      -9.295328
+    ]
+  },
+  "chargeCandidates": [
+    {
+      "id": 9588718278,
+      "lat": 38.7135393,
+      "lon": -9.2927544,
+      "tags": {
+        "highway": "toll_gantry",
+        "payment:via_verde": "yes"
+      }
+    },
+    {
+      "id": 258179637,
+      "lat": 38.7136212,
+      "lon": -9.2927364,
+      "tags": {
+        "barrier": "toll_booth",
+        "payment:cash": "yes",
+        "payment:credit_cards": "yes",
+        "payment:debit_cards": "yes",
+        "toll": "yes"
+      }
+    }
+  ],
+  "apiResponses": [
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/way/1041543285/full.json",
+      "sha256": "ec03344c3636da22b77fe25db4389d65190e3bc4672381585bfb2490a59959fb"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/way/320284414/full.json",
+      "sha256": "861e2ead0f265bc28807c371791c8e927a7a2218ffb9e3dc0e80a8dbcf93ae7a"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/way/1335131434/full.json",
+      "sha256": "d06a813a825b0b03540ef70ce698551a27ee619692db04ef9fb6f155fe33ff26"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/way/1335131433/full.json",
+      "sha256": "ca2f3e73e412509907656aa096a20771e61465b8940b34c57c297dcb766fb2c5"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/way/418240488/full.json",
+      "sha256": "b9f8c50d77d020929edb0da3822e70f15a755b141fcd0bc74543d343248ef17b"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/way/418240483/full.json",
+      "sha256": "5c6f73ea8feb3509afbaf9486c93645507fceccda2aff7c2ac476519eef530ac"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/way/418240480/full.json",
+      "sha256": "fe2afabaddb4436dfe3474fa886b552c63308d0a14066dbd7ec98ac1e9acbe53"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/way/320283687/full.json",
+      "sha256": "37fec41bcec4f74796f9a6a7d0e8d843a1ca7d52cd7caea44a0ddc0f7874b743"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/way/418240481/full.json",
+      "sha256": "f535c7c1804d0513dcb7c0e26b50fe9d5bedff91e7ce896b968b249f2daf537b"
+    }
+  ],
+  "attribution": "OpenStreetMap contributors, ODbL"
+}

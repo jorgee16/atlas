@@ -6,6 +6,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MapSourcePolicyTest {
+    @Test fun explicitStreetStylesStayVectorAndOverrideOnlyMapLighting() {
+        for(style in listOf(MapVisualStyle.STREETS_LIGHT,MapVisualStyle.STREETS_DARK)) {
+            assertTrue(MapVisualStyle.valid(style))
+            assertFalse(MapVisualStyle.usesImagery(style,MapSourcePolicy.ONLINE))
+            assertFalse(MapVisualStyle.usesImagery(style,MapSourcePolicy.OFFLINE))
+        }
+        assertFalse(MapVisualStyle.mapDark(MapVisualStyle.STREETS_LIGHT,true))
+        assertTrue(MapVisualStyle.mapDark(MapVisualStyle.STREETS_DARK,false))
+        assertTrue(MapVisualStyle.mapDark(MapVisualStyle.STREETS,true))
+        assertFalse(MapVisualStyle.mapDark(MapVisualStyle.STREETS,false))
+    }
     @Test fun autoPrefersOfflineWhenInstalled() {
         assertEquals(MapSourcePolicy.OFFLINE, MapSourcePolicy.resolve("auto", true))
         assertEquals(MapSourcePolicy.ONLINE, MapSourcePolicy.resolve("auto", false))

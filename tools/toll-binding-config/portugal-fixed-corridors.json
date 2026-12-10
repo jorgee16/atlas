@@ -48,6 +48,24 @@
     {
       "review": "portugal-a42-fixed.json",
       "source": "portugal-a42-fixed.source.json"
+    },
+    {
+      "kind": "terminal-spur",
+      "review": "portugal-elvas-terminal-review.json",
+      "source": "portugal-cascais-approaches.source.json"
+    },
+    {
+      "review": "portugal-a41-fixed.json",
+      "source": "portugal-a41-fixed.source.json"
+    },
+    {
+      "review": "portugal-oeiras-ii-exit.json",
+      "source": "portugal-oeiras-ii-exit.source.json"
+    },
+    {
+      "kind": "reviewed-exterior",
+      "review": "portugal-coimbra-exterior-reviewed.json",
+      "source": "portugal-coimbra-exterior-reviewed.json"
     }
   ]
 }

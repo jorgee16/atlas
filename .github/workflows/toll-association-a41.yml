@@ -1,0 +1,63 @@
+name: A41 toll association evidence
+on:
+  workflow_dispatch:
+    inputs:
+      refresh_source:
+        description: 'Audit latest Geofabrik source instead of replaying the immutable reviewed snapshot'
+        type: boolean
+        default: false
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'tools/prepare-a41-binding-candidate.py'
+      - 'tools/toll-binding-config/portugal-a41-device-candidates.json'
+      - 'tools/test_a41_binding_candidate.py'
+      - 'tools/audit-national-collection-geometry.py'
+      - '.github/workflows/toll-association-a41.yml'
+concurrency:
+  group: a41-evidence-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  association:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test candidate identity and directional chainage checks
+        run: python3 -m unittest discover -s tools -p test_a41_binding_candidate.py
+      - name: Fetch and verify exact distributed graph
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_R2_ACCOUNT_ID || secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID || secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY || secrets.R2_SECRET_ACCESS_KEY }}
+        run: python3 tools/prepare-native-gps-replay.py
+      - name: Locate all retained national candidates on actual graph vertices
+        run: python3 tools/audit-national-collection-geometry.py --graph .native-gps-routing --output a41-evidence/national-collection-geometry.json
+      - name: Reproduce reviewed geometry and compile candidate binding
+        env:
+          REFRESH_SOURCE: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_source }}
+        run: |
+          if [ "$REFRESH_SOURCE" = true ]; then
+            python3 -m pip install 'osmium==4.1.1'
+            python3 tools/prepare-a41-binding-candidate.py --graph .native-gps-routing --output a41-evidence
+          else
+            python3 tools/prepare-a41-binding-candidate.py --retained --graph .native-gps-routing --output a41-evidence
+          fi
+      - name: Validate fare fixtures on the distributed graph
+        run: |
+          cmake -S native -B /tmp/atlas-a41-proof -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/atlas-a41-proof --target atlas_toll_quote -j2
+          # Once adopted, the candidate has already been checked against the
+          # shipped A41 stage. Keep all later stages for the combined matrix.
+          if ! grep -Fq '"portugal-a41-fixed.json"' tools/toll-binding-config/portugal-fixed-corridors.json; then
+            cp a41-evidence/Portugal-mainland.candidate.csv android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
+          fi
+          python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-a41-proof/atlas_toll_quote --graph .native-gps-routing --output a41-evidence/matrix
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Atlas-A41-candidate-evidence
+          path: a41-evidence/
+          if-no-files-found: warn

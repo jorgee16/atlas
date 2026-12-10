@@ -1,0 +1,346 @@
+{
+  "country": "Portugal",
+  "scope": "A5 Oeiras II westbound exit toward Cacém and Porto Salvo: audited ramp from the mainline split through the two collection lanes and the short Cacém branch. No other access or carriageway is included.",
+  "graphDigests": {
+    "nodes.bin": "a7daf7279381128c4f9304a5d27982850f80db0218dfb7978070182ee0f2a294",
+    "edges.bin": "237d893d8358c539a8ad28b656e928137acd07f674d86b6734b1b4158051ea9a",
+    "geometry.bin": "12bc479f95b0add7a32dcc9067b6c7b18caa08ed4c89105993c8666cbf85354f",
+    "roads.bin": "7d9014e15f2ccdbfeefb3586c57c6990567aac23f1d7127de6eba5862427ccbf",
+    "strings.bin": "e8e664f709a48d98d56cb816a098ac6b9e7ece9d0d0a597d3c91415bce0e757b",
+    "restrictions.bin": "a19d718fe405319d95a9330518a8217a2b89940c1b3bcecd357f92155bbb19c1",
+    "spatial-index.bin": "dd79c45eee7f259c6e31ec42f5e1c6becb0b07a75679503bb6143f92bdf78daf"
+  },
+  "sourceSha256": "824f7b2bf3bd907492dcb2d13538532c7d46e23c5aaf3680e364532d761c423f",
+  "reviewSha256": "26d67fc4416c0c35e10d31e7d5e4bd8a7db12f0fc9c52fe39a206c81baaa814e",
+  "seedSha256": "de455452ac824aaa47ac2cdb36d80ba712a233a11b07877e9e7b7a104c82b984",
+  "seedCoveredEdges": 6211,
+  "additionalCoveredEdges": 11,
+  "chargedCrossingsUnchanged": [
+    "crossing;4067701;1578878;2509265;123.501807598;236.1;brisa:0501",
+    "crossing;4067702;1578879;1640459;0.000000000;68.7;brisa:0501",
+    "crossing;4215672;1640456;1640457;0.000000000;129.1;brisa:0501",
+    "crossing;4215677;1640460;2509266;130.134960545;238.0;brisa:0501",
+    "crossing;1182605;437651;437652;161.876966756;267.6;vialivre:a28:angeiras",
+    "crossing;2832229;1072662;1072663;75.825773766;223.0;vialivre:a28:povoa",
+    "crossing;2832241;1072674;1072675;71.195924218;321.0;vialivre:a28:angeiras",
+    "crossing;2925153;1110152;1110153;0.000000000;304.0;vialivre:a28:povoa",
+    "crossing;371240;133386;133387;0.000000000;151.9;ascendi:grande-lisboa:03",
+    "crossing;2545774;959267;959264;148.775191785;296.4;ascendi:grande-lisboa:02",
+    "crossing;2546033;959399;959397;148.841928227;297.2;ascendi:grande-lisboa:02",
+    "crossing;4215373;1640330;1640326;0.000000000;133.2;ascendi:grande-lisboa:03",
+    "crossing;4220733;1642572;85918;0.000000000;108.7;ascendi:grande-lisboa:01",
+    "crossing;4220744;1642582;1642577;0.000000000;142.8;ascendi:grande-lisboa:01",
+    "crossing;10364;3831;2160248;0.000000000;137.7;entry:brisa-published:0122",
+    "crossing;16861;6085;2434297;0.000000000;237.1;exit:brisa-published:0123",
+    "crossing;24250;8774;8775;0.000000000;45.1;exit:brisa-published:0121",
+    "crossing;183137;66341;66342;0.000000000;34.7;exit:brisa-published:0116",
+    "crossing;460906;166493;1572639;0.000000000;65.5;entry:brisa-published:0116",
+    "crossing;563578;206517;206518;81.911536767;148.8;entry:brisa-published:0113",
+    "crossing;998716;368775;1611021;44.189870569;97.3;entry:brisa-published:0118",
+    "crossing;1350056;500315;37716;0.000000000;199.8;entry:brisa-published:0123",
+    "crossing;1417345;525535;2871244;53.380427099;97.0;entry:brisa-published:0115",
+    "crossing;1417346;525535;2871246;52.518073688;77.3;entry:brisa-published:0115",
+    "crossing;1505627;558907;558908;42.368331989;92.8;entry:brisa-published:0112",
+    "crossing;1505629;558907;558908;43.408459772;95.1;entry:brisa-published:0112",
+    "crossing;1505630;558907;558908;42.466718484;92.9;entry:brisa-published:0112",
+    "crossing;1505636;558910;558911;49.189839613;95.7;exit:brisa-published:0112",
+    "crossing;1505639;558910;558911;49.100020227;95.6;exit:brisa-published:0112",
+    "crossing;1505640;558910;558911;48.859079147;94.7;exit:brisa-published:0112",
+    "crossing;1645896;612083;612084;7.402290885;16.0;exit:brisa-published:0120",
+    "crossing;1751408;653255;1808019;0.000000000;127.6;entry:brisa-published:0117",
+    "crossing;3523346;1352796;1352797;65.013766341;129.0;exit:brisa-published:0113",
+    "crossing;3523813;1353065;1808020;0.000000000;95.3;exit:brisa-published:0117",
+    "crossing;3758843;1450540;1450541;47.694916373;129.1;exit:brisa-published:0114",
+    "crossing;3758846;1450542;1450543;75.307486896;146.3;entry:brisa-published:0114",
+    "crossing;3758882;1450558;1450541;81.014612435;161.3;exit:brisa-published:0114",
+    "crossing;3758892;1450565;1450543;51.145210822;120.2;entry:brisa-published:0114",
+    "crossing;4052715;1572708;1572719;84.650015611;263.6;exit:brisa-published:0134",
+    "crossing;4054436;1573452;1573453;0.000000000;268.0;entry:brisa-published:0134",
+    "crossing;4075243;1581907;1581908;0.000000000;43.0;exit:brisa-published:0118",
+    "crossing;4144817;1611018;1581908;38.329866414;83.8;exit:brisa-published:0118",
+    "crossing;4144818;1611018;1581908;37.717369008;82.6;exit:brisa-published:0118",
+    "crossing;5390485;2143952;2143953;0.000000000;225.9;entry:brisa-published:0121",
+    "crossing;5426841;2160253;2160252;0.000000000;79.8;exit:brisa-published:0122",
+    "crossing;5536615;2209926;2230239;65.872702045;91.8;entry:brisa-published:0120",
+    "crossing;5813792;2334642;2334643;0.000000000;51.4;exit:brisa-published:0119",
+    "crossing;5930455;2387590;2387591;52.228533271;97.4;exit:brisa-published:0117",
+    "crossing;5930459;2387593;1808020;64.560126949;160.5;exit:brisa-published:0117",
+    "crossing;5930460;2387593;1808020;65.504234895;162.9;exit:brisa-published:0117",
+    "crossing;5930463;2387596;2387595;64.623328393;150.7;entry:brisa-published:0117",
+    "crossing;6998272;2871239;655007;91.679629593;185.4;exit:brisa-published:0115",
+    "crossing;6998274;2871240;2871241;37.163207198;73.1;exit:brisa-published:0115",
+    "crossing;6998299;2871256;2871255;0.000000000;36.5;entry:brisa-published:0118",
+    "crossing;6998300;2871257;2871255;39.345279956;76.8;entry:brisa-published:0118",
+    "crossing;6998301;2871257;2871255;40.287560753;78.3;entry:brisa-published:0118",
+    "crossing;6998303;2871258;1611021;0.000000000;53.3;entry:brisa-published:0118",
+    "crossing;6998305;2871260;2871261;0.000000000;33.5;entry:brisa-published:0119",
+    "crossing;59945;21759;21760;0.000000000;104.6;brisa:0502",
+    "crossing;3528050;1354824;1354825;0.000000000;79.7;brisa:0504",
+    "crossing;4215682;1640463;1640465;81.779963825;236.3;brisa:0502",
+    "crossing;4217482;1641234;1354985;0.000000000;93.0;brisa:0504",
+    "crossing;35565;12940;1603246;32.138326859;74.3;entry:pt-a9-linear:alverca",
+    "crossing;51420;18574;18575;49.218197795;134.1;exit:pt-a9-linear:alverca",
+    "crossing;51421;18574;18575;50.142644239;137.5;exit:pt-a9-linear:alverca",
+    "crossing;65874;24034;24035;42.370852688;215.8;entry:pt-a9-linear:odivelas",
+    "crossing;238883;85914;85915;67.188885158;271.3;exit:pt-a9-linear:a16",
+    "crossing;245151;88074;87250;0.000000000;24.0;entry:pt-a9-linear:a16",
+    "crossing;891413;328982;1603248;30.312819981;66.7;entry:pt-a9-linear:alverca",
+    "crossing;1011482;373556;373557;0.000000000;17.5;exit:pt-a9-linear:loures",
+    "crossing;2179236;817533;817534;60.846909411;213.3;exit:pt-a9-linear:a16",
+    "crossing;2222428;833963;833964;0.000000000;24.1;entry:pt-a9-linear:a16",
+    "crossing;3585906;1378642;1378643;0.000000000;42.7;exit:pt-a9-linear:alverca",
+    "crossing;3844849;1487033;2523488;146.555695267;204.0;entry:pt-a9-linear:pontinha",
+    "crossing;3844850;1487034;1487035;0.000000000;91.6;entry:pt-a9-linear:pontinha",
+    "crossing;3844854;1487038;1487042;0.000000000;98.0;exit:pt-a9-linear:pontinha",
+    "crossing;3844858;1487041;2523487;165.652553488;234.6;exit:pt-a9-linear:pontinha",
+    "crossing;4126607;1603245;1603246;0.000000000;41.8;entry:pt-a9-linear:alverca",
+    "crossing;4126609;1603247;1603248;0.000000000;32.1;entry:pt-a9-linear:alverca",
+    "crossing;4144655;1610940;2554765;0.000000000;78.3;entry:pt-a9-linear:alverca",
+    "crossing;4144660;1610944;642720;0.000000000;146.9;exit:pt-a9-linear:alverca",
+    "crossing;4220719;1642561;1642567;0.000000000;62.4;brisa:0901",
+    "crossing;4220720;1642562;1642565;0.000000000;41.1;brisa:0901",
+    "crossing;4220743;1642581;817538;0.000000000;89.7;ascendi:grande-lisboa:01",
+    "crossing;4220765;1642603;1642605;0.000000000;85.8;ascendi:grande-lisboa:01",
+    "crossing;4228311;1645610;1645611;0.000000000;22.3;entry:pt-a9-linear:loures",
+    "crossing;4232787;1647459;1647460;0.000000000;84.4;entry:pt-a9-linear:zambujal",
+    "crossing;4232789;1647461;1647462;0.000000000;54.9;exit:pt-a9-linear:zambujal",
+    "crossing;5273198;2091180;2091186;135.157717362;235.3;exit:pt-a9-linear:loures",
+    "crossing;6051216;2441686;2441687;0.000000000;17.8;exit:pt-a9-linear:odivelas",
+    "crossing;6200855;2507712;1603400;0.000000000;8.4;exit:pt-a9-linear:queluz",
+    "crossing;6200856;2507713;1603396;0.000000000;7.7;exit:pt-a9-linear:estadio",
+    "crossing;6200857;2507714;2027;0.000000000;8.6;entry:pt-a9-linear:estadio",
+    "crossing;6200858;2507715;1603402;0.000000000;9.0;entry:pt-a9-linear:queluz",
+    "crossing;6256148;2533077;2554765;0.000000000;77.5;entry:pt-a9-linear:alverca",
+    "crossing;6256154;2533080;1378643;52.514358559;94.9;exit:pt-a9-linear:alverca",
+    "crossing;6303208;2554762;642720;0.000000000;150.4;exit:pt-a9-linear:alverca",
+    "crossing;6303209;2554763;2554765;0.000000000;80.5;entry:pt-a9-linear:alverca",
+    "crossing;6303212;2554766;642720;0.000000000;144.1;exit:pt-a9-linear:alverca",
+    "crossing;87640;31793;31794;73.621680773;145.4;ascendi:grande-porto:01",
+    "crossing;566710;207825;31790;35.332110230;144.5;ascendi:grande-porto:01",
+    "crossing;1356247;502641;502642;164.602698727;187.9;ascendi:grande-porto:02",
+    "crossing;4584944;1794867;52952;136.515403987;176.4;ascendi:grande-porto:02",
+    "crossing;1722343;641976;641977;119.415985689;234.6;ascendi:costa-de-prata:01",
+    "crossing;1723386;642436;642437;0.000000000;196.6;ascendi:costa-de-prata:01",
+    "crossing;1756720;655258;655259;0.000000000;372.8;ascendi:costa-de-prata:03",
+    "crossing;3758753;1450457;1450458;28.767707417;488.2;ascendi:costa-de-prata:03",
+    "crossing;4474551;1748140;1748141;0.000000000;206.2;ascendi:costa-de-prata:02",
+    "crossing;4474554;1748143;1748142;174.604354648;612.2;ascendi:costa-de-prata:02",
+    "crossing;332989;119752;119753;59.262759417;120.9;ascendi:costa-de-prata:06",
+    "crossing;1555429;577541;1764584;65.879310879;92.6;ascendi:costa-de-prata:07",
+    "crossing;1570398;583136;1920503;0.000000000;92.6;ascendi:costa-de-prata:04",
+    "crossing;2832170;1072606;1830091;0.000000000;334.2;ascendi:costa-de-prata:05",
+    "crossing;2832178;1072611;1072612;0.000000000;246.0;ascendi:costa-de-prata:04",
+    "crossing;4513558;1764645;1764646;61.760997399;118.6;ascendi:costa-de-prata:07",
+    "crossing;4576965;1791319;1791320;22.480019248;693.6;ascendi:costa-de-prata:06",
+    "crossing;4639896;1818655;1818656;0.000000000;226.8;ascendi:costa-de-prata:05",
+    "crossing;556759;203555;203556;71.242191815;340.8;ascendi:grande-porto:12",
+    "crossing;556766;203562;203563;0.000000000;218.3;ascendi:grande-porto:12",
+    "crossing;581538;213537;213538;0.000000000;207.3;ascendi:grande-porto:11",
+    "crossing;581734;213637;213638;0.000000000;255.1;ascendi:grande-porto:11",
+    "crossing;1302487;482378;482379;155.187916577;282.0;ascendi:grande-porto:10",
+    "crossing;1527478;567112;567113;88.301193067;305.9;ascendi:grande-porto:10",
+    "crossing;64916;23622;23623;100.913917105;220.9;ascendi:grande-porto:09",
+    "crossing;154886;56340;56341;22.981492591;212.2;ascendi:grande-porto:05",
+    "crossing;1289134;477444;2832740;133.434266388;286.2;ascendi:grande-porto:06",
+    "crossing;1545297;573800;573801;0.000000000;236.2;ascendi:grande-porto:07",
+    "crossing;1545300;573803;573804;85.363799221;304.2;ascendi:grande-porto:08",
+    "crossing;1545307;573810;213483;117.013041563;237.9;ascendi:grande-porto:09",
+    "crossing;1925494;720614;720615;34.808264043;203.4;ascendi:grande-porto:06",
+    "crossing;1926122;720836;2945641;41.742572185;172.3;ascendi:grande-porto:04",
+    "crossing;2832192;1072625;1072626;132.599112027;263.3;ascendi:grande-porto:07",
+    "crossing;2832253;1072685;1072686;112.661328865;200.1;ascendi:grande-porto:03",
+    "crossing;3760552;1451304;1072683;89.630703132;238.2;ascendi:grande-porto:03",
+    "crossing;5402203;2149272;56339;56.290250296;120.5;ascendi:grande-porto:05",
+    "crossing;5999443;2417894;2417895;0.000000000;245.2;ascendi:grande-porto:08",
+    "crossing;7156404;2945645;3006143;0.000000000;55.5;ascendi:grande-porto:04"
+  ],
+  "bindingsSha256": "4ad39e663106d0ce4561c0f34e2bab939c9b841e0aa64dfee213ee47fc84c5c7",
+  "crossings": [
+    {
+      "edge": 3530610,
+      "fromNode": 1355901,
+      "toNode": 1355896,
+      "lengthMeters": 122.4,
+      "osmNodeId": 258179637,
+      "chargeId": "brisa:0505",
+      "offsetMeters": 94.92413793103448
+    },
+    {
+      "edge": 3530611,
+      "fromNode": 1355901,
+      "toNode": 1641232,
+      "lengthMeters": 207.5,
+      "osmNodeId": 9588718278,
+      "chargeId": "brisa:0505",
+      "offsetMeters": 97.65023319035313
+    }
+  ],
+  "networks": [],
+  "edgeWitnesses": {
+    "3528448": {
+      "fromNode": 1354999,
+      "toNode": 21553,
+      "lengthMeters": 31.6,
+      "witnesses": [
+        {
+          "wayId": 418240481,
+          "beginMeters": 0.0,
+          "endMeters": 31.728865849175513,
+          "reversed": false,
+          "continuousBoundMeters": 2.432656192773045,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "3530601": {
+      "fromNode": 1355896,
+      "toNode": 1355902,
+      "lengthMeters": 44.0,
+      "witnesses": [
+        {
+          "wayId": 320284414,
+          "beginMeters": 122.52378061494393,
+          "endMeters": 166.61754263246073,
+          "reversed": false,
+          "continuousBoundMeters": 2.4326562003905456,
+          "maxVertexDeviationMeters": 0.5650335886326041
+        }
+      ]
+    },
+    "3530606": {
+      "fromNode": 1355898,
+      "toNode": 1641232,
+      "lengthMeters": 19.3,
+      "witnesses": [
+        {
+          "wayId": 1335131434,
+          "beginMeters": 20.665740948528985,
+          "endMeters": 39.95886691959729,
+          "reversed": false,
+          "continuousBoundMeters": 2.432656206315267,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "3530608": {
+      "fromNode": 1355899,
+      "toNode": 1355900,
+      "lengthMeters": 75.0,
+      "witnesses": [
+        {
+          "wayId": 320283687,
+          "beginMeters": 0.0,
+          "endMeters": 75.08039632004338,
+          "reversed": false,
+          "continuousBoundMeters": 2.432656194465823,
+          "maxVertexDeviationMeters": 1.4217791915866692e-14
+        }
+      ]
+    },
+    "3530609": {
+      "fromNode": 1355900,
+      "toNode": 1641229,
+      "lengthMeters": 97.7,
+      "witnesses": [
+        {
+          "wayId": 418240483,
+          "beginMeters": 0.0,
+          "endMeters": 97.83989210423123,
+          "reversed": false,
+          "continuousBoundMeters": 2.4326561986977677,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "3530610": {
+      "fromNode": 1355901,
+      "toNode": 1355896,
+      "lengthMeters": 122.4,
+      "witnesses": [
+        {
+          "wayId": 320284414,
+          "beginMeters": 0.0,
+          "endMeters": 122.52378061494392,
+          "reversed": false,
+          "continuousBoundMeters": 2.4326561986977677,
+          "maxVertexDeviationMeters": 0.424652099609375
+        }
+      ]
+    },
+    "3530611": {
+      "fromNode": 1355901,
+      "toNode": 1641232,
+      "lengthMeters": 207.5,
+      "witnesses": [
+        {
+          "wayId": 1041543285,
+          "beginMeters": 0.0,
+          "endMeters": 207.80333480044249,
+          "reversed": false,
+          "continuousBoundMeters": 2.432656216471929,
+          "maxVertexDeviationMeters": 1.2553126278182645
+        }
+      ]
+    },
+    "3530612": {
+      "fromNode": 1355902,
+      "toNode": 1355898,
+      "lengthMeters": 20.6,
+      "witnesses": [
+        {
+          "wayId": 1335131434,
+          "beginMeters": 0.0,
+          "endMeters": 20.665737652569597,
+          "reversed": false,
+          "continuousBoundMeters": 2.4326562029297123,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "4217474": {
+      "fromNode": 1641227,
+      "toNode": 1354999,
+      "lengthMeters": 28.1,
+      "witnesses": [
+        {
+          "wayId": 418240480,
+          "beginMeters": 0.0,
+          "endMeters": 28.114620450103466,
+          "reversed": false,
+          "continuousBoundMeters": 2.432656197851379,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "4217476": {
+      "fromNode": 1641229,
+      "toNode": 1355901,
+      "lengthMeters": 19.4,
+      "witnesses": [
+        {
+          "wayId": 1335131433,
+          "beginMeters": 0.0,
+          "endMeters": 19.46671202130364,
+          "reversed": false,
+          "continuousBoundMeters": 2.4326561986977677,
+          "maxVertexDeviationMeters": 0.0
+        }
+      ]
+    },
+    "4217479": {
+      "fromNode": 1641232,
+      "toNode": 1641227,
+      "lengthMeters": 56.6,
+      "witnesses": [
+        {
+          "wayId": 418240488,
+          "beginMeters": 0.0,
+          "endMeters": 56.6542836561892,
+          "reversed": false,
+          "continuousBoundMeters": 2.432656206315267,
+          "maxVertexDeviationMeters": 1.4238583238573986e-14
+        }
+      ]
+    }
+  }
+}

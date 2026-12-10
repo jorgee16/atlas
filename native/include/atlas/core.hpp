@@ -7,6 +7,7 @@
 #include <unordered_set>
 #include <limits>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -128,9 +129,16 @@ struct TollRoadCharge {
   bool complete = true;
   bool exact = false;
   std::string chargeId, name;
+  // Optional display-only evidence from a matched published entry/exit fare.
+  std::string entryName, exitName;
 };
 struct Route {
   std::vector<TollRoadCharge> tollRoads;
+  // Separate, independently proven fixed charges when the trip total is unverified.
+  // Never sum these with the legacy route estimate.
+  std::vector<TollRoadCharge> confirmedFixedTollCharges;
+  std::string confirmedFixedTollCurrency, confirmedFixedTollSource, confirmedFixedTollVersion;
+  int confirmedFixedTollFractionDigits = 2;
   std::vector<uint32_t> nodes, edges;
   std::vector<Point> points;
   std::vector<Leg> legs;
@@ -145,6 +153,7 @@ struct Route {
   bool tollFlagsDisproved = false;
   std::string tollPricingReason = "missing_mapping";
   uint32_t tollUnreviewedEdges = 0;
+  uint32_t tollAutomaticLocalEdges = 0;
   int64_t firstUnreviewedTollEdge = -1;
   std::string tollCountry, tollCurrency, tollYear, tollSource, tollVersion;
   int tollFractionDigits = 2, tollVehicleClass = 1;
@@ -178,11 +187,15 @@ public:
   std::optional<DirectedRoadStart> nearestDirected(
       Point p, Profile profile, double heading, double tolerance = 35) const;
   void appendGeometry(const Edge &edge, std::vector<Point> &points) const;
+  // Conservative spatial exclusion of motorway/expressway/paid/link geometry.
+  bool nearPotentialTollInfrastructure(Point source,double radiusMeters) const;
 
 private:
   Binary nodes_, edges_, geometry_, roads_, strings_, restrictions_, grid_;
   std::vector<uint32_t> restrictionOffsets_;
   std::vector<uint8_t> profileMasks_;
+  mutable std::once_flag tollRiskOnce_;
+  mutable std::unordered_set<uint64_t> tollRiskCells_;
   std::string stringAt(uint32_t offset) const;
 };
 struct RouteOptions {

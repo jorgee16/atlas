@@ -1,0 +1,471 @@
+{
+  "schemaVersion": 1,
+  "country": "Portugal",
+  "year": 2026,
+  "status": "isolated-experimental",
+  "source": "https://ascendi.pt/portagens-tradicionais/",
+  "sourceTable": "Concessão Norte · Taxas de portagem (€) Em vigor em 2026",
+  "retainedAuditRun": 48493187429,
+  "commonPublishedDestination": "0311",
+  "corridors": [
+    {
+      "road": "A7",
+      "stations": [
+        {
+          "code": "0712",
+          "lanes": [
+            {
+              "node": 241976864,
+              "edge": 29662,
+              "way": 22569084,
+              "role": "entry"
+            },
+            {
+              "node": 241977359,
+              "edge": 29657,
+              "way": 22569092,
+              "role": "exit"
+            }
+          ]
+        },
+        {
+          "code": "0713",
+          "lanes": [
+            {
+              "node": 26261949,
+              "edge": 1139,
+              "way": 4322300,
+              "role": "entry"
+            },
+            {
+              "node": 26261980,
+              "edge": 1134,
+              "way": 360730922,
+              "role": "exit"
+            }
+          ]
+        },
+        {
+          "code": "0715",
+          "lanes": [
+            {
+              "node": 513898793,
+              "edge": 6997901,
+              "way": 1383631009,
+              "role": "entry"
+            },
+            {
+              "node": 1487935896,
+              "edge": 6997900,
+              "way": 1383631006,
+              "role": "exit"
+            }
+          ]
+        },
+        {
+          "code": "0716",
+          "lanes": [
+            {
+              "node": 26132193,
+              "edge": 84478,
+              "way": 1383630557,
+              "role": "entry"
+            },
+            {
+              "node": 26132187,
+              "edge": 6997895,
+              "way": 1383630559,
+              "role": "exit"
+            }
+          ]
+        },
+        {
+          "code": "0717",
+          "lanes": [
+            {
+              "node": 288201449,
+              "edge": 84471,
+              "way": 335903118,
+              "role": "entry"
+            },
+            {
+              "node": 263364456,
+              "edge": 3825173,
+              "way": 361894254,
+              "role": "exit"
+            }
+          ]
+        },
+        {
+          "code": "0719",
+          "lanes": [
+            {
+              "node": 288199286,
+              "edge": 83940,
+              "way": 26307639,
+              "role": "entry"
+            },
+            {
+              "node": 1597958700,
+              "edge": 3621781,
+              "way": 334321650,
+              "role": "exit"
+            }
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "from": "0712",
+          "to": "0713",
+          "names": [
+            "Ceide - Ave"
+          ],
+          "cents": [
+            [
+              75,
+              135,
+              170,
+              190
+            ]
+          ]
+        },
+        {
+          "from": "0713",
+          "to": "0715",
+          "names": [
+            "Ave - Nó Selho",
+            "Nó Selho - Guimarães Sul"
+          ],
+          "cents": [
+            [
+              45,
+              85,
+              105,
+              120
+            ],
+            [
+              50,
+              90,
+              115,
+              130
+            ]
+          ]
+        },
+        {
+          "from": "0715",
+          "to": "0716",
+          "names": [
+            "Guimarães Sul - Nó Calvos",
+            "Nó Calvos - Fafe"
+          ],
+          "cents": [
+            [
+              50,
+              90,
+              115,
+              125
+            ],
+            [
+              110,
+              190,
+              245,
+              270
+            ]
+          ]
+        },
+        {
+          "from": "0716",
+          "to": "0717",
+          "names": [
+            "Fafe - Basto"
+          ],
+          "cents": [
+            [
+              220,
+              385,
+              495,
+              550
+            ]
+          ]
+        },
+        {
+          "from": "0717",
+          "to": "0719",
+          "names": [
+            "Basto - Ribeira Pena"
+          ],
+          "cents": [
+            [
+              150,
+              260,
+              335,
+              375
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "road": "A11",
+      "stations": [
+        {
+          "code": "1102",
+          "lanes": [
+            {
+              "node": 1122267160,
+              "edge": 607444,
+              "way": 96850808,
+              "role": "entry"
+            },
+            {
+              "node": 1122267140,
+              "edge": 607481,
+              "way": 96850829,
+              "role": "exit"
+            }
+          ]
+        },
+        {
+          "code": "1103",
+          "lanes": [
+            {
+              "node": 263369704,
+              "edge": 5288297,
+              "way": 741261392,
+              "role": "exit"
+            },
+            {
+              "node": 263370225,
+              "edge": 5288305,
+              "way": 741261396,
+              "role": "entry"
+            },
+            {
+              "node": 10816759701,
+              "edge": 5288298,
+              "way": 1163083507,
+              "role": "exit"
+            },
+            {
+              "node": 10816790513,
+              "edge": 5288306,
+              "way": 1163083509,
+              "role": "entry"
+            },
+            {
+              "node": 10816790518,
+              "edge": 5288307,
+              "way": 1163083510,
+              "role": "entry"
+            },
+            {
+              "node": 12811567591,
+              "edge": 5288299,
+              "way": 1383756448,
+              "role": "exit"
+            },
+            {
+              "node": 12811567592,
+              "edge": 5288300,
+              "way": 1383756449,
+              "role": "exit"
+            },
+            {
+              "node": 12811567600,
+              "edge": 5288308,
+              "way": 1383756452,
+              "role": "entry"
+            }
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "from": "1102",
+          "to": "1103",
+          "names": [
+            "EN 205 - Barcelos"
+          ],
+          "cents": [
+            [
+              95,
+              170,
+              215,
+              240
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "existingFareCorridors": [
+    {
+      "road": "A6",
+      "evidence": "Pinned Brisa DDIE device groups 0611–0615. Vendas Novas has an out-of-region coordinate; exact source exit label and bidirectional sequence witness required. Montemor west/east and Évora west/east are distinguished by independent DDIE coordinates, source exit references and official chainage.",
+      "stations": [
+        {
+          "code": "0611",
+          "expectedExitDestination": "Vendas Novas",
+          "expectedExteriorRef": "EN 4",
+          "lanes": [
+            {
+              "node": 2552537020,
+              "edge": 259543,
+              "way": 1383854256,
+              "role": "exit"
+            },
+            {
+              "node": 2552537334,
+              "edge": 2861034,
+              "way": 405193283,
+              "role": "entry"
+            },
+            {
+              "node": 9584142324,
+              "edge": 259542,
+              "way": 1040979072,
+              "role": "exit"
+            },
+            {
+              "node": 9584142328,
+              "edge": 2861033,
+              "way": 1040979073,
+              "role": "entry"
+            }
+          ]
+        },
+        {
+          "code": "0612",
+          "expectedExitDestination": "Montemor;Coruche",
+          "expectedExteriorRef": "EN 114",
+          "lanes": [
+            {
+              "node": 3590483480,
+              "edge": 4139287,
+              "way": 1383854135,
+              "role": "exit"
+            },
+            {
+              "node": 3590680853,
+              "edge": 4139288,
+              "way": 405150927,
+              "role": "entry"
+            },
+            {
+              "node": 7799409018,
+              "edge": 4139284,
+              "way": 835591558,
+              "role": "exit"
+            },
+            {
+              "node": 7799409019,
+              "edge": 4986971,
+              "way": 636897032,
+              "role": "entry"
+            },
+            {
+              "node": 7799409020,
+              "edge": 4139286,
+              "way": 636897033,
+              "role": "exit"
+            }
+          ]
+        },
+        {
+          "code": "0613",
+          "expectedExitDestination": "Montemor;Arraiolos",
+          "expectedExteriorRef": "EN 4",
+          "lanes": [
+            {
+              "node": 371473172,
+              "edge": 6998337,
+              "way": 1383850834,
+              "role": "entry"
+            },
+            {
+              "node": 1216678400,
+              "edge": 4138579,
+              "way": 405054490,
+              "role": "exit"
+            },
+            {
+              "node": 9584124009,
+              "edge": 4138581,
+              "way": 1040977258,
+              "role": "entry"
+            },
+            {
+              "node": 9584130118,
+              "edge": 4138578,
+              "way": 1040977259,
+              "role": "exit"
+            }
+          ]
+        },
+        {
+          "code": "0614",
+          "expectedExitDestination": "Évora",
+          "expectedExteriorRef": "EN 114",
+          "lanes": [
+            {
+              "node": 674454926,
+              "edge": 4138557,
+              "way": 405050904,
+              "role": "entry"
+            },
+            {
+              "node": 1014415021,
+              "edge": 440751,
+              "way": 405050903,
+              "role": "exit"
+            },
+            {
+              "node": 6104391585,
+              "edge": 5027625,
+              "way": 840292287,
+              "role": "entry"
+            },
+            {
+              "node": 6104391593,
+              "edge": 5027627,
+              "way": 840292285,
+              "role": "exit"
+            }
+          ]
+        },
+        {
+          "code": "0615",
+          "expectedExitDestination": "Évora",
+          "expectedExteriorRef": "EN 18",
+          "lanes": [
+            {
+              "node": 7792308834,
+              "edge": 5624179,
+              "way": 834766459,
+              "role": "exit"
+            },
+            {
+              "node": 7792308835,
+              "edge": 5624178,
+              "way": 834766458,
+              "role": "exit"
+            },
+            {
+              "node": 7792308836,
+              "edge": 5624180,
+              "way": 834766455,
+              "role": "entry"
+            },
+            {
+              "node": 7792308837,
+              "edge": 5624181,
+              "way": 834766456,
+              "role": "entry"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

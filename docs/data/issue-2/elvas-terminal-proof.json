@@ -1,0 +1,32 @@
+{
+  "country": "Portugal",
+  "scope": "Reviewed Elvas terminal connection; additive evidence against the existing national binding proof",
+  "workflow": "https://github.com/jorgee16/atlas/actions/runs/48043056550",
+  "reviewSha256": "0e08830b54b8712e92a082dd2b08fca7dbcb62cd7d2fca331206ca97ba66584e",
+  "sourceSha256": "720c89ba17944888775d4da6ab9bbb88410fdeb03e0f11a1264b06ff0bc5585b",
+  "seedSha256": "a143f9ca68dd1d71d4168af0b4f9d8153b1b0145acab11b6b8a30fb696abc8a5",
+  "bindingsSha256": "219064c9dd4db380cdcfe0a01006f0721762de0357a11b7aca4224239d75c5dc",
+  "additionalCoveredEdges": 2,
+  "seedCoveredEdges": 5939,
+  "edgeWitnesses": {
+    "303310": {
+      "fromNode": 109031,
+      "toNode": 134221,
+      "meters": 55.9
+    },
+    "373662": {
+      "fromNode": 134221,
+      "toNode": 109031,
+      "meters": 55.9
+    }
+  },
+  "anchorEdges": [
+    303305,
+    303308,
+    303309,
+    303311
+  ],
+  "conservativeChargeClearanceMeters": 2042.8251819279326,
+  "crossings": [],
+  "networks": []
+}

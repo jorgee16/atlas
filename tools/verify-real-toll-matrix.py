@@ -37,6 +37,25 @@ def check_case(case):
     if expected == 'exact':
         if not case['applied'] or pricing != 'exact' or amount != case['expectedAmount']:
             raise ValueError('Incorrect confirmed total: ' + case['id'])
+        if case['id'].startswith('a41-'):
+            parts = case['id'].split('-')
+            stations = ([int(parts[2])] if parts[1] == 'gate' else
+                        list(range(3, 10) if parts[2] == 'east' else range(9, 2, -1)))
+            charges = [row['chargeId'] for row in after['tollRoads']]
+            if charges != [f'ascendi:grande-porto:{station:02d}' for station in stations]:
+                raise ValueError('Wrong A41 facilities or encounter order: ' + case['id'])
+            if after['tollFreeVerified'] != (case['expectedAmount'] == 0):
+                raise ValueError('Wrong A41 class exemption: ' + case['id'])
+        elif case['id'].startswith('a1-network-0118-') and case['id'].split('-')[3] in {'0134','0112','0113','0114','0115','0116','0117'}:
+            destination = case['id'].split('-')[3]
+            charges = [row['chargeId'] for row in after['tollRoads']]
+            if charges != ['brisa-published:0118:0119', f'brisa-published:0119:{destination}']:
+                raise ValueError('Incorrect two-journey Coimbra toll sequence: ' + case['id'])
+        elif case['id'].startswith('a5-oeiras-ii-'):
+            free = case['expectedAmount'] == 0
+            if (after['tollFreeVerified'] != free or
+                [row['chargeId'] for row in after['tollRoads']] != ([] if free else ['brisa:0505'])):
+                raise ValueError('Incorrect Oeiras II crossing: ' + case['id'])
     elif expected == 'none':
         if pricing != 'none' or amount != 0 or after['hasTolls'] or not after['tollFreeVerified']:
             raise ValueError('Incorrect certified free traversal: ' + case['id'])

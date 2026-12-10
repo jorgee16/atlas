@@ -1,0 +1,313 @@
+{
+  "schemaVersion": 1,
+  "country": "Portugal",
+  "status": "candidate-only",
+  "scope": "Directed collection lanes of the five unmapped fixed charges; no guessed prices or nearest-road activation.",
+  "sources": {
+    "tariffSections": "https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/",
+    "a5Directional": "https://www.cascais.pt/sites/default/files/anexos/gerais/new/1321-v8-rel._ppetsn_-_relatorio.pdf#page=26",
+    "carcavelos": "https://www.brisaconcessao.pt/pt/noticias/detalhe-de-noticia/id/927/informacao-bcr-transito-cortado-na-a5-sentido-lisboa---cascais",
+    "estoril": "https://brisaconcessao.pt/noticias/detalhe-de-noticia/id/984/informacao-bcr-a5-saida-estoril-encerrada-sentido-lisboa-cascais",
+    "grijoHistorical": "https://siaia.apambiente.pt/AIADOC/AIA766/RNT766.pdf",
+    "coinaEngineering": "https://fenix.tecnico.ulisboa.pt/downloadFile/1126295043834478/Dissertacao_EFAISCA_79294.pdf",
+    "coinaDirection": "https://diariodarepublica.pt/dr/detalhe/acordao/13035-2018-116294633",
+    "brisaOpenTariffs": "https://www.brisaconcessao.pt/Portals/0/Documentos/TabelaEcadaTaxas_23iva_01012026.pdf?ver=2025-12-30-185537-910#page=13"
+  },
+  "facilities": [
+    {
+      "chargeId": "brisa:0102",
+      "road": "A1",
+      "prices": [
+        0.7,
+        1.25,
+        1.6,
+        1.8
+      ],
+      "identityEvidence": "Historical DDIE 0102 near Grijó; A1/A41 junction and separate ticket plaza must be distinguished. No lane-level operator proof yet. The 2001 environmental study distinguishes the replacement full-width plaza at km 285.0–285.7 from the old plaza at km 288.8–289.2. Historical infrastructure evidence only; it is not proof of the current open-system ramp tariff. Official open-system section is independently identified; the C++ proof must classify both directed sides and exclude the closed-system side. No lane is accepted by the historical device code alone.",
+      "allowCandidate": true,
+      "lanes": [
+        {
+          "node": 5651703297,
+          "edge": 4052722
+        },
+        {
+          "node": 5651703299,
+          "edge": 6882093
+        },
+        {
+          "node": 10012409517,
+          "edge": 6344856
+        },
+        {
+          "node": 12319326349,
+          "edge": 6882092
+        },
+        {
+          "node": 12319326377,
+          "edge": 6882102
+        }
+      ],
+      "openBoundary": {
+        "center": [
+          41.0171,
+          -8.5818
+        ],
+        "towardOpen": [
+          41.075,
+          -8.571
+        ],
+        "localRefs": [
+          "A41",
+          "IC24",
+          "EN326"
+        ],
+        "minOpenMeters": 750,
+        "source": "IMT A1 Espinho (IC24) / Carvalhos 7.3 km; APA AIA766 and retained A1/A41 interchange geometry.",
+        "sourceUrl": "https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/"
+      }
+    },
+    {
+      "chargeId": "brisa:0201",
+      "road": "A2",
+      "prices": [
+        0.9,
+        1.55,
+        2,
+        2.2
+      ],
+      "identityEvidence": "Historical DDIE 0201 near Coina; IC21/A33 junction access and Coina PV are distinct. No lane-level operator proof yet. Official open-system section is independently identified; the C++ proof must classify both directed sides and exclude the closed-system side. No lane is accepted by the historical device code alone.",
+      "allowCandidate": true,
+      "lanes": [
+        {
+          "node": 7821273390,
+          "edge": 5631670
+        },
+        {
+          "node": 7821273429,
+          "edge": 5100126
+        },
+        {
+          "node": 8274029469,
+          "edge": 5823180
+        },
+        {
+          "node": 8274029470,
+          "edge": 5823181
+        },
+        {
+          "node": 8274044822,
+          "edge": 58189
+        },
+        {
+          "node": 8274044826,
+          "edge": 58176
+        },
+        {
+          "node": 9593136050,
+          "edge": 5631671
+        }
+      ],
+      "openBoundary": {
+        "center": [
+          38.5805,
+          -9.0155
+        ],
+        "towardOpen": [
+          38.618,
+          -9.102
+        ],
+        "localRefs": [
+          "A33",
+          "IC21"
+        ],
+        "minOpenMeters": 900,
+        "source": "IMT A2 Fogueteiro / Coina 8.9 km; IST engineering study pp.14, 58 separates Coina I km23.940 from Coina PV km24.180; court record describes exit toward IC21.",
+        "sourceUrl": "https://fenix.tecnico.ulisboa.pt/downloadFile/1126295043834478/Dissertacao_EFAISCA_79294.pdf"
+      }
+    },
+    {
+      "chargeId": "brisa:0503",
+      "road": "A5",
+      "prices": [
+        0.9,
+        1.75,
+        1.75,
+        1.75
+      ],
+      "identityEvidence": "Cascais traffic study Table 6 distinguishes Carcavelos II as western-side access, independently of the current tariff amount. IMT 2026 Carcavelos/Estoril price agrees. Check entry toward Cascais and exit from Cascais using graph mainline direction; do not infer direction from a node name. The graph audit 48448558152 confirmed two lanes (3950370324, 3950368949) and rejected the two westbound exits. Those exits are deliberately not assigned to Carcavelos II; require a separate Carcavelos I identity check.",
+      "allowCandidate": true,
+      "lanes": [
+        {
+          "node": 3950370324,
+          "edge": 4067609,
+          "role": "entry",
+          "sense": "west",
+          "destination": "Cascais"
+        },
+        {
+          "node": 3950368949,
+          "edge": 4067601,
+          "role": "exit",
+          "sense": "east",
+          "destination": "Carcavelos"
+        },
+        {
+          "node": 3950369214,
+          "edge": 2064473,
+          "role": "exit",
+          "sense": "east",
+          "destination": "Carcavelos"
+        },
+        {
+          "node": 9588718306,
+          "edge": 4215678,
+          "role": "exit",
+          "sense": "east",
+          "destination": "Carcavelos"
+        }
+      ]
+    },
+    {
+      "chargeId": "brisa:0506",
+      "road": "A5",
+      "prices": [
+        0.5,
+        0.95,
+        0.95,
+        0.95
+      ],
+      "identityEvidence": "Cascais traffic study Table 6 identifies Estoril entry/exit. Brisa identifies Estoril exit at km 19; original OSM lanes explicitly connect Estoril and Cascais. IMT 2026 Estoril/Cascais tariff agrees. Require actual directions and local trace.",
+      "allowCandidate": true,
+      "lanes": [
+        {
+          "node": 3751410594,
+          "edge": 3886685,
+          "role": "entry",
+          "sense": "west",
+          "destination": "Cascais"
+        },
+        {
+          "node": 3751417874,
+          "edge": 470357,
+          "role": "exit",
+          "sense": "east",
+          "destination": "Estoril"
+        }
+      ]
+    },
+    {
+      "chargeId": "brisa:1201",
+      "road": "A12",
+      "prices": [
+        1.1,
+        1.95,
+        2.5,
+        2.75
+      ],
+      "identityEvidence": "Historical DDIE 1201 near Pinhal Novo; two exit approaches, two entry approaches and distinct Pinhal Novo PV. Need independent proof of which side is the fixed system. Official open-system section is independently identified; the C++ proof must classify both directed sides and exclude the closed-system side. No lane is accepted by the historical device code alone. Audit 48450641544 identified the two paired unnamed local terminals, the exact four ramp gates toward the open section, and separate closed-side/mainline gates. Require the exact original destination tags and exterior component witness; do not treat arbitrary foreign roads as local.",
+      "allowCandidate": true,
+      "lanes": [
+        {
+          "node": 25416674,
+          "edge": 4140552
+        },
+        {
+          "node": 25416732,
+          "edge": 6501
+        },
+        {
+          "node": 25416733,
+          "edge": 4139946
+        },
+        {
+          "node": 25416741,
+          "edge": 104356
+        },
+        {
+          "node": 25416757,
+          "edge": 6496
+        },
+        {
+          "node": 320145299,
+          "edge": 4140551
+        },
+        {
+          "node": 9645967350,
+          "edge": 6211470
+        },
+        {
+          "node": 9645967356,
+          "edge": 6234769
+        },
+        {
+          "node": 9645976622,
+          "edge": 6495
+        },
+        {
+          "node": 9645976624,
+          "edge": 4139942
+        },
+        {
+          "node": 9645976627,
+          "edge": 6500
+        },
+        {
+          "node": 9645976631,
+          "edge": 4139945
+        }
+      ],
+      "openBoundary": {
+        "center": [
+          38.6585,
+          -8.8958
+        ],
+        "towardOpen": [
+          38.704,
+          -8.955
+        ],
+        "localRefs": [
+          "EN252",
+          "N252"
+        ],
+        "minOpenMeters": 850,
+        "source": "IMT A12 Montijo / Pinhal Novo 10.2 km, separate from Pinhal Novo / A2 junction; retained directed lane geometry.",
+        "sourceUrl": "https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/",
+        "localAliasProof": {
+          "entryTerminals": [
+            5244191,
+            6211476
+          ],
+          "exitTerminals": [
+            5244212,
+            6211460
+          ],
+          "entryGateEdges": [
+            6500,
+            6501
+          ],
+          "exitGateEdges": [
+            6495,
+            6496
+          ],
+          "localEntryPeers": [
+            6495,
+            6496,
+            104356,
+            4139942
+          ],
+          "localExitPeers": [
+            6500,
+            6501,
+            4139945,
+            4139946
+          ],
+          "entryDestination": "Lisboa;Montijo",
+          "exitDestination": "Pinhal Novo",
+          "exitDestinationRef": "EN 252",
+          "evidenceRun": 48450641544,
+          "scope": "Exact graph-bound unnamed exterior terminal pair from audit; original exit ways identify EN 252. Opposite local access and all collection boundaries must be preserved."
+        }
+      }
+    }
+  ]
+}

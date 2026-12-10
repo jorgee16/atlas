@@ -1,0 +1,152 @@
+name: Ticket station topology
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'tools/ticket_network_topology.py'
+      - 'native/src/ticket_topology_cli.cpp'
+      - 'native/src/ticket_association_batch.*'
+      - 'native/src/ticket_sequence_alignment.hpp'
+      - 'native/src/ticket_official_inventory.hpp'
+      - 'native/src/ticket_ddie_audit.hpp'
+      - 'native/src/ticket_corridor_route.hpp'
+      - 'tools/toll-binding-config/portugal-imt-ddie-audited.json'
+      - 'tools/toll-binding-config/portugal-imt-ddie-sources.tsv'
+      - 'tools/fetch-imt-ddie-sources.sh'
+      - 'tools/toll-binding-config/portugal-ticket-corridor-sequences.json'
+      - 'tools/toll-binding-config/portugal-fixed-facility-targets.json'
+      - 'tools/toll-binding-config/portugal-north-station-pilot.json'
+      - 'native/CMakeLists.txt'
+      - 'tools/compile-national-ticket-bindings.py'
+      - 'tools/test_ticket_network_topology.py'
+      - '.github/workflows/ticket-station-topology.yml'
+concurrency:
+  group: ticket-topology-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  topology:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install host-only native association dependencies
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends nlohmann-json3-dev libproj-dev libssl-dev poppler-utils
+      - name: Build optimized C++ association engine and test
+        run: |
+          cmake -S native -B /tmp/atlas-ticket-proof -DCMAKE_BUILD_TYPE=Release -DATLAS_TICKET_BATCH=ON
+          cmake --build /tmp/atlas-ticket-proof --target atlas_ticket_topology atlas_toll_quote -j2
+          /tmp/atlas-ticket-proof/atlas_ticket_topology --self-test
+      - name: Fetch and verify exact distributed graph
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_R2_ACCOUNT_ID || secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID || secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY || secrets.R2_SECRET_ACCESS_KEY }}
+        run: python3 tools/prepare-native-gps-replay.py
+      - name: Recover immutable source capture from successful run
+        uses: actions/download-artifact@v4
+        with:
+          name: Atlas-ticket-station-topology
+          run-id: 48382750876
+          github-token: ${{ github.token }}
+          path: /tmp/atlas-pinned-ticket-evidence
+      - name: Extract official PDF tables with native Poppler
+        run: |
+          pdftotext -layout docs/data/toll-evidence/Portugal/2026-11-08/brisa-ddie-physical-only.pdf /tmp/atlas-pinned-ticket-evidence/brisa-ddie.txt
+          pdftotext -layout /tmp/atlas-pinned-ticket-evidence/brisal-ddie.pdf /tmp/atlas-pinned-ticket-evidence/brisal-ddie.txt
+      - name: Restore audited national PDF snapshot
+        uses: actions/download-artifact@v4
+        with:
+          name: Atlas-ticket-station-topology
+          run-id: 48425777774
+          github-token: ${{ github.token }}
+          path: /tmp/atlas-audited-ddie
+      - name: Reuse the exact sixteen audited PDF documents
+        run: |
+          mkdir -p ticket-topology/official-ddie
+          cp /tmp/atlas-audited-ddie/official-ddie/*.pdf ticket-topology/official-ddie/
+      - name: Acquire all 16 IMT concession lists
+        run: bash tools/fetch-imt-ddie-sources.sh tools/toll-binding-config/portugal-imt-ddie-sources.tsv /tmp/atlas-pinned-ticket-evidence ticket-topology/official-ddie
+      - name: Compile all station groups in C++ using pinned OSM evidence
+        run: |
+          /tmp/atlas-ticket-proof/atlas_ticket_topology --batch .native-gps-routing . /tmp/atlas-pinned-ticket-evidence ticket-topology
+      - name: Validate unchanged published fare matrix against topology candidate
+        run: |
+          cp ticket-topology/mainland.topology-candidate.csv android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
+          python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/matrix
+      - name: Validate merged directed corridor candidate against all existing fixtures
+        run: |
+          if [ -f ticket-topology/mainland.directed-corridor-candidate.csv ]; then
+            cp ticket-topology/mainland.directed-corridor-candidate.csv android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
+            python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/directed-matrix
+          fi
+      - name: Validate adopted Coimbra proof against all 635 cases
+        run: |
+          git show HEAD:android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv > android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
+          python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/coimbra-release-matrix
+      - name: Validate filtered integration candidate and national coverage
+        run: |
+          test -f ticket-topology/mainland.certified-release-candidate.csv
+          cp ticket-topology/mainland.certified-release-candidate.csv android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
+          python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/certified-release-matrix
+          python3 tools/verify-national-toll-random.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/certified-release-random --expanded
+      - name: Validate fixed facility overlay against the national regression matrix
+        run: |
+          if [ -f ticket-topology/mainland.fixed-facility-candidate.csv ]; then
+            cp ticket-topology/mainland.fixed-facility-candidate.csv android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
+            python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/fixed-release-matrix
+          fi
+      - name: Audit isolated A7 and A11 station and tariff expansion
+        run: |
+          binding=android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
+          fares=android/native-app/src/main/assets/toll-fares/Portugal.csv
+          git show HEAD:"$binding" > "$binding"
+          mkdir -p ticket-topology/north-pilot
+          cp -a ticket-topology/official-ddie ticket-topology/north-pilot/
+          ATLAS_NORTH_STATION_PILOT=1 /tmp/atlas-ticket-proof/atlas_ticket_topology --batch .native-gps-routing . /tmp/atlas-pinned-ticket-evidence ticket-topology/north-pilot
+          test -f ticket-topology/north-pilot/mainland.certified-release-candidate.csv
+          cp ticket-topology/north-pilot/mainland.certified-release-candidate.csv "$binding"
+          cp ticket-topology/north-pilot/Portugal.north-pilot-fares.csv "$fares"
+          python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/north-pilot/matrix
+      - name: Expand A7 and certify independently anchored A6 station groups
+        run: |
+          binding=android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
+          fares=android/native-app/src/main/assets/toll-fares/Portugal.csv
+          git show HEAD:"$binding" > "$binding"
+          git show HEAD:"$fares" > "$fares"
+          mkdir -p ticket-topology/extended-station-pilot
+          cp -a ticket-topology/official-ddie ticket-topology/extended-station-pilot/
+          ATLAS_NORTH_STATION_PILOT=1 ATLAS_EXTENDED_STATION_PILOT=1 /tmp/atlas-ticket-proof/atlas_ticket_topology --batch .native-gps-routing . /tmp/atlas-pinned-ticket-evidence ticket-topology/extended-station-pilot
+          test -f ticket-topology/extended-station-pilot/mainland.certified-release-candidate.csv
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          root = Path('ticket-topology')
+          old = root / 'north-pilot'
+          new = root / 'extended-station-pilot'
+          def rows(p):
+              return {r for r in p.read_text().splitlines() if r.startswith(('coverage;', 'crossing;', 'network;'))}
+          prior = rows(old / 'mainland.certified-release-candidate.csv')
+          expanded = rows(new / 'mainland.certified-release-candidate.csv')
+          if prior - expanded:
+              raise SystemExit(f'Expansion removed {len(prior - expanded)} previously certified binding rows')
+          a = json.loads((old / 'national-release-coverage.json').read_text())['candidate']
+          b = json.loads((new / 'national-release-coverage.json').read_text())['candidate']
+          for k in ('stationsWithAllPublishedRoles', 'mappedEntryIdentities', 'mappedExitIdentities', 'addressablePublishedFarePairs'):
+              if b[k] < a[k]:
+                  raise SystemExit(f'Coverage regression: {k}: {a[k]} -> {b[k]}')
+          print('STATION_EXPANSION_REGRESSION_GUARD=' + json.dumps({'retainedRows':len(prior), 'newRows':len(expanded-prior), 'previous':a, 'expanded':b}))
+          PY
+          cp ticket-topology/extended-station-pilot/mainland.certified-release-candidate.csv "$binding"
+          cp ticket-topology/extended-station-pilot/Portugal.north-pilot-fares.csv "$fares"
+          python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/extended-station-pilot/matrix
+          python3 tools/verify-national-toll-random.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/extended-station-pilot/random --expanded
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Atlas-ticket-station-topology
+          path: ticket-topology/
+          if-no-files-found: warn

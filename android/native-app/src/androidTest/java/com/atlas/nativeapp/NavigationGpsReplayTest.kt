@@ -1171,7 +1171,9 @@ class NavigationGpsReplayTest {
         val cruise=NavigationCameraFraming.target(false,110.0/3.6,10_000.0)
         val exit=NavigationCameraFraming.target(false,110.0/3.6,150.0)
         val before=NavigationCameraFraming.Target(16.007142857,60.0)
-        for((name,target) in listOf("before" to before,"after" to cruise,"exit" to exit)) {
+        val previousCruise=NavigationCameraFraming.Target(15.2,cruise.tilt)
+        val intermediate=NavigationCameraFraming.Target(14.8,cruise.tilt)
+        for((name,target) in listOf("before" to before,"reference-15-2" to previousCruise,"intermediate-14-8" to intermediate,"after" to cruise,"exit" to exit)) {
             val rendered=java.util.concurrent.CountDownLatch(1)
             val listener=org.maplibre.android.maps.MapView.OnDidFinishRenderingFrameListener { _,_,_ ->
                 rendered.countDown()
@@ -1219,7 +1221,7 @@ class NavigationGpsReplayTest {
      * route preview. The fixture contains graph-node endpoints, not fake routes. */
     @Test fun a5MainlineTollsThroughJniAndMapLibrePreview() {
         output.listFiles()?.forEach { it.delete() }
-        val cases=listOf("a5-mainline-cases.csv","a28-mainline-cases.csv","a16-mainline-cases.csv","a1-ticket-cases.csv","a1-network-cases.csv","issue-2-approach-cases.csv","a5-access-cases.csv","a9-network-cases.csv","ascendi-national-fixed-cases.csv").flatMap { name ->
+        val cases=listOf("a5-mainline-cases.csv","a28-mainline-cases.csv","a16-mainline-cases.csv","a1-ticket-cases.csv","a1-network-cases.csv","issue-2-approach-cases.csv","a5-access-cases.csv","a9-network-cases.csv","ascendi-national-fixed-cases.csv","a41-mainline-cases.csv").flatMap { name ->
             instrumentation.context.assets.open("tolls/$name")
                 .bufferedReader().use { it.readLines() }.drop(1).filter { it.isNotBlank() }
                 .map { it.split(';').also { row -> require(row.size==8) } }
@@ -1233,6 +1235,7 @@ class NavigationGpsReplayTest {
         val oldSource=appModel.mapSourceMode
         try {
             verifyIkeaLouresRoutingPricingParity()
+            verifyElvasTerminalAccessQuote()
             NativeCore().use { core ->
                 val directory=appModel.regions.graph(Coordinate(38.7215,-9.147),Coordinate(38.728,-9.152))
                 assertTrue("Real Portugal graph must be installed",File(directory,"nodes.bin").isFile)
@@ -1267,7 +1270,24 @@ class NavigationGpsReplayTest {
                         assertTrue("Real route requires graph-bound crossing evidence: ${row[0]}",accepted)
                         assertEquals(row[0],"exact",after.getString("tollPricing"))
                         assertEquals(row[0],row[7].toDouble(),after.getDouble("tollAmount"),1e-9)
-                        if(row[7].toDouble()>0) {
+                        if(row[0].startsWith("a41-")) {
+                            val parts = row[0].split('-')
+                            val stations = when {
+                                parts[1] == "gate" -> listOf(parts[2].toInt())
+                                parts[2] == "east" -> (3..9).toList()
+                                else -> (9 downTo 3).toList()
+                            }
+                            val charges = after.getJSONArray("tollRoads")
+                            val ids = (0 until charges.length()).map { charges.getJSONObject(it).getString("chargeId") }
+                            assertEquals(stations.map { "ascendi:grande-porto:${it.toString().padStart(2,'0')}" }, ids)
+                            assertEquals(row[7].toDouble() == 0.0, after.getBoolean("tollFreeVerified"))
+                        } else if(row[0].startsWith("a5-oeiras-ii-")) {
+                            val free = row[7].toDouble() == 0.0
+                            val charges = after.getJSONArray("tollRoads")
+                            assertEquals(free, after.getBoolean("tollFreeVerified"))
+                            assertEquals(if(free) 0 else 1, charges.length())
+                            if(!free) assertEquals("brisa:0505", charges.getJSONObject(0).getString("chargeId"))
+                        } else if(row[7].toDouble()>0) {
                             val charges=after.getJSONArray("tollRoads")
                             if(row[0].startsWith("a28-")) {
                                 assertEquals(if(row[0].startsWith("a28-both-"))2 else 1,charges.length())
@@ -1309,6 +1329,10 @@ class NavigationGpsReplayTest {
                                 assertEquals(1,charges.length())
                                 val pair=if(row[0].startsWith("a1-network-"))row[0].split('-').let { "${it[2]}:${it[3]}" } else "0117:0122"
                                 assertEquals("brisa-published:$pair",charges.getJSONObject(0).getString("chargeId"))
+                                val charge=charges.getJSONObject(0)
+                                assertTrue(charge.getString("entryName").isNotBlank())
+                                assertTrue(charge.getString("exitName").isNotBlank())
+                                assertEquals(charge.getString("entryName")+" → "+charge.getString("exitName"),charge.getString("name"))
                                 assertTrue(after.getBoolean("tollFreeVerified").not())
                             } else {
                                 assertEquals("One physical plaza, independent of lane",1,charges.length())
@@ -1403,96 +1427,7 @@ class NavigationGpsReplayTest {
             val row=checkNotNull(previewCase)
             ActivityScenario.launch(MainActivity::class.java).use { s ->
                 attach(s)
-                onMain(s) {
-                    appModel.endNavigation();appModel.mode("drive");appModel.vehicleClass=1
-                    appModel.mapSourceMode=MapSourcePolicy.OFFLINE
-                    appModel.origin(Coordinate(row[1].toDouble(),row[2].toDouble()))
-                    appModel.select(JSONObject().put("id","toll-proof-destination").put("name","IKEA Loures")
-                        .put("lat",row[3].toDouble()).put("lon",row[4].toDouble()))
-                    appModel.calculate(false)
-                }
-                await("Actual A5 route preview must finish",90) {
-                    !appModel.updates.value.busy && appModel.updates.value.route?.optString("tollPricing")=="exact"
-                }
-                val route=appModel.updates.value.route!!
-                assertEquals(1.60,route.getDouble("tollAmount"),1e-9)
-                assertTrue("The preview must include the complete postal-code approach, not only a plaza crossing",
-                    route.getDouble("distanceMeters")>30000)
-                assertFalse("This validates a route preview, not a GPS trip",appModel.updates.value.navigating)
-                await("MapLibre must finish loading the route preview",45){!snapshot(s).optBoolean("styleLoading",true)}
-                instrumentation.runOnMainSync { }
-                onMain(s) { a ->
-                    fun expand(v:android.view.View):Boolean {
-                        if(v.isShown && v.contentDescription=="Expand route") { v.performClick(); return true }
-                        if(v is android.view.ViewGroup)for(i in 0 until v.childCount)if(expand(v.getChildAt(i)))return true
-                        return false
-                    }
-                    expand(a.window.decorView)
-                }
-                instrumentation.runOnMainSync { }
-                var visibleText=""
-                onMain(s) { a ->
-                    val allViews=mutableListOf<android.view.View>()
-                    fun collect(v:android.view.View) {
-                        allViews.add(v)
-                        if(v is android.view.ViewGroup)for(i in 0 until v.childCount)collect(v.getChildAt(i))
-                    }
-                    collect(a.window.decorView)
-                    val price=allViews.filterIsInstance<android.widget.TextView>()
-                        .first { it.text.toString()=="€ 1,60" }
-                    assertTrue("The same price card must retain its confirmation",
-                        allViews.any { it.tag=="route-option" && it.contentDescription?.contains("€ 1,60 · confirmed")==true })
-                    val planner=allViews.first { it.tag=="route-option" }.parent as android.view.View
-                    val plannerBounds=android.graphics.Rect()
-                    assertTrue(planner.getGlobalVisibleRect(plannerBounds))
-                    val windowBounds=android.graphics.Rect().also { a.window.decorView.getWindowVisibleDisplayFrame(it) }
-                    assertTrue("Expanded route comparison must preserve visible map above the planner",
-                        plannerBounds.top-windowBounds.top >= (48*a.resources.displayMetrics.density).toInt())
-                    val priceBounds=android.graphics.Rect()
-                    assertTrue("Confirmed price must be visible",price.getGlobalVisibleRect(priceBounds))
-                    val mapActions=setOf("Recenter on my location","Full map","Switch to heading up","Switch to north up")
-                    allViews.filter { it.contentDescription?.toString() in mapActions ||
-                        it.contentDescription?.toString()?.startsWith("Map appearance:")==true }.forEach { control ->
-                        val bounds=android.graphics.Rect()
-                        if(control.isShown && control.getGlobalVisibleRect(bounds))assertFalse("Map action covers the route price",
-                            android.graphics.Rect.intersects(priceBounds,bounds))
-                    }
-                    fun text(v:android.view.View):String = when(v) {
-                        is android.widget.TextView -> v.text.toString()
-                        is android.view.ViewGroup -> (0 until v.childCount).joinToString("\n") { text(v.getChildAt(it)) }
-                        else -> ""
-                    }
-                    visibleText=text(a.window.decorView)
-                }
-                assertTrue("Route preview must identify confirmed pricing: $visibleText",visibleText.contains("confirmed"))
-                assertTrue("Expanded preview must expose the paid alternative",visibleText.contains("Alternative"))
-                assertTrue("Expanded preview must expose the avoidance alternative with honest confidence",
-                    visibleText.contains("No tolls")||visibleText.contains("Avoid tolls"))
-                File(output,"a5-preview-text.txt").writeText(visibleText)
-                File(output,"a5-preview-route.json").writeText(route.toString(2))
-                capture(s,"a5-exact-route-preview")
-                capture(s,"ikea-loures-exact-route-preview")
-                File(output,"issue-2-ui-options.json").writeText(JSONArray(appModel.updates.value.routeOptions).toString(2))
-                assertTrue("The actual A16/IC19/A9 alternative must be confirmed",appModel.updates.value.routeOptions.any { option ->
-                    option.optString("tollPricing")=="exact" && abs(option.optDouble("tollAmount")-3.0)<1e-9 &&
-                        option.optJSONArray("tollRoads")?.let { roads -> (0 until roads.length()).any {
-                            roads.getJSONObject(it).optString("chargeId")=="pt-a9-linear:queluz:loures" } }==true
-                })
-                var openedDetails=false
-                onMain(s) { a ->
-                    fun open(v:android.view.View):Boolean {
-                        if(v is android.widget.TextView && v.isShown && v.text.toString()=="Toll details") {
-                            v.performClick();return true
-                        }
-                        if(v is android.view.ViewGroup)for(i in 0 until v.childCount)if(open(v.getChildAt(i)))return true
-                        return false
-                    }
-                    openedDetails=open(a.window.decorView)
-                }
-                assertTrue("Published fare details must be accessible",openedDetails)
-                instrumentation.runOnMainSync { }
-                capture(s,"issue-2-confirmed-toll-details")
-                androidx.test.espresso.Espresso.pressBack()
+                verifyRealRoutePlanner(s,appModel,row)
                 val a1=cases.first { it[0]=="a1-coimbra-norte-fatima-class-1" }
                 onMain(s) {
                     appModel.origin(Coordinate(a1[1].toDouble(),a1[2].toDouble()))
@@ -1564,6 +1499,158 @@ class NavigationGpsReplayTest {
             exportEvidence()
         }
     }
+    /** Same real-graph planner assertion as the full toll matrix, without the 560-case loop. */
+    @Test fun realRoutePlannerFocused() {
+        output.listFiles()?.forEach { it.delete() }
+        val appModel=(context.applicationContext as AtlasApplication).model
+        val row=instrumentation.context.assets.open("tolls/a5-mainline-cases.csv")
+            .bufferedReader().use { reader -> reader.readLines().first {
+                it.startsWith("ikea-loures-2645-575-south-class-1;")
+            }.split(';') }
+        val oldClass=appModel.vehicleClass
+        val oldSource=appModel.mapSourceMode
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { s ->
+                attach(s)
+                verifyRealRoutePlanner(s,appModel,row)
+            }
+            verifyElvasTerminalAccessQuote()
+        } finally {
+            instrumentation.runOnMainSync {
+                stateObserver?.cancel();appModel.endNavigation();appModel.origin(null)
+                appModel.vehicleClass=oldClass;appModel.mapSourceMode=oldSource
+            }
+            exportEvidence()
+        }
+    }
+
+    /** Public road geometry from the graph audit, not a recorded user GPS fix. */
+    private fun verifyElvasTerminalAccessQuote() {
+        val appModel=(context.applicationContext as AtlasApplication).model
+        val from=Coordinate(38.72248077392578,-9.412611961364746)
+        val to=Coordinate(38.81741,-9.14814)
+        val directory=appModel.regions.graph(from,to)
+        NativeCore().use { core ->
+            core.graph(directory.path)
+            core.tariffs("Portugal",TollTableAssets.read(context,"Portugal"))
+            core.fixedTariffs("Portugal",TollTableAssets.repository(context,TollCatalogKind.FIXED_CROSSING).load("Portugal")!!.csv)
+            core.entryExitTariffs("Portugal",TollTableAssets.repository(context,TollCatalogKind.ENTRY_EXIT).load("Portugal")!!.csv)
+            core.tollBindings("Portugal",directory.path,null)
+            val before=JSONObject(core.route(from,to,false,false,0.0,1))
+            val proof=TollBindingAssets.loadForRoute(context,"Portugal",directory,before)
+            assertTrue("Real Elvas graph-bound mapping must load",core.tollBindings("Portugal",directory.path,proof))
+            val after=JSONObject(core.priceCurrentRoute())
+            File(output,"elvas-terminal-route-proof.json").writeText(JSONObject().put("before",before).put("after",after).toString(2))
+            val edges=after.getJSONArray("edgeIndexes")
+            assertTrue("Public fixture must traverse the reported directed edge",
+                (0 until edges.length()).any { edges.getInt(it)==373662 })
+            assertEquals("exact",after.optString("tollPricing"))
+            assertEquals(0,after.getInt("tollUnreviewedEdges"))
+            assertEquals(1.60,after.getDouble("tollAmount"),1e-9)
+            val charges=after.getJSONArray("tollRoads")
+            assertEquals(1,charges.length())
+            assertEquals("brisa:0501",charges.getJSONObject(0).getString("chargeId"))
+            for(field in listOf("points","edgeIndexes","maneuvers","distanceMeters","durationSeconds"))
+                assertEquals("Coverage must not alter navigation: $field",before.get(field).toString(),after.get(field).toString())
+        }
+    }
+
+    private fun verifyRealRoutePlanner(s:ActivityScenario<MainActivity>,appModel:AtlasModel,row:List<String>) {
+        onMain(s) {
+            appModel.endNavigation();appModel.mode("drive");appModel.vehicleClass=1
+            appModel.mapSourceMode=MapSourcePolicy.OFFLINE
+            appModel.origin(Coordinate(row[1].toDouble(),row[2].toDouble()))
+            appModel.select(JSONObject().put("id","toll-proof-destination").put("name","IKEA Loures")
+                .put("lat",row[3].toDouble()).put("lon",row[4].toDouble()))
+            appModel.calculate(false)
+        }
+        await("Actual A5 route preview must finish",90) {
+            !appModel.updates.value.busy && appModel.updates.value.route?.optString("tollPricing")=="exact"
+        }
+        val route=appModel.updates.value.route!!
+        assertEquals(1.60,route.getDouble("tollAmount"),1e-9)
+        assertTrue("The preview must include the complete postal-code approach, not only a plaza crossing",
+            route.getDouble("distanceMeters")>30000)
+        assertFalse("This validates a route preview, not a GPS trip",appModel.updates.value.navigating)
+        await("MapLibre must finish loading the route preview",45){!snapshot(s).optBoolean("styleLoading",true)}
+        instrumentation.runOnMainSync { }
+        onMain(s) { a ->
+            fun expand(v:android.view.View):Boolean {
+                if(v.isShown && v.contentDescription=="Expand route") { v.performClick(); return true }
+                if(v is android.view.ViewGroup)for(i in 0 until v.childCount)if(expand(v.getChildAt(i)))return true
+                return false
+            }
+            expand(a.window.decorView)
+        }
+        instrumentation.runOnMainSync { }
+        var visibleText=""
+        onMain(s) { a ->
+            val allViews=mutableListOf<android.view.View>()
+            fun collect(v:android.view.View) {
+                allViews.add(v)
+                if(v is android.view.ViewGroup)for(i in 0 until v.childCount)collect(v.getChildAt(i))
+            }
+            collect(a.window.decorView)
+            val price=allViews.filterIsInstance<android.widget.TextView>()
+                .first { it.text.toString()=="€ 1,60" }
+            assertTrue("The same price card must retain its confirmation",
+                allViews.any { it.tag=="route-option" && it.contentDescription?.contains("€ 1,60 · confirmed")==true })
+            val planner=allViews.first { it.tag=="bounded-route-planner" }
+            val plannerBounds=android.graphics.Rect()
+            assertTrue(planner.getGlobalVisibleRect(plannerBounds))
+            val windowBounds=android.graphics.Rect().also { a.window.decorView.getWindowVisibleDisplayFrame(it) }
+            assertTrue("Expanded route comparison must preserve visible map above the planner",
+                plannerBounds.top-windowBounds.top >= (48*a.resources.displayMetrics.density).toInt())
+            val priceBounds=android.graphics.Rect()
+            assertTrue("Confirmed price must be visible",price.getGlobalVisibleRect(priceBounds))
+            val start=allViews.first { it.contentDescription=="View route" }
+            val startBounds=android.graphics.Rect()
+            assertTrue("Primary action must remain visible outside the scrolling options",start.getGlobalVisibleRect(startBounds))
+            assertEquals("Primary action must not be clipped",start.height,startBounds.height())
+            val mapActions=setOf("Recenter on my location","Full map","Switch to heading up","Switch to north up")
+            allViews.filter { it.contentDescription?.toString() in mapActions ||
+                it.contentDescription?.toString()?.startsWith("Map appearance:")==true }.forEach { control ->
+                val bounds=android.graphics.Rect()
+                if(control.isShown && control.getGlobalVisibleRect(bounds))assertFalse("Map action covers the route price",
+                    android.graphics.Rect.intersects(priceBounds,bounds))
+            }
+            fun text(v:android.view.View):String = when(v) {
+                is android.widget.TextView -> v.text.toString()
+                is android.view.ViewGroup -> (0 until v.childCount).joinToString("\n") { text(v.getChildAt(it)) }
+                else -> ""
+            }
+            visibleText=text(a.window.decorView)
+        }
+        assertTrue("Route preview must identify confirmed pricing: $visibleText",visibleText.contains("confirmed"))
+        assertTrue("Expanded preview must expose the paid alternative",visibleText.contains("Alternative"))
+        assertTrue("Expanded preview must expose the avoidance alternative with honest confidence",
+            visibleText.contains("No tolls")||visibleText.contains("Avoid tolls"))
+        File(output,"a5-preview-text.txt").writeText(visibleText)
+        File(output,"a5-preview-route.json").writeText(route.toString(2))
+        capture(s,"a5-exact-route-preview")
+        capture(s,"ikea-loures-exact-route-preview")
+        File(output,"issue-2-ui-options.json").writeText(JSONArray(appModel.updates.value.routeOptions).toString(2))
+        assertTrue("The actual A16/IC19/A9 alternative must be confirmed",appModel.updates.value.routeOptions.any { option ->
+            option.optString("tollPricing")=="exact" && abs(option.optDouble("tollAmount")-3.0)<1e-9 &&
+                option.optJSONArray("tollRoads")?.let { roads -> (0 until roads.length()).any {
+                    roads.getJSONObject(it).optString("chargeId")=="pt-a9-linear:queluz:loures" } }==true
+        })
+        var openedDetails=false
+        onMain(s) { a ->
+            fun open(v:android.view.View):Boolean {
+                if(v is android.widget.TextView && v.isShown && v.text.toString()=="Toll details") {
+                    v.performClick();return true
+                }
+                if(v is android.view.ViewGroup)for(i in 0 until v.childCount)if(open(v.getChildAt(i)))return true
+                return false
+            }
+            openedDetails=open(a.window.decorView)
+        }
+        assertTrue("Published fare details must be accessible",openedDetails)
+        instrumentation.runOnMainSync { }
+        capture(s,"issue-2-confirmed-toll-details")
+        androidx.test.espresso.Espresso.pressBack()
+    }
     /** OSM way 151733489 centre; reproducible origins, not the user's actual fix.
      * https://www.openstreetmap.org/way/151733489
      * Uses the real Portugal graph; adding tariffs must not alter connectivity,
@@ -1601,6 +1688,84 @@ class NavigationGpsReplayTest {
     }
     @Test fun cameraModesAndStationaryWalkingThroughAndroidLocation() = runReplay(true)
     @Test fun portugalTripThroughAndroidLocationServiceJniAndMapLibre() = runReplay(false)
+    @Test
+    @Suppress("DEPRECATION")
+    fun motorwayExitFramingInActiveFollow() {
+        output.listFiles()?.forEach { it.delete() }
+        locations.addTestProvider(LocationManager.GPS_PROVIDER,false,false,false,false,true,true,true,
+            Criteria.POWER_LOW,Criteria.ACCURACY_FINE)
+        locations.setTestProviderEnabled(LocationManager.GPS_PROVIDER,true)
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { s ->
+                attach(s)
+                onMain(s) { model!!.mapSourceMode=MapSourcePolicy.OFFLINE }
+                val destination=Coordinate(38.956,-8.991)
+                val speeds=110.0/3.6
+                for ((name,start) in listOf(
+                    "10-km" to Coordinate(38.8985953,-9.0457342),
+                    "near-exit" to Coordinate(38.9668305,-8.9839700)
+                )) {
+                    val route=plan(s,start,destination,false)
+                    val maneuvers=route.getJSONArray("maneuvers")
+                    val exit=maneuvers.getJSONObject(1)
+                    assertEquals("slight-right",exit.getString("type"))
+                    val distance=exit.getDouble("at")
+                    assertTrue("Unexpected distance to A1 exit: $distance",
+                        if(name=="10-km")distance in 9800.0..10300.0 else distance in 450.0..750.0)
+                    File(output,"a1-$name-route.json").writeText(route.toString(2))
+                    phase="motorway-$name"
+                    val path=points(route)
+                    val running=java.util.concurrent.atomic.AtomicBoolean(true)
+                    val failure=java.util.concurrent.atomic.AtomicReference<Throwable>()
+                    val producer=Thread({
+                        try {
+                            var along=0.0
+                            while(running.get() && along<450.0) {
+                                along+=speeds
+                                val p=at(path,along)
+                                fix(p,speeds,bearing(p,at(path,along+3)))
+                                SystemClock.sleep(1050)
+                            }
+                        } catch(t:Throwable) {failure.set(t)}
+                    },"Atlas motorway GPS").apply {start()}
+                    try {
+                        await("Active FOLLOWING view with rendered A1 route ($name)",12) {
+                            val d=snapshot(s)
+                            d.optString("cameraMode")=="FOLLOWING" && d.optBoolean("headingUp") &&
+                                d.optBoolean("routeRendering") && d.optBoolean("cursorVisible") &&
+                                d.optDouble("speed",0.0)>26 && d.optDouble("fixAgeSeconds",99.0)<1.9 &&
+                                (if(name=="10-km") d.optDouble("mapTilt",90.0) in 22.0..30.0 && d.optDouble("mapZoom",20.0) in 14.35..14.65
+                                 else d.optDouble("mapTilt",0.0)>46 && d.optDouble("mapZoom",0.0)>17)
+                        }
+                        assertCursorClearsHud(s,"motorway-$name")
+                        val rendered=java.util.concurrent.CountDownLatch(1)
+                        val listener=org.maplibre.android.maps.MapView.OnDidFinishRenderingFrameListener { _,_,_ ->
+                            rendered.countDown()
+                        }
+                        onMain(s) { map(it).view.addOnDidFinishRenderingFrameListener(listener) }
+                        try {
+                            assertTrue("A real MapLibre frame must be rendered before capture",
+                                rendered.await(5,java.util.concurrent.TimeUnit.SECONDS))
+                        } finally {
+                            onMain(s) { map(it).view.removeOnDidFinishRenderingFrameListener(listener) }
+                        }
+                        capture(s,"a1-follow-$name")
+                        val captured=snapshot(s)
+                        assertEquals("FOLLOWING",captured.getString("cameraMode"))
+                        assertTrue(captured.getBoolean("routeRendering"))
+                        File(output,"a1-$name-evidence.json").writeText(captured
+                            .put("nativeExitDistanceAtStartMeters",distance).toString(2))
+                    } finally { running.set(false);producer.join(2000) }
+                    failure.get()?.let {throw it}
+                }
+            }
+        } finally {
+            instrumentation.runOnMainSync { stateObserver?.cancel();model?.endNavigation() }
+            locations.removeTestProvider(LocationManager.GPS_PROVIDER)
+            File(output,"fixes.ndjson").writeText(synchronized(fixes){fixes.joinToString("\n")})
+            exportEvidence()
+        }
+    }
     /** A controlled routing-queue stall, not a route-performance benchmark.
      * Real Android Location -> Service -> model -> JNI motion must still run.
      * The host JNI test separately holds the actual native graph lock.

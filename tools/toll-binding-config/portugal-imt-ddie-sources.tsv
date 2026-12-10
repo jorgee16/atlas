@@ -1,0 +1,17 @@
+# concession	operator	format	observedRows	url
+douro-litoral	AEDL	aedl	71	https://www.imt-ip.pt/wp-content/uploads/IMTT/Portugues/InfraestruturasRodoviarias/SistemadeIdentificacaoEletronicadeVeiculos/Documents/Listagem_DDIEs_Concessao_AED_DouroLitoral.pdf
+algarve	Euroscut Algarve	generic	0	https://www.imt-ip.pt/wp-content/uploads/IMTT/Portugues/InfraestruturasRodoviarias/SistemadeIdentificacaoEletronicadeVeiculos/Documents/Listagem_DDIEs_Concessao_Algarve_EuroscutAlgarve.pdf
+transmontana	Autoestrada Transmontana	electronic	2	https://www.imt-ip.pt/wp-content/uploads/IMTT/Portugues/InfraestruturasRodoviarias/SistemadeIdentificacaoEletronicadeVeiculos/Documents/Listagem_DDIEs_Concessao_AutoestradaTransmontana.pdf
+beira-interior	Scutvias	electronic	32	https://www.imt-ip.pt/wp-content/uploads/IMTT/Portugues/InfraestruturasRodoviarias/SistemadeIdentificacaoEletronicadeVeiculos/Documents/Listagem_DDIEs_Concessao_BeiraInterior_SCUTVIAS.pdf
+beiras-litoral-alta	Ascendi	electronic	26	https://www.imt-ip.pt/wp-content/uploads/IMTT/Portugues/InfraestruturasRodoviarias/SistemadeIdentificacaoEletronicadeVeiculos/Documents/Listagem_DDIEs_Concessao_BeirasLitoraleAlta_ASCENDI.pdf
+brisa	Brisa	baseline	0	https://www.imt-ip.pt/wp-content/uploads/IMTT/Portugues/InfraestruturasRodoviarias/SistemadeIdentificacaoEletronicadeVeiculos/Documents/Listagem_DDIEs_Concessao_Brisa_BRISA.pdf
+costa-prata	Ascendi	electronic	20	https://www.imt-ip.pt/wp-content/uploads/IMTT/Portugues/InfraestruturasRodoviarias/SistemadeIdentificacaoEletronicadeVeiculos/Documents/Listagem_DDIEs_Concessao_CostaPrata_ASCENDI.pdf
+grande-lisboa	Ascendi	named	4	https://www.imt-ip.pt/wp-content/uploads/IMTT/Portugues/InfraestruturasRodoviarias/SistemadeIdentificacaoEletronicadeVeiculos/Documents/Listagem_DDIEs_Concessao_GrandeLisboa_ASCENDI.pdf
+grande-porto	Ascendi	electronic	24	https://www.imt-ip.pt/wp-content/uploads/IMTT/Portugues/InfraestruturasRodoviarias/SistemadeIdentificacaoEletronicadeVeiculos/Documents/Listagem_DDIEs_Concessao_Grande_Porto_ASCENDI.pdf
+interior-norte	Norscut	electronic	26	https://www.imt-ip.pt/wp-content/uploads/IMTT/Portugues/InfraestruturasRodoviarias/SistemadeIdentificacaoEletronicadeVeiculos/Documents/Listagem_DDIEs_Concessao_InteriorNorte_NORSCUT.pdf
+litoral-centro	Brisal	baseline	0	https://www.imt-ip.pt/wp-content/uploads/IMTT/Portugues/InfraestruturasRodoviarias/SistemadeIdentificacaoEletronicadeVeiculos/Documents/Listagem_DDIEs_Concessao_LitoralCentro_BRISAL.pdf
+lusoponte	Lusoponte	generic	0	https://www.imt-ip.pt/wp-content/uploads/IMTT/Portugues/InfraestruturasRodoviarias/SistemadeIdentificacaoEletronicadeVeiculos/Documents/Listagem_DDIEs_Concessao_LUSOPONTE.pdf
+norte	Ascendi	named	22	https://www.imt-ip.pt/wp-content/uploads/IMTT/Portugues/InfraestruturasRodoviarias/SistemadeIdentificacaoEletronicadeVeiculos/Documents/Listagem_DDIEs_Concessao_Norte_ASCENDI.pdf
+norte-litoral	Norte Litoral	generic	0	https://www.imt-ip.pt/wp-content/uploads/IMTT/Portugues/InfraestruturasRodoviarias/SistemadeIdentificacaoEletronicadeVeiculos/Documents/Listagem_DDIEs_Concessao_NorteLitoral_NORTELITORAL.pdf
+oeste	AE Atlântico	oeste	105	https://www.imt-ip.pt/wp-content/uploads/IMTT/Portugues/InfraestruturasRodoviarias/SistemadeIdentificacaoEletronicadeVeiculos/Documents/Listagem_DDIEs_Concessao_Oeste_AE_ATLANTICO.pdf
+pinhal-interior	Ascendi	electronic	6	https://www.imt-ip.pt/wp-content/uploads/IMTT/Portugues/InfraestruturasRodoviarias/SistemadeIdentificacaoEletronicadeVeiculos/Documents/Listagem_DDIEs_Concessao_PinhalInterior_ASCENDI.pdf

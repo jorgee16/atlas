@@ -112,7 +112,7 @@ extern "C" JNIEXPORT void JNICALL Java_com_atlas_nativeapp_NativeCore_openGraph(
     if (e.graphPath != path) {
       auto next = std::make_unique<atlas::Graph>(path);
       e.graph = std::move(next);
-      e.crossings.reset();e.loadedGraphDigests.clear();
+      e.crossings.reset();e.loadedGraphDigests.clear();e.tollEvidenceFailure="missing_mapping";
       e.graphPath = path;
     }
   } catch (const std::exception &e) {
@@ -156,7 +156,7 @@ Java_com_atlas_nativeapp_NativeCore_loadTariffs(JNIEnv *env, jobject, jlong id,
     const auto name=string(env,country);
     // Clear even on parse failure: never leak the previous country's rates.
     e.tariffs.reset();
-    e.fixedTariffs.reset();e.entryExitTariffs.reset();e.crossings.reset();e.loadedGraphDigests.clear();
+    e.fixedTariffs.reset();e.entryExitTariffs.reset();e.crossings.reset();e.loadedGraphDigests.clear();e.tollEvidenceFailure="missing_mapping";
     e.tariffCountry=name;
     if(!payload || env->GetArrayLength(payload)==0) {
       e.tariffs.reset();
@@ -285,6 +285,8 @@ Java_com_atlas_nativeapp_NativeCore_calculate(JNIEnv *env, jobject, jlong id,
     if(!walk && e.crossings)
       atlas::applyTollCharges(*e.graph,*next,e.fixedTariffs?&*e.fixedTariffs:nullptr,
           e.entryExitTariffs?&*e.entryExitTariffs:nullptr,*e.crossings,e.loadedGraphDigests);
+    else if(!walk && next->tollPricingReason.empty())
+      next->tollPricingReason=e.tollEvidenceFailure.empty()?"missing_mapping":e.tollEvidenceFailure;
     // The same native engine processes GPS across driving and walking
     // routes. Carrying an old car-motion anchor into a new walking route can
     // reject several genuine 1.5m/s fixes as impossible displacement.
@@ -420,7 +422,7 @@ Java_com_atlas_nativeapp_NativeCore_loadFixedTariffs(JNIEnv *env,jobject,jlong i
                                                     jstring country,jbyteArray payload) {
   try {
     std::lock_guard<std::mutex> lock(gate);auto &e=engine(id);
-    e.fixedTariffs.reset();e.crossings.reset();e.loadedGraphDigests.clear();
+    e.fixedTariffs.reset();e.crossings.reset();e.loadedGraphDigests.clear();e.tollEvidenceFailure="missing_mapping";
     const auto name=string(env,country);
     if(name!=e.tariffCountry)throw std::invalid_argument("Fixed tariff country differs from selected routing country");
     const auto size=payload?env->GetArrayLength(payload):0;if(!size)return;
@@ -436,7 +438,7 @@ Java_com_atlas_nativeapp_NativeCore_loadEntryExitTariffs(JNIEnv *env,jobject,jlo
     jstring country,jbyteArray payload) {
   try {
     std::lock_guard<std::mutex> lock(gate);auto &e=engine(id);
-    e.entryExitTariffs.reset();e.crossings.reset();e.loadedGraphDigests.clear();
+    e.entryExitTariffs.reset();e.crossings.reset();e.loadedGraphDigests.clear();e.tollEvidenceFailure="missing_mapping";
     const auto name=string(env,country);
     if(name!=e.tariffCountry)throw std::invalid_argument("Entry/exit country differs from selected routing country");
     const auto size=payload?env->GetArrayLength(payload):0;if(!size)return;

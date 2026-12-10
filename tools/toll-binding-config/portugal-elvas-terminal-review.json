@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "country": "Portugal",
+  "reviewed": true,
+  "reviewedOn": "2026-12-08",
+  "kind": "reviewed-terminal-spur",
+  "scope": "Praceta de Elvas, Amoreira, Alcabideche: only the two directed edges of the residential dead-end connection to Rua de Lisboa in the reviewed mainland graph. No whole-road or automatic country exemption.",
+  "graphEdgesSha256": "237d893d8358c539a8ad28b656e928137acd07f674d86b6734b1b4158051ea9a",
+  "name": "Praceta de Elvas",
+  "anchorRoad": "Rua de Lisboa",
+  "leafNode": 134221,
+  "anchorNode": 109031,
+  "edges": [
+    303310,
+    373662
+  ],
+  "lengthMeters": 55.9,
+  "sourceStreet": "https://ruas.openalfa.pt/ruas/praceta-de-elvas-amoreira-freguesia-de-alcabideche-cascais",
+  "sourceStreetEvidence": "OSM-derived street directory identifies the road as residential and lists only Rua de Lisboa as connected street.",
+  "tariffSource": "https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/",
+  "chargeCensusSource": "portugal-cascais-approaches.source.json",
+  "chargeCensusSourceSha256": "720c89ba17944888775d4da6ab9bbb88410fdeb03e0f11a1264b06ff0bc5585b",
+  "minimumChargeClearanceMeters": 200
+}

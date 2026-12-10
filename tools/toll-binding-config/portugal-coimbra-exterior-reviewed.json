@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "country": "Portugal",
+  "reviewed": true,
+  "scope": "Only 17 directed exterior edges of the documented Condeixa exit and re-entry; no new paid crossings or intervals.",
+  "seedSha256": "4ad39e663106d0ce4561c0f34e2bab939c9b841e0aa64dfee213ee47fc84c5c7",
+  "bindingsSha256": "66ed741a4319b15b6882fab7c95024dfef3801fa21346762e38d57c67ee1911e",
+  "evidenceRun": 48443783209,
+  "evidenceArtifact": 16351454629,
+  "graphDigests": {
+    "nodes.bin": "a7daf7279381128c4f9304a5d27982850f80db0218dfb7978070182ee0f2a294",
+    "edges.bin": "237d893d8358c539a8ad28b656e928137acd07f674d86b6734b1b4158051ea9a",
+    "geometry.bin": "12bc479f95b0add7a32dcc9067b6c7b18caa08ed4c89105993c8666cbf85354f",
+    "roads.bin": "7d9014e15f2ccdbfeefb3586c57c6990567aac23f1d7127de6eba5862427ccbf",
+    "strings.bin": "e8e664f709a48d98d56cb816a098ac6b9e7ece9d0d0a597d3c91415bce0e757b",
+    "restrictions.bin": "a19d718fe405319d95a9330518a8217a2b89940c1b3bcecd357f92155bbb19c1",
+    "spatial-index.bin": "dd79c45eee7f259c6e31ec42f5e1c6becb0b07a75679503bb6143f92bdf78daf"
+  },
+  "edges": [
+    542449,
+    542450,
+    542452,
+    542453,
+    542457,
+    542458,
+    542459,
+    998951,
+    998953,
+    1715205,
+    2322405,
+    2322408,
+    2322413,
+    2322414,
+    5806776,
+    5813793,
+    5813794
+  ],
+  "expectedPrices": {
+    "0134-class-1": "9.80",
+    "0112-class-1": "8.15",
+    "0113-class-1": "6.70",
+    "0114-class-1": "5.75",
+    "0115-class-1": "4.50",
+    "0116-class-1": "2.40",
+    "0117-class-1": "1.55",
+    "0117-class-2": "2.70",
+    "0117-class-3": "3.50",
+    "0117-class-4": "3.80"
+  },
+  "source": "Native C++ isolated two-journey audit; Lei 37/2024 art. 2(b); all original 635 fixture routes replayed."
+}

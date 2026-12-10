@@ -1,0 +1,454 @@
+{
+  "schemaVersion": 1,
+  "country": "Portugal",
+  "region": "portugal",
+  "partition": "mainland",
+  "reviewed": true,
+  "geometrySimplificationMeters": 2.0,
+  "allowedHighways": [
+    "motorway"
+  ],
+  "sourceSha256": "9068f5b694e8bb65d53e1ade5b70c5420613e928b5ea2b399873845acf4c6bb3",
+  "seedSha256": "219064c9dd4db380cdcfe0a01006f0721762de0357a11b7aca4224239d75c5dc",
+  "scope": "Seven Ascendi Grande Porto A41 collection sections on reviewed directional mainline only. Official IMT DDIE chainage and Ascendi tariff; no ramps or Douro Litoral A41 associations inferred.",
+  "wayIds": [
+    24347267,
+    24347268,
+    35906316,
+    35906317,
+    35906318,
+    35906319,
+    35906320,
+    35906322,
+    35906323,
+    95215540,
+    95215594,
+    95215599,
+    95215618,
+    95389423,
+    95389425,
+    95389431,
+    95389460,
+    95389464,
+    95660735,
+    95660739,
+    95660746,
+    96083730,
+    96083732,
+    96083800,
+    96083843,
+    96093517,
+    138504050,
+    138504063,
+    138504077,
+    138504087,
+    138512897,
+    138512898,
+    138512899,
+    138512900,
+    138512904,
+    151266858,
+    151266863,
+    151266865,
+    151266876,
+    151266879,
+    151266882,
+    151266883,
+    151266884,
+    151266885,
+    151266886,
+    168970759,
+    168970766,
+    168970768,
+    245329799,
+    245329800,
+    245330168,
+    245330169,
+    245338065,
+    258026378,
+    263882932,
+    293433458,
+    293433459,
+    306064091,
+    306064114,
+    306064124,
+    354586334,
+    354586335,
+    354586336,
+    354586337,
+    394554269,
+    394556328,
+    506169923,
+    506169924,
+    506169925,
+    506169926,
+    506169927,
+    506205403,
+    506205404,
+    506205405,
+    506205406,
+    506205407,
+    506205409,
+    506205410,
+    506205412,
+    506205414,
+    506205415,
+    770780255,
+    800460934,
+    840841808,
+    840841810,
+    914925029,
+    914925030,
+    914925031,
+    914925032,
+    914925033,
+    914925034,
+    914925035,
+    914925036,
+    914925037,
+    914925038,
+    914925039,
+    944464840,
+    944464841,
+    944464842,
+    944464845,
+    944464848,
+    944464849,
+    944464850,
+    944464851,
+    944464852,
+    944464853,
+    944464854,
+    944464855,
+    944464856,
+    944464857,
+    944464858,
+    944464859,
+    944464860,
+    944464861,
+    944464862,
+    944464863,
+    944464866,
+    944464867,
+    944464870,
+    1070638880,
+    1307148717,
+    1307148718,
+    1318846141,
+    1327664525,
+    1327664526,
+    1327664527,
+    1327664528,
+    1348048384,
+    1348048385,
+    1348048386,
+    1348048387,
+    1348093064,
+    1348093065,
+    1348093066,
+    1349053984,
+    1349053985,
+    1349053986,
+    1349054025,
+    1349054026,
+    1349054027,
+    1349054028,
+    1349054049,
+    1349054050,
+    1382613492,
+    1382613493,
+    1382613494,
+    1417234465,
+    1417234467,
+    1417234468,
+    1417234469,
+    1417234471,
+    1462294538,
+    1462376327,
+    1462398354,
+    1462398355,
+    1462398358,
+    1462398361,
+    1462398362,
+    1462398363,
+    1462398364,
+    1462398365,
+    1462398366,
+    1462398367,
+    1462398370,
+    1462402764,
+    1529763554,
+    1529763555,
+    1529763556,
+    1529763557,
+    1529763576,
+    1530114874,
+    1530114875,
+    1530114876
+  ],
+  "chargePoints": {
+    "1581789459": "ascendi:grande-porto:03",
+    "264117499": "ascendi:grande-porto:03",
+    "264119238": "ascendi:grande-porto:04",
+    "1581789468": "ascendi:grande-porto:04",
+    "264119265": "ascendi:grande-porto:05",
+    "2695477461": "ascendi:grande-porto:05",
+    "264119298": "ascendi:grande-porto:06",
+    "2695486212": "ascendi:grande-porto:06",
+    "2695496947": "ascendi:grande-porto:07",
+    "2695496950": "ascendi:grande-porto:07",
+    "2695496942": "ascendi:grande-porto:08",
+    "2695496945": "ascendi:grande-porto:08",
+    "264119507": "ascendi:grande-porto:09",
+    "2634544192": "ascendi:grande-porto:09"
+  },
+  "sources": [
+    "https://www.imt-ip.pt/wp-content/uploads/IMTT/Portugues/InfraestruturasRodoviarias/SistemadeIdentificacaoEletronicadeVeiculos/Documents/Listagem_DDIEs_Concessao_Grande_Porto_ASCENDI.pdf",
+    "https://ascendi.pt/portagens-eletronicas/",
+    "https://ascendi.pt/_astro/grande-porto.CkcWWrEd_273a2P.webp"
+  ],
+  "identityWitness": [
+    {
+      "osmNode": 1581789459,
+      "chargeId": "ascendi:grande-porto:03",
+      "id": "4101",
+      "direction": "O/E",
+      "km": 0.9,
+      "coordinates": [
+        41.2317878,
+        -8.6849052
+      ]
+    },
+    {
+      "osmNode": 264117499,
+      "chargeId": "ascendi:grande-porto:03",
+      "id": "4102",
+      "direction": "E/O",
+      "km": 0.93,
+      "coordinates": [
+        41.2318924,
+        -8.6844666
+      ]
+    },
+    {
+      "osmNode": 264119238,
+      "chargeId": "ascendi:grande-porto:04",
+      "id": "4105",
+      "direction": "O/E",
+      "km": 4.775,
+      "coordinates": [
+        41.2381412,
+        -8.6517913
+      ]
+    },
+    {
+      "osmNode": 1581789468,
+      "chargeId": "ascendi:grande-porto:04",
+      "id": "4106",
+      "direction": "E/O",
+      "km": 4.805,
+      "coordinates": [
+        41.2384954,
+        -8.6516583
+      ]
+    },
+    {
+      "osmNode": 264119265,
+      "chargeId": "ascendi:grande-porto:05",
+      "id": "4107",
+      "direction": "O/E",
+      "km": 6.08,
+      "coordinates": [
+        41.2393729,
+        -8.6378974
+      ]
+    },
+    {
+      "osmNode": 2695477461,
+      "chargeId": "ascendi:grande-porto:05",
+      "id": "4108",
+      "direction": "E/O",
+      "km": 6.11,
+      "coordinates": [
+        41.2395701,
+        -8.6375138
+      ]
+    },
+    {
+      "osmNode": 264119298,
+      "chargeId": "ascendi:grande-porto:06",
+      "id": "4109",
+      "direction": "O/E",
+      "km": 7.78,
+      "coordinates": [
+        41.2396657,
+        -8.6181721
+      ]
+    },
+    {
+      "osmNode": 2695486212,
+      "chargeId": "ascendi:grande-porto:06",
+      "id": "4110",
+      "direction": "E/O",
+      "km": 8.49,
+      "coordinates": [
+        41.2398045,
+        -8.6104124
+      ]
+    },
+    {
+      "osmNode": 2695496947,
+      "chargeId": "ascendi:grande-porto:07",
+      "id": "4113",
+      "direction": "O/E",
+      "km": 13.752,
+      "coordinates": [
+        41.2391396,
+        -8.5491628
+      ]
+    },
+    {
+      "osmNode": 2695496950,
+      "chargeId": "ascendi:grande-porto:07",
+      "id": "4114",
+      "direction": "E/O",
+      "km": 13.782,
+      "coordinates": [
+        41.2392335,
+        -8.5487466
+      ]
+    },
+    {
+      "osmNode": 2695496942,
+      "chargeId": "ascendi:grande-porto:08",
+      "id": "4115",
+      "direction": "O/E",
+      "km": 17.8,
+      "coordinates": [
+        41.2354473,
+        -8.5138204
+      ]
+    },
+    {
+      "osmNode": 2695496945,
+      "chargeId": "ascendi:grande-porto:08",
+      "id": "4116",
+      "direction": "E/O",
+      "km": 17.89,
+      "coordinates": [
+        41.2362182,
+        -8.514003
+      ]
+    },
+    {
+      "osmNode": 264119507,
+      "chargeId": "ascendi:grande-porto:09",
+      "id": "4119",
+      "direction": "O/E",
+      "km": 22.61,
+      "coordinates": [
+        41.2321325,
+        -8.4651887
+      ]
+    },
+    {
+      "osmNode": 2634544192,
+      "chargeId": "ascendi:grande-porto:09",
+      "id": "4120",
+      "direction": "E/O",
+      "km": 22.74,
+      "coordinates": [
+        41.2320132,
+        -8.4637546
+      ]
+    }
+  ],
+  "chainageWitness": [
+    {
+      "direction": "O/E",
+      "fromNode": 1581789459,
+      "toNode": 264119238,
+      "measuredMeters": 3888.23,
+      "officialChainageDeltaMeters": 3875.0
+    },
+    {
+      "direction": "O/E",
+      "fromNode": 264119238,
+      "toNode": 264119265,
+      "measuredMeters": 1290.84,
+      "officialChainageDeltaMeters": 1305.0
+    },
+    {
+      "direction": "O/E",
+      "fromNode": 264119265,
+      "toNode": 264119298,
+      "measuredMeters": 1736.55,
+      "officialChainageDeltaMeters": 1700.0
+    },
+    {
+      "direction": "O/E",
+      "fromNode": 264119298,
+      "toNode": 2695496947,
+      "measuredMeters": 5906.3,
+      "officialChainageDeltaMeters": 5972.0
+    },
+    {
+      "direction": "O/E",
+      "fromNode": 2695496947,
+      "toNode": 2695496942,
+      "measuredMeters": 3847.59,
+      "officialChainageDeltaMeters": 4048.0
+    },
+    {
+      "direction": "O/E",
+      "fromNode": 2695496942,
+      "toNode": 264119507,
+      "measuredMeters": 4795.58,
+      "officialChainageDeltaMeters": 4810.0
+    },
+    {
+      "direction": "E/O",
+      "fromNode": 2634544192,
+      "toNode": 2695496945,
+      "measuredMeters": 4853.56,
+      "officialChainageDeltaMeters": 4850.0
+    },
+    {
+      "direction": "E/O",
+      "fromNode": 2695496945,
+      "toNode": 2695496950,
+      "measuredMeters": 3878.12,
+      "officialChainageDeltaMeters": 4108.0
+    },
+    {
+      "direction": "E/O",
+      "fromNode": 2695496950,
+      "toNode": 2695486212,
+      "measuredMeters": 5280.83,
+      "officialChainageDeltaMeters": 5292.0
+    },
+    {
+      "direction": "E/O",
+      "fromNode": 2695486212,
+      "toNode": 2695477461,
+      "measuredMeters": 2362.84,
+      "officialChainageDeltaMeters": 2380.0
+    },
+    {
+      "direction": "E/O",
+      "fromNode": 2695477461,
+      "toNode": 1581789468,
+      "measuredMeters": 1303.02,
+      "officialChainageDeltaMeters": 1305.0
+    },
+    {
+      "direction": "E/O",
+      "fromNode": 1581789468,
+      "toNode": 264117499,
+      "measuredMeters": 3876.14,
+      "officialChainageDeltaMeters": 3875.0
+    }
+  ],
+  "sourceEvidenceRun": "https://github.com/jorgee16/atlas/actions/runs/48149693428",
+  "reviewedOn": "2026-12-09"
+}

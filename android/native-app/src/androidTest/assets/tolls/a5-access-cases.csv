@@ -27,3 +27,12 @@ a5-carcavelos-i-full-ikea-class-1;38.687;-9.339;38.81741;-9.14814;1;exact;0.70
 a5-carcavelos-i-full-ikea-class-2;38.687;-9.339;38.81741;-9.14814;2;exact;1.35
 a5-carcavelos-i-full-ikea-class-3;38.687;-9.339;38.81741;-9.14814;3;exact;1.35
 a5-carcavelos-i-full-ikea-class-4;38.687;-9.339;38.81741;-9.14814;4;exact;1.35
+a5-oeiras-ii-exit-class-1;38.7136381;-9.289429;38.7137568;-9.295328;1;exact;0.40
+a5-oeiras-ii-exit-class-2;38.7136381;-9.289429;38.7137568;-9.295328;2;exact;0.75
+a5-oeiras-ii-exit-class-3;38.7136381;-9.289429;38.7137568;-9.295328;3;exact;0.75
+a5-oeiras-ii-exit-class-4;38.7136381;-9.289429;38.7137568;-9.295328;4;exact;0.75
+a5-oeiras-ii-manual-class-1;38.7136183;-9.2916422;38.7136204;-9.293053;1;exact;0.40
+a5-oeiras-ii-manual-class-2;38.7136183;-9.2916422;38.7136204;-9.293053;2;exact;0.75
+a5-oeiras-ii-manual-class-3;38.7136183;-9.2916422;38.7136204;-9.293053;3;exact;0.75
+a5-oeiras-ii-manual-class-4;38.7136183;-9.2916422;38.7136204;-9.293053;4;exact;0.75
+a5-oeiras-ii-after;38.7136204;-9.293053;38.7137568;-9.295328;1;exact;0

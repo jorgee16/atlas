@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "sourceRun": 48425777774,
+  "sourceArtifact": 16344905919,
+  "sourceRows": 1229,
+  "documents": {
+    "douro-litoral": {
+      "sha256": "2e010c0a416fa0acd37222872c9b7e20549909e4f43bc67ae16b9212d03e8f99",
+      "rows": 71
+    },
+    "algarve": {
+      "sha256": "3eded02e71fbf7b44eaa2ff6485e7d5938ba026e723cfad248e4c5d266ce3086",
+      "rows": 20
+    },
+    "transmontana": {
+      "sha256": "2a07302e61ec27673267e458c8d731159409aa9df478686d53e2020000dba2ea",
+      "rows": 2
+    },
+    "beira-interior": {
+      "sha256": "0a0fda7dac6889578d9a5c39dedd2b974f7057ca70f082422770173297680371",
+      "rows": 32
+    },
+    "beiras-litoral-alta": {
+      "sha256": "b4774d25b103637bfb46c62fac02f142d0ea00a07aef14711ac2ae3f5bf83380",
+      "rows": 26
+    },
+    "brisa": {
+      "sha256": "ea85e7e04c5cb8a88a435065e04577395d8b34b77cf5641e54723c158a7f392f",
+      "rows": 781
+    },
+    "costa-prata": {
+      "sha256": "be4a2b22831abd5558c41b7728403c70f829f4c927cca80c1880c9984dced764",
+      "rows": 20
+    },
+    "grande-lisboa": {
+      "sha256": "459c7fcd8f11c8a3ad429033bb278d6295def7f4158d4a60e870d5430027efb9",
+      "rows": 4
+    },
+    "grande-porto": {
+      "sha256": "791176dcba1b750b9f39d81f4c1a66e567e905bb0e0bd2e4718792b724c613d1",
+      "rows": 24
+    },
+    "interior-norte": {
+      "sha256": "00ed1bb7b8ec4bc1169b33562afae7ca466a5a4dd00f25ab3e323057dfb45a77",
+      "rows": 26
+    },
+    "litoral-centro": {
+      "sha256": "31e9d01b9e2350b962ff6e1def15cbb424d1b15c02cc147bd34d30e146e9c2d6",
+      "rows": 73
+    },
+    "lusoponte": {
+      "sha256": "9962d9a3b1b6d652ea227d54a7a7e3bc83e451e5159146c00a0d8a8763f6fa31",
+      "rows": 9
+    },
+    "norte-litoral": {
+      "sha256": "28f4a6f612505ddcced8f5fabf3d5a25db57a23dcd7e85552042dcf44feffc46",
+      "rows": 8
+    },
+    "norte": {
+      "sha256": "cacb813d6961679d49a2e02f6e09cc21ad998983e3ce6dda56f725b5435809f7",
+      "rows": 22
+    },
+    "oeste": {
+      "sha256": "1412baf354c57af7c9906e8fcd25b94c19f79679b80c18d2ec36f378f3b51203",
+      "rows": 105
+    },
+    "pinhal-interior": {
+      "sha256": "3830fd4dd8b2e642b19599cbc3bef0f35292080449724d347623e022680c78af",
+      "rows": 6
+    }
+  }
+}

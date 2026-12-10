@@ -328,6 +328,51 @@ void Graph::appendGeometry(const Edge &e, std::vector<Point> &out) const {
   }
   out.push_back(point(e.target));
 }
+bool Graph::nearPotentialTollInfrastructure(Point source,double radius) const {
+  if(!valid(source)||!std::isfinite(radius)||radius<0||radius>2000.)return true;
+  // Bounding cells are deliberately overinclusive. Cover the full directed
+  // polyline, not just endpoint nodes; a long ramp cannot disappear between cells.
+  constexpr double cell=.005;
+  const auto key=[](int x,int y){return (uint64_t(uint32_t(x))<<32)|uint32_t(y);};
+  std::call_once(tollRiskOnce_,[&]{
+    std::unordered_set<uint64_t> cells;
+    std::vector<uint8_t> riskRoad(roads_.u32(8));
+    for(uint32_t r=0;r<riskRoad.size();++r) {
+      const auto at=16+std::size_t(r)*36;
+      const auto ref=stringAt(roads_.u32(at+4));
+      // Also exclude motorway/expressway references when the road-class tag is stale.
+      riskRoad[r]=(roads_.u32(at+32)&14u)!=0 ||
+        (!ref.empty()&&(ref[0]=='A'||ref[0]=='I'||ref[0]=='V'));
+    }
+    for(uint32_t n=0;n<nodeCount();++n) {
+      for(uint32_t i=offset(n);i<offset(n+1);++i) {
+        const auto e=edge(i);
+        const auto cls=(e.attributes>>24)&0x7fU;
+        if(!e.allows(Profile::drive)||(!riskRoad[e.road]&&cls!=1&&cls!=2))continue;
+        std::vector<Point> line{point(n)};
+        appendGeometry(e,line);
+        for(std::size_t j=1;j<line.size();++j) {
+          const auto a=line[j-1],b=line[j];
+          const int x0=int(std::floor(std::min(a.lat,b.lat)/cell)),
+            x1=int(std::floor(std::max(a.lat,b.lat)/cell)),
+            y0=int(std::floor(std::min(a.lon,b.lon)/cell)),
+            y1=int(std::floor(std::max(a.lon,b.lon)/cell));
+          if(int64_t(x1-x0+1)*int64_t(y1-y0+1)>1000000)
+            throw std::runtime_error("Invalid toll risk geometry");
+          for(int x=x0;x<=x1;++x)for(int y=y0;y<=y1;++y)cells.insert(key(x,y));
+        }
+      }
+    }
+    tollRiskCells_.swap(cells);
+  });
+  const double dy=radius/110000.;
+  const double dx=radius/(110000.*std::max(.01,std::cos((std::abs(source.lat)+dy)*3.141592653589793/180.)));
+  const int x0=int(std::floor((source.lat-dy)/cell)),x1=int(std::floor((source.lat+dy)/cell)),
+    y0=int(std::floor((source.lon-dx)/cell)),y1=int(std::floor((source.lon+dx)/cell));
+  for(int x=x0;x<=x1;++x)for(int y=y0;y<=y1;++y)
+    if(tollRiskCells_.count(key(x,y)))return true;
+  return false;
+}
 std::optional<Route> route(const Graph &g, uint32_t start, uint32_t goal,
                            const RouteOptions &op) {
   if (start >= g.nodeCount() || goal >= g.nodeCount() ||
@@ -751,18 +796,37 @@ std::string routeJson(const Route &r) {
       << ",\"pricingConfidence\":" << jsonString(!road.complete?"unavailable":road.exact?"exact":road.referenceMeters>0?"low":"standard")
       << ",\"pricing\":" << jsonString(road.complete?(road.exact?"exact":"estimate"):"unavailable")
       << ",\"chargeId\":" << jsonString(road.chargeId)
-      << ",\"name\":" << jsonString(road.name)
-      << ",\"amount\":";
+      << ",\"name\":" << jsonString(road.name);
+    if(!road.entryName.empty()&&!road.exitName.empty())
+      s << ",\"entryName\":" << jsonString(road.entryName)
+        << ",\"exitName\":" << jsonString(road.exitName);
+    s << ",\"amount\":";
     if(road.complete)s << roundedMoney(road.amount,road.referenceMeters);
     else s << "null";
     s << '}';
   }
   s << ']';
+  s << ",\"confirmedFixedTollCharges\":[";
+  for(std::size_t i=0;i<r.confirmedFixedTollCharges.size();++i) {
+    if(i)s<<',';
+    const auto &charge=r.confirmedFixedTollCharges[i];
+    s << "{\"road\":" << jsonString(charge.road)
+      << ",\"name\":" << jsonString(charge.name)
+      << ",\"chargeId\":" << jsonString(charge.chargeId)
+      << ",\"pricing\":\"exact\",\"amount\":" << charge.amount << '}';
+  }
+  s << ']';
+  if(!r.confirmedFixedTollCharges.empty())
+    s << ",\"confirmedFixedTollCurrency\":" << jsonString(r.confirmedFixedTollCurrency)
+      << ",\"confirmedFixedTollFractionDigits\":" << r.confirmedFixedTollFractionDigits
+      << ",\"confirmedFixedTollSource\":" << jsonString(r.confirmedFixedTollSource)
+      << ",\"confirmedFixedTollVersion\":" << jsonString(r.confirmedFixedTollVersion);
   s << ",\"tollFreeVerified\":" << (freeVerified?"true":"false")
     << ",\"tollEvidenceStatus\":" << jsonString(r.tollCoverageVerified&&r.tollPriceComplete?"complete":freeVerified?"legal_exemption":r.tollCoverageVerified||r.tollPricingReason=="unreviewed_edge"?"incomplete":"unverified")
     << ",\"tollGeometryVerified\":" << (r.tollCoverageVerified?"true":"false")
     << ",\"tollPricingReason\":" << jsonString(freeVerified?"":r.tollPricingReason)
     << ",\"tollUnreviewedEdges\":" << r.tollUnreviewedEdges
+    << ",\"tollAutomaticLocalEdges\":" << r.tollAutomaticLocalEdges
     << ",\"firstUnreviewedTollEdge\":" << r.firstUnreviewedTollEdge;
   s << ",\"tollPricing\":" << jsonString(unverifiedFree?"unavailable":r.tollPriceExact?"exact":noTollEvidence?"none":
           r.tollPriceComplete?"estimate":"unavailable")
