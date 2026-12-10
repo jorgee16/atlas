@@ -1324,6 +1324,153 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     writeJson(output/"north-pilot-station-audit.json",pilotAudit);
     std::cout<<"NORTH_PILOT_STATIONS="<<pilotAudit.dump()<<'\n';
   }
+  // National expansion from the authenticated successful reference.
+  // Examine every missing published identity in a single batch. A
+  // hypothesis needs independent identity evidence and two immutable
+  // reference stations forming a mutually corroborated chainage
+  // triangle. New hypotheses never become anchors in the same pass.
+  if(const char* root=std::getenv("ATLAS_CERTIFIED_REFERENCE")){
+    const fs::path base(root);
+    check(sha(base/"release-candidate-events.json")=="9a8130084e7d87a9ce8117d834b7e4cef13493680c7906dd64ac93a6c80f652b"&&
+          sha(base/"station-candidates.json")=="b3c52d8e15b0089048932d2ca8b396c0383952777c5b728a803e4e93822e7e6f"&&
+          sha(base/"national-station-missing-roles.json")=="dc7572a63fa031b6c7d18c7c78b2f1c5f2d4b0d4fe9312fb48ad5d589e4f0ebc",
+          "National expansion reference changed");
+    const auto missing=readJson(base/"national-station-missing-roles.json");
+    std::set<std::string> missingIds;for(const auto& row:missing)missingIds.insert(row.at("station").get<std::string>());
+    using Key=std::pair<std::string,std::string>;
+    struct Reference{std::set<E> nodes;Strings roles;};
+    std::map<Key,Reference> references;
+    std::map<Id,std::string> frozen;
+    auto addReference=[&](const J& row){
+      const auto n=row.at("osmNode").get<Id>();
+      auto event=row.at("event").get<std::string>();auto fields=split(event,':');
+      if(fields.size()!=3||fields[1]!=network||missingIds.count(fields[1]+":"+fields[2]))return;
+      if(matches[n].size()!=1||!traces.count(n)||matches[n].front()!=row.at("graphWitness"))return;
+      const auto& t=traces.at(n);
+      if(t.at("role")!=fields[0])return;
+      const auto& paid=t.at(fields[0]=="entry"?"after":"before");
+      auto roads=paid.at("mainlines").get<Strings>();
+      if(roads.size()!=1)return;
+      auto ns=paid.at("mainlineNodes").get<std::set<E>>();
+      if(ns.empty())return;
+      auto& a=references[{*roads.begin(),fields[2]}];
+      a.nodes.insert(ns.begin(),ns.end());a.roles.insert(fields[0]);
+      frozen[n]=event;
+    };
+    for(const auto& row:readJson(base/"release-candidate-events.json"))addReference(row);
+    for(const auto& row:readJson(base/"station-candidates.json"))
+      if(row.at("alreadyReviewed").get<bool>())addReference(row);
+    auto chain=[&](const Key& k)->std::optional<double>{
+      auto r=officialChainages.find(k.first);if(r==officialChainages.end())return {};
+      auto v=r->second.find(k.second);
+      if(v==r->second.end()||v->second.empty()||*v->second.rbegin()-*v->second.begin()>300.)return {};
+      return (*v->second.begin()+*v->second.rbegin())*.5;
+    };
+    struct Gap{double expected,forward,reverse;};
+    auto gapProof=[&](const Key& a,const std::set<E>& an,const Key& b,const std::set<E>& bn)->std::optional<Gap>{
+      if(a==b||a.first!=b.first||an.empty()||bn.empty())return {};
+      auto x=chain(a),y=chain(b);if(!x||!y)return {};
+      double gap=std::abs(*x-*y);if(gap<1000.||gap>110000.)return {};
+      double tol=std::max(650.,gap*.06);
+      auto ab=corridorDistance(graph,an,bn,a.first,gap+tol,true);
+      auto ba=corridorDistance(graph,bn,an,a.first,gap+tol,true);
+      if(!ab||!ba||std::abs(*ab-gap)>tol||std::abs(*ba-gap)>tol)return {};
+      return Gap{gap,*ab,*ba};
+    };
+    std::map<std::pair<Key,Key>,bool> referencePairs;
+    auto referenceAgrees=[&](const Key& a,const Key& b){
+      auto key=std::minmax(a,b);auto k=std::make_pair(key.first,key.second);
+      auto it=referencePairs.find(k);if(it!=referencePairs.end())return it->second;
+      return referencePairs.emplace(k,bool(gapProof(a,references.at(a).nodes,b,references.at(b).nodes))).first->second;
+    };
+    std::map<Id,const Lane*> priorLanes;
+    for(const auto& l:lanes)priorLanes[l.node]=&l;
+    struct Hypothesis{size_t physicalIndex;Key key;J evidence;};
+    std::vector<Hypothesis> hypotheses;
+    std::map<size_t,size_t> physicalVotes;
+    std::map<std::string,size_t> identityVotes;
+    std::map<std::string,J> work;
+    for(const auto& row:missing){
+      auto id=row.at("station").get<std::string>();
+      work[id]=J{{"identity",id},{"officialRoads",row.at("officialRoads")},
+        {"requiredRoles",row.at("requiredRoles")},{"physicalCandidates",J::array()},
+        {"status",row.at("officialRoads").empty()?"missing_official_corridor":"no_strong_physical_match"}};
+    }
+    for(size_t i=0;i<physical.size();++i){
+      const auto& p=physical[i];
+      if(p.conflict||!p.entry||!p.exit||p.nodes.empty()||p.codes.empty())continue;
+      for(const auto& code:p.codes){
+        const std::string id=std::string(network)+":"+code;Key k{p.road,code};
+        if(!missingIds.count(id)||!chain(k)||!hasOfficialRole(code,p.road,"entry")||!hasOfficialRole(code,p.road,"exit"))continue;
+        if(!p.anchors.empty()&&p.anchors!=Strings{code})continue;
+        bool independentName=p.anchors==Strings{code};Strings geographicRoles;
+        bool conflict=false;J members=J::array();
+        for(const auto& l:p.lanes){
+          members.push_back({{"node",l.node},{"edge",l.edge},{"role",l.role}});
+          if(!l.eligible||frozen.count(l.node)||reservedFixedNodes.count(l.node)){conflict=true;break;}
+          auto old=priorLanes.find(l.node);
+          if(old!=priorLanes.end()&&(!old->second->evidence.empty()||old->second->known)){conflict=true;break;}
+          Strings geo;
+          for(const auto& [other,ds]:groups)for(const auto& d:ds)
+            if(d.role==l.role&&d.coord&&refs(d.road).count(p.road)&&metres(l.pos,*d.coord)<=1500.){
+              geo.insert(other);break;
+            }
+          if(!geo.empty()&&!geo.count(code)){conflict=true;break;}
+          if(geo==Strings{code})geographicRoles.insert(l.role);
+        }
+        if(conflict)continue;
+        J audit={{"road",p.road},{"station",code},{"members",members},{"independentName",independentName},
+          {"geographicRoles",geographicRoles},{"anchorWitnesses",J::array()}};
+        if(!independentName&&geographicRoles!=Strings{"entry","exit"}){
+          audit["status"]="insufficient_independent_identity";work[id]["physicalCandidates"].push_back(audit);continue;
+        }
+        std::vector<Key> anchors;
+        for(const auto& [a,ref]:references){
+          if(ref.roles!=Strings{"entry","exit"})continue;
+          auto proof=gapProof(k,p.nodes,a,ref.nodes);if(!proof)continue;
+          anchors.push_back(a);
+          audit["anchorWitnesses"].push_back({{"station",a.second},{"expectedMeters",proof->expected},
+            {"forwardMeters",proof->forward},{"reverseMeters",proof->reverse}});
+        }
+        bool triangle=false;
+        for(size_t a=0;a<anchors.size()&&!triangle;++a)
+          for(size_t b=a+1;b<anchors.size()&&!triangle;++b)if(referenceAgrees(anchors[a],anchors[b])){
+            triangle=true;audit["independentTriangle"]={anchors[a].second,anchors[b].second};
+          }
+        audit["status"]=triangle?"strong_hypothesis":"missing_independent_chainage_triangle";
+        work[id]["physicalCandidates"].push_back(audit);
+        if(triangle){
+          hypotheses.push_back({i,k,audit});++physicalVotes[i];++identityVotes[id];
+        }
+      }
+    }
+    // A one-to-one assignment, not a greedy nearest-station match.
+    // Every ambiguous group or identity remains deferred.
+    size_t accepted=0,added=0;
+    for(const auto& h:hypotheses){
+      auto id=std::string(network)+":"+h.key.second;
+      if(physicalVotes[h.physicalIndex]!=1||identityVotes[id]!=1){work[id]["status"]="ambiguous_assignment";continue;}
+      const auto& p=physical[h.physicalIndex];
+      for(auto l:p.lanes){
+        l.code=h.key.second;l.evidence="immutable_reference_two_anchor_national_alignment";
+        l.choices=J::array({J{{"stationId",l.code},{"evidence",l.evidence}}});
+        auto it=std::find_if(lanes.begin(),lanes.end(),[&](const Lane& a){return a.node==l.node;});
+        if(it!=lanes.end()){
+          check(it->evidence.empty()&&!it->known&&it->eligible,"National hypothesis overwrites proven identity");
+          *it=std::move(l);
+        }else lanes.push_back(std::move(l));
+        ++added;
+      }
+      ++accepted;work[id]["status"]="candidate_pending_route_certification";
+    }
+    J audit=J::array();std::map<std::string,size_t> counts;
+    for(auto& [id,row]:work){++counts[row.at("status").get<std::string>()];audit.push_back(std::move(row));}
+    writeJson(output/"national-remaining-identity-audit.json",audit);
+    std::cout<<"NATIONAL_REMAINING_IDENTITY_AUDIT="<<J({{"identities",work.size()},{"referenceGroups",references.size()},
+      {"physicalGroups",physical.size()},{"strongHypotheses",hypotheses.size()},{"acceptedCandidates",accepted},{"candidateLanes",added},
+      {"statusCounts",counts},{"productionPromotion",false}}).dump()<<'\n';
+    byStation.clear();for(size_t i=0;i<lanes.size();++i)byStation[lanes[i].code+":"+lanes[i].road].push_back(i);
+  }
   // Chainage comparisons use actual directed motorway paths, not straight
   // line distances. They are evidence only; a matching spacing does not
   // independently authorize a monetary event.

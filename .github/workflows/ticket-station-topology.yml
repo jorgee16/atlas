@@ -185,6 +185,7 @@ jobs:
                   if hashlib.file_digest(f, 'sha256').hexdigest() != digest:
                       raise SystemExit('Graph changed: full recertification and new baseline required: ' + name)
           PY
+          echo "ATLAS_CERTIFIED_REFERENCE=$base" >> "$GITHUB_ENV"
           # Never reuse geometry or direction outputs after the kernel or
           # any native graph/route dependency changes. Batch orchestration
           # alone may change because the serialized inputs are also checked.
