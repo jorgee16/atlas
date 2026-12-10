@@ -50,7 +50,7 @@ class AtlasPages(
     }
     fun placeRow(place: JSONObject, visited: Boolean = false, trailing: (() -> Unit)? = null): View = ui.row().apply {
         ui.ripple(this,ui.surface,18); setPadding(ui.dp(14),ui.dp(13),ui.dp(14),ui.dp(13))
-        val type=place.optString("type").ifBlank { "Place" }
+        val type=place.optString("place").ifBlank { place.optString("type").ifBlank { "Place" } }
         val icon=when { type.contains("cafe") -> "cafe"; type.contains("food")||type.contains("restaurant") -> "food"; visited -> "check"; else -> "pin" }
         val tile=ui.tileIcon(icon,if(visited)ui.green else ui.blue).apply{clipToOutline=true}
         val image=place.optString("image")
@@ -78,12 +78,20 @@ class AtlasPages(
     fun search(state: AtlasState): View {
         val body=ui.column()
         if(state.searching) {
-            val row=ui.row().apply{gravity=Gravity.CENTER;setPadding(0,ui.dp(40),0,ui.dp(20));addView(ProgressBar(context),LinearLayout.LayoutParams(ui.dp(26),ui.dp(26)));addView(ui.text("Searching your offline places…",13f,ui.muted),LinearLayout.LayoutParams(-2,-2).apply{leftMargin=ui.dp(12)})};body.addView(row)
+            val row=ui.row().apply{gravity=Gravity.CENTER_VERTICAL;setPadding(ui.dp(8),ui.dp(8),0,ui.dp(8));addView(ProgressBar(context),LinearLayout.LayoutParams(ui.dp(18),ui.dp(18)));addView(ui.text("Searching offline…",12f,ui.muted),LinearLayout.LayoutParams(-2,-2).apply{leftMargin=ui.dp(10)})};body.addView(row)
+            // Preserve visual continuity but prevent selection of stale results.
+            state.results.forEach { place ->
+                body.addView(placeRow(place).apply { alpha=.5f; isEnabled=false; isClickable=false },lp(6))
+            }
         } else if(state.searchError!=null) body.addView(empty("download","Your places, even offline","Download a region to search places and addresses without a connection.","Browse offline regions"){open("regions")})
         else if(state.searchQuery.length>=2) {
-            body.addView(ui.text("${state.results.size} RESULTS",11f,ui.muted,true),lp(14))
             if(state.results.isEmpty())body.addView(empty("search","No places found","Try another name, address or postcode."))
-            state.results.forEach{body.addView(placeRow(it),lp(9))}
+            else {
+                body.addView(ui.text("BEST MATCH",11f,ui.muted,true),lp(8))
+                body.addView(placeRow(state.results.first()),lp(6))
+                if(state.results.size>1)body.addView(ui.text("OTHER RESULTS",11f,ui.muted,true),lp(10))
+                state.results.drop(1).forEach{body.addView(placeRow(it),lp(6))}
+            }
         } else {
             val recent=model.recents()
             body.addView(ui.text("RECENT DESTINATIONS",11f,ui.muted,true),lp(16))

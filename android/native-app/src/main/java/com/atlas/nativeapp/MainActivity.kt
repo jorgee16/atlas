@@ -1462,12 +1462,12 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         val title=when(name){"diagnostics"->"Diagnostics";"search"->if(searchTarget=="origin")"Starting point" else "Find a place";"regions"->"Offline regions";"trips"->"Your trips";"bookmarks"->"Saved places";"nearby"->"Around you";"journeys"->"Public transport";"journey"->"Your journey";"appearance"->"Appearance";"vehicle"->"Vehicle class";"tollcharges"->"Published plaza tariffs";else->"Settings"}
         header.addView(ui.text(title,21f,bold=true),LinearLayout.LayoutParams(0,-2,1f).apply{leftMargin=ui.dp(14)})
         if(name=="trips")header.addView(ui.iconButton("upload","Import trip"){importTrip.launch(arrayOf("application/json","text/*"))},LinearLayout.LayoutParams(ui.dp(42),ui.dp(42)))
-        pageLayer.addView(header)
+        if(name!="search")pageLayer.addView(header)
         if(name=="search"){
-            val field=ui.row().apply{background=ui.shape(ui.surface,18);setPadding(ui.dp(14),0,ui.dp(10),0)}
-            field.addView(ui.icon("search",ui.blue,22))
+            val field=ui.row().apply{background=ui.shape(ui.surface,18);gravity=Gravity.CENTER_VERTICAL;setPadding(ui.dp(6),0,ui.dp(8),0)}
+            field.addView(ui.iconButton("back","Back"){backPage()},LinearLayout.LayoutParams(ui.dp(40),ui.dp(40)))
             searchInput=EditText(this).apply{
-                hint="Search places or addresses";textSize=15f;setTextColor(ui.ink);setHintTextColor(ui.muted);setSingleLine(true);background=null;setPadding(ui.dp(10),ui.dp(14),ui.dp(5),ui.dp(14));imeOptions=android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+                hint=if(searchTarget=="origin")"Search starting point" else "Where to?";textSize=16f;setTextColor(ui.ink);setHintTextColor(ui.muted);setSingleLine(true);background=null;setPadding(ui.dp(10),ui.dp(14),ui.dp(5),ui.dp(14));imeOptions=android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
                 setText(model.updates.value.searchQuery)
                 addTextChangedListener(object:TextWatcher{override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){};override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){model.search(s.toString())};override fun afterTextChanged(s:Editable?){} })
                 setOnEditorActionListener{_,_,_->hideKeyboard();true}
