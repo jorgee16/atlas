@@ -1622,6 +1622,82 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     }
     return senses;
   };
+  // Separate an open-system access from a neighboring ticket plaza
+  // using directed reachability, not the old OSM paid flag. Each side
+  // starts with the observed crossing edge as its incoming/outgoing
+  // state, so legal turn restrictions apply even at the gate itself.
+  // Stop at ALL other known or unresolved collection boundaries.
+  // Official sections define the geographic side, never a new charge.
+  auto proveOpenSide=[&](E gate,E from,E to,bool reverse,const J& spec,const std::string& road){
+    const auto centre=point(spec.at("center")),toward=point(spec.at("towardOpen"));
+    const double lonScale=std::cos(centre.lat*pi/180.);
+    const double x=(toward.lon-centre.lon)*lonScale,y=toward.lat-centre.lat;
+    const double axis=std::hypot(x,y);
+    check(axis>0.,"Invalid open system axis");
+    auto projection=[&](Point q){return ((q.lon-centre.lon)*lonScale*x+(q.lat-centre.lat)*y)/axis*111320.;};
+    const double minOpen=spec.at("minOpenMeters").get<double>();
+    const auto local=spec.at("localRefs").get<Strings>();
+    constexpr double limit=4200.;
+    constexpr size_t budget=24000;
+    using Item=std::tuple<double,E,E>;
+    std::priority_queue<Item,std::vector<Item>,std::greater<Item>> queue;
+    std::unordered_map<E,double> best{{gate,0.}};queue.emplace(0.,gate,from);
+    Strings terminals;std::set<E> terminalEdges,otherGates,unresolvedGates;
+    bool truncated=false;size_t expanded=0;
+    while(!queue.empty()){
+      auto [cost,e,a]=queue.top();queue.pop();
+      if(best.at(e)!=cost)continue;
+      if(++expanded>budget){truncated=true;break;}
+      const auto v=graph.edge(e);E n=reverse?a:v.target;
+      if(e!=gate){
+        const auto info=graph.road(v.road);const auto flags=graph.roadFlags(v.road);
+        const auto cls=(v.attributes>>24)&0x7fU;
+        const auto rr=refs(info.ref);
+        bool localRef=intersects(rr,local);
+        for(auto part:split(info.ref,';'))for(const auto& r:local)
+          if(normalized(part)==normalized(r))localRef=true;
+        const double side=projection(graph.point(n));
+        if(cls==1&&!(flags&2u)&&rr==Strings{road}&&std::abs(side)>=minOpen){
+          terminals.insert(side>0?"open":"closed");terminalEdges.insert(e);continue;
+        }
+        if(!(flags&2u)&&localRef){terminals.insert("local");terminalEdges.insert(e);continue;}
+        if(!(flags&2u)&&cls>=3&&cls<=6&&!rr.count(road)){
+          // A public road not belonging to the independently named
+          // local access is a competing terminal, not a free proof.
+          terminals.insert("foreign");terminalEdges.insert(e);continue;
+        }
+        if(cls==1&&!(flags&2u)&&!rr.empty()&&!rr.count(road)&&!localRef){
+          terminals.insert("foreign");terminalEdges.insert(e);continue;
+        }
+      }
+      auto visit=[&](E next,E source,E target){
+        if(next==gate)return;
+        auto edge=graph.edge(next);
+        if(!edge.allows(Profile::drive)||source==target)return;
+        if(reverse){
+          if(source==v.target||!graph.turnAllowed(a,edge.road,v.road,source,v.target))return;
+        }else if(target==a||!graph.turnAllowed(v.target,v.road,edge.road,a,target))return;
+        if(cuts.count(next)||unknown.count(next)||uncertain.count(next)||events.count(next)){
+          otherGates.insert(next);
+          if(uncertain.count(next)&&!cuts.count(next))unresolvedGates.insert(next);
+          return;
+        }
+        double value=cost+edge.distanceDm/10.;
+        if(value>limit||metres(centre,graph.point(reverse?source:target))>limit){
+          truncated=true;return;
+        }
+        auto it=best.find(next);
+        if(it==best.end()||value<it->second){best[next]=value;queue.emplace(value,next,source);}
+      };
+      if(reverse){
+        for(auto i=reverseOffsets[n];i<reverseOffsets[size_t(n)+1];++i)visit(incoming[i].edge,incoming[i].from,n);
+      }else{
+        for(E next=graph.offset(n);next<graph.offset(n+1);++next)visit(next,n,graph.edge(next).target);
+      }
+    }
+    return J({{"terminals",terminals},{"terminalEdges",terminalEdges},{"otherCollectionEdges",otherGates},
+      {"unresolvedCollectionEdges",unresolvedGates},{"truncated",truncated},{"expanded",expanded}});
+  };
   for(const auto& facility:fixedTargets.at("facilities")){
     const auto id=facility.at("chargeId").get<std::string>(),road=facility.at("road").get<std::string>();
     const bool eligibleIdentity=facility.at("allowCandidate").get<bool>();
@@ -1645,13 +1721,42 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
       row["sourceTags"]=tags;
       auto senses=role.empty()?Strings{}:mainlineSense(t,role,road);row["mainlineSense"]=senses;
       if(!eligibleIdentity){row["status"]="operator_lane_identity_pending";rows.push_back(row);continue;}
-      auto expectedRole=lane.at("role").get<std::string>(),expectedSense=lane.at("sense").get<std::string>();
-      auto destination=lane.at("destination").get<std::string>();
-      const auto& side=t.at(expectedRole=="entry"?"after":"before");
-      if(role!=expectedRole||senses!=Strings{expectedSense}||side.at("mainlines").get<Strings>()!=Strings{road}||
-         tags.value("oneway",std::string{})!="yes"||tags.value("highway",std::string{})!="motorway_link"||
-         tags.value("destination",std::string{}).find(destination)==std::string::npos){
-        row["status"]="directed_access_proof_rejected";rows.push_back(row);continue;
+      if(facility.contains("openBoundary")){
+        const auto& spec=facility.at("openBoundary");
+        auto a=v.at("fromNode").get<E>(),b=v.at("toNode").get<E>();
+        auto before=proveOpenSide(e,a,b,true,spec,road),after=proveOpenSide(e,a,b,false,spec,road);
+        row["openBoundaryBefore"]=before;row["openBoundaryAfter"]=after;
+        auto clean=[](const J& side,const Strings& expected){
+          return side.at("terminals").get<Strings>()==expected&&!side.at("truncated").get<bool>()&&
+            side.at("unresolvedCollectionEdges").empty();
+        };
+        auto open=[](const J& side){
+          return side.at("terminals").get<Strings>()==Strings{"open"}&&!side.at("truncated").get<bool>()&&
+            side.at("otherCollectionEdges").empty();
+        };
+        // One side must reach the independently named open section
+        // without another gate, the other the named external access.
+        // In particular a closed-system ramp cannot be relabeled as
+        // fixed just because it connects to the same motorway.
+        if(open(before)&&clean(after,Strings{"local"}))role="exit";
+        else if(clean(before,Strings{"local"})&&open(after))role="entry";
+        else {
+          row["status"]="open_closed_boundary_not_separated";rows.push_back(row);continue;
+        }
+        row["openBoundaryRole"]=role;
+        if(tags.value("oneway",std::string{})!="yes"||
+           (tags.value("highway",std::string{})!="motorway_link"&&tags.value("highway",std::string{})!="motorway"&&tags.value("highway",std::string{})!="trunk")){
+          row["status"]="open_boundary_source_direction_rejected";rows.push_back(row);continue;
+        }
+      }else{
+        auto expectedRole=lane.at("role").get<std::string>(),expectedSense=lane.at("sense").get<std::string>();
+        auto destination=lane.at("destination").get<std::string>();
+        const auto& side=t.at(expectedRole=="entry"?"after":"before");
+        if(role!=expectedRole||senses!=Strings{expectedSense}||side.at("mainlines").get<Strings>()!=Strings{road}||
+           tags.value("oneway",std::string{})!="yes"||tags.value("highway",std::string{})!="motorway_link"||
+           tags.value("destination",std::string{}).find(destination)==std::string::npos){
+          row["status"]="directed_access_proof_rejected";rows.push_back(row);continue;
+        }
       }
       auto from=v.at("fromNode").get<E>(),to=v.at("toNode").get<E>();
       // Exercise exactly the serialized crossing boundary. A raw double

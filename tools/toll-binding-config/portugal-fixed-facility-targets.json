@@ -8,7 +8,10 @@
     "a5Directional": "https://www.cascais.pt/sites/default/files/anexos/gerais/new/1321-v8-rel._ppetsn_-_relatorio.pdf#page=26",
     "carcavelos": "https://www.brisaconcessao.pt/pt/noticias/detalhe-de-noticia/id/927/informacao-bcr-transito-cortado-na-a5-sentido-lisboa---cascais",
     "estoril": "https://brisaconcessao.pt/noticias/detalhe-de-noticia/id/984/informacao-bcr-a5-saida-estoril-encerrada-sentido-lisboa-cascais",
-    "grijoHistorical": "https://siaia.apambiente.pt/AIADOC/AIA766/RNT766.pdf"
+    "grijoHistorical": "https://siaia.apambiente.pt/AIADOC/AIA766/RNT766.pdf",
+    "coinaEngineering": "https://fenix.tecnico.ulisboa.pt/downloadFile/1126295043834478/Dissertacao_EFAISCA_79294.pdf",
+    "coinaDirection": "https://diariodarepublica.pt/dr/detalhe/acordao/13035-2018-116294633",
+    "brisaOpenTariffs": "https://www.brisaconcessao.pt/Portals/0/Documentos/TabelaEcadaTaxas_23iva_01012026.pdf?ver=2025-12-30-185537-910#page=13"
   },
   "facilities": [
     {
@@ -20,8 +23,8 @@
         1.6,
         1.8
       ],
-      "identityEvidence": "Historical DDIE 0102 near Grijó; A1/A41 junction and separate ticket plaza must be distinguished. No lane-level operator proof yet. The 2001 environmental study distinguishes the replacement full-width plaza at km 285.0–285.7 from the old plaza at km 288.8–289.2. Historical infrastructure evidence only; it is not proof of the current open-system ramp tariff.",
-      "allowCandidate": false,
+      "identityEvidence": "Historical DDIE 0102 near Grijó; A1/A41 junction and separate ticket plaza must be distinguished. No lane-level operator proof yet. The 2001 environmental study distinguishes the replacement full-width plaza at km 285.0–285.7 from the old plaza at km 288.8–289.2. Historical infrastructure evidence only; it is not proof of the current open-system ramp tariff. Official open-system section is independently identified; the C++ proof must classify both directed sides and exclude the closed-system side. No lane is accepted by the historical device code alone.",
+      "allowCandidate": true,
       "lanes": [
         {
           "node": 5651703297,
@@ -43,7 +46,25 @@
           "node": 12319326377,
           "edge": 6882102
         }
-      ]
+      ],
+      "openBoundary": {
+        "center": [
+          41.0171,
+          -8.5818
+        ],
+        "towardOpen": [
+          41.075,
+          -8.571
+        ],
+        "localRefs": [
+          "A41",
+          "IC24",
+          "EN326"
+        ],
+        "minOpenMeters": 750,
+        "source": "IMT A1 Espinho (IC24) / Carvalhos 7.3 km; APA AIA766 and retained A1/A41 interchange geometry.",
+        "sourceUrl": "https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/"
+      }
     },
     {
       "chargeId": "brisa:0201",
@@ -54,8 +75,8 @@
         2,
         2.2
       ],
-      "identityEvidence": "Historical DDIE 0201 near Coina; IC21/A33 junction access and Coina PV are distinct. No lane-level operator proof yet.",
-      "allowCandidate": false,
+      "identityEvidence": "Historical DDIE 0201 near Coina; IC21/A33 junction access and Coina PV are distinct. No lane-level operator proof yet. Official open-system section is independently identified; the C++ proof must classify both directed sides and exclude the closed-system side. No lane is accepted by the historical device code alone.",
+      "allowCandidate": true,
       "lanes": [
         {
           "node": 7821273390,
@@ -85,7 +106,24 @@
           "node": 9593136050,
           "edge": 5631671
         }
-      ]
+      ],
+      "openBoundary": {
+        "center": [
+          38.5805,
+          -9.0155
+        ],
+        "towardOpen": [
+          38.618,
+          -9.102
+        ],
+        "localRefs": [
+          "A33",
+          "IC21"
+        ],
+        "minOpenMeters": 900,
+        "source": "IMT A2 Fogueteiro / Coina 8.9 km; IST engineering study pp.14, 58 separates Coina I km23.940 from Coina PV km24.180; court record describes exit toward IC21.",
+        "sourceUrl": "https://fenix.tecnico.ulisboa.pt/downloadFile/1126295043834478/Dissertacao_EFAISCA_79294.pdf"
+      }
     },
     {
       "chargeId": "brisa:0503",
@@ -166,8 +204,8 @@
         2.5,
         2.75
       ],
-      "identityEvidence": "Historical DDIE 1201 near Pinhal Novo; two exit approaches, two entry approaches and distinct Pinhal Novo PV. Need independent proof of which side is the fixed system.",
-      "allowCandidate": false,
+      "identityEvidence": "Historical DDIE 1201 near Pinhal Novo; two exit approaches, two entry approaches and distinct Pinhal Novo PV. Need independent proof of which side is the fixed system. Official open-system section is independently identified; the C++ proof must classify both directed sides and exclude the closed-system side. No lane is accepted by the historical device code alone.",
+      "allowCandidate": true,
       "lanes": [
         {
           "node": 25416674,
@@ -217,7 +255,24 @@
           "node": 9645976631,
           "edge": 4139945
         }
-      ]
+      ],
+      "openBoundary": {
+        "center": [
+          38.6585,
+          -8.8958
+        ],
+        "towardOpen": [
+          38.704,
+          -8.955
+        ],
+        "localRefs": [
+          "EN252",
+          "N252"
+        ],
+        "minOpenMeters": 850,
+        "source": "IMT A12 Montijo / Pinhal Novo 10.2 km, separate from Pinhal Novo / A2 junction; retained directed lane geometry.",
+        "sourceUrl": "https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/"
+      }
     }
   ]
 }

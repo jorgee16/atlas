@@ -15,6 +15,7 @@ on:
       - 'tools/toll-binding-config/portugal-imt-ddie-sources.tsv'
       - 'tools/fetch-imt-ddie-sources.sh'
       - 'tools/toll-binding-config/portugal-ticket-corridor-sequences.json'
+      - 'tools/toll-binding-config/portugal-fixed-facility-targets.json'
       - 'native/CMakeLists.txt'
       - 'tools/compile-national-ticket-bindings.py'
       - 'tools/test_ticket_network_topology.py'
