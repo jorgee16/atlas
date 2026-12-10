@@ -7,7 +7,8 @@
     "tariffSections": "https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/",
     "a5Directional": "https://www.cascais.pt/sites/default/files/anexos/gerais/new/1321-v8-rel._ppetsn_-_relatorio.pdf#page=26",
     "carcavelos": "https://www.brisaconcessao.pt/pt/noticias/detalhe-de-noticia/id/927/informacao-bcr-transito-cortado-na-a5-sentido-lisboa---cascais",
-    "estoril": "https://brisaconcessao.pt/noticias/detalhe-de-noticia/id/984/informacao-bcr-a5-saida-estoril-encerrada-sentido-lisboa-cascais"
+    "estoril": "https://brisaconcessao.pt/noticias/detalhe-de-noticia/id/984/informacao-bcr-a5-saida-estoril-encerrada-sentido-lisboa-cascais",
+    "grijoHistorical": "https://siaia.apambiente.pt/AIADOC/AIA766/RNT766.pdf"
   },
   "facilities": [
     {
@@ -19,7 +20,7 @@
         1.6,
         1.8
       ],
-      "identityEvidence": "Historical DDIE 0102 near Grijó; A1/A41 junction and separate ticket plaza must be distinguished. No lane-level operator proof yet.",
+      "identityEvidence": "Historical DDIE 0102 near Grijó; A1/A41 junction and separate ticket plaza must be distinguished. No lane-level operator proof yet. The 2001 environmental study distinguishes the replacement full-width plaza at km 285.0–285.7 from the old plaza at km 288.8–289.2. Historical infrastructure evidence only; it is not proof of the current open-system ramp tariff.",
       "allowCandidate": false,
       "lanes": [
         {
@@ -95,7 +96,7 @@
         1.75,
         1.75
       ],
-      "identityEvidence": "Cascais traffic study Table 6 distinguishes Carcavelos II as western-side access, independently of the current tariff amount. IMT 2026 Carcavelos/Estoril price agrees. Check entry toward Cascais and exit from Cascais using graph mainline direction; do not infer direction from a node name.",
+      "identityEvidence": "Cascais traffic study Table 6 distinguishes Carcavelos II as western-side access, independently of the current tariff amount. IMT 2026 Carcavelos/Estoril price agrees. Check entry toward Cascais and exit from Cascais using graph mainline direction; do not infer direction from a node name. The graph audit 48448558152 confirmed two lanes (3950370324, 3950368949) and rejected the two westbound exits. Those exits are deliberately not assigned to Carcavelos II; require a separate Carcavelos I identity check.",
       "allowCandidate": true,
       "lanes": [
         {

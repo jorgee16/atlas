@@ -91,6 +91,12 @@ jobs:
           cp ticket-topology/mainland.certified-release-candidate.csv android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
           python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/certified-release-matrix
           python3 tools/verify-national-toll-random.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/certified-release-random --expanded
+      - name: Validate fixed facility overlay against the national regression matrix
+        run: |
+          if [ -f ticket-topology/mainland.fixed-facility-candidate.csv ]; then
+            cp ticket-topology/mainland.fixed-facility-candidate.csv android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
+            python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/fixed-release-matrix
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

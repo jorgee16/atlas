@@ -1654,7 +1654,12 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
         row["status"]="directed_access_proof_rejected";rows.push_back(row);continue;
       }
       auto from=v.at("fromNode").get<E>(),to=v.at("toNode").get<E>();
-      double offset=v.at("offsetMeters"),length=v.at("lengthMeters");
+      // Exercise exactly the serialized crossing boundary. A raw double
+      // can be a fraction of a nanometre above its nine-decimal CSV value,
+      // which correctly counts the crossing on the half-open "before"
+      // interval and incorrectly rejects our test, not the matcher.
+      const double offset=std::stod(number(v.at("offsetMeters").get<double>()));
+      const double length=v.at("lengthMeters");
       if(from>=graph.nodeCount()||e<graph.offset(from)||e>=graph.offset(from+1)||graph.edge(e).target!=to||
         !graph.edge(e).allows(Profile::drive)||std::abs(graph.edge(e).distanceDm/10.-length)>1e-6||offset<0||offset>=length){
         row["status"]="edge_witness_rejected";rows.push_back(row);continue;
@@ -1664,8 +1669,13 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
       auto trial=TollCrossingMatcher::parse(fixedOverlay+rowsText);trial.validateGraph(graph);
       auto test=[&](E a,E b,double lo,double hi){return trial.match(digests,"Portugal",{{e,a,b,lo,hi,road,true}});};
       auto full=test(from,to,0.,length),before=test(from,to,0.,offset),after=test(from,to,offset+(length-offset)*.5,length);
+      auto reverse=test(to,from,0.,length);
+      row["crossingChecks"]={{"serializedOffsetMeters",offset},
+        {"full",full&&full->complete&&full->chargeIds==std::vector<std::string>{id}},
+        {"before",before&&before->chargeIds.empty()},
+        {"after",after&&after->chargeIds.empty()},{"reverseRejected",!reverse}};
       if(!full||!full->complete||full->chargeIds!=std::vector<std::string>{id}||!before||!before->chargeIds.empty()||
-         !after||!after->chargeIds.empty()||test(to,from,0.,length)){
+         !after||!after->chargeIds.empty()||reverse){
         row["status"]="crossing_semantics_rejected";rows.push_back(row);continue;
       }
       row["status"]="fixed_crossing_candidate";row["bindingRows"]=rowsText;row["priceChecks"]=4;
@@ -1679,7 +1689,9 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
           std::abs(q.tollEuros-prices[cls-1])<1e-6&&q.edges==trip->edges&&q.nodes==trip->nodes&&q.meters==trip->meters&&q.seconds==trip->seconds;
       }
       row["ordinaryShortRouteExact"]=exact;fixedOrdinaryExact+=exact;
-      accepted.emplace(e,row);roles.insert(role);rows.push_back(std::move(row));
+      if(exact){accepted.emplace(e,row);roles.insert(role);}
+      else row["status"]="ordinary_route_proof_incomplete";
+      rows.push_back(std::move(row));
     }
     // Both sides of the physical access must have evidence. A failed
     // direction check is reported rather than silently dropping a lane
