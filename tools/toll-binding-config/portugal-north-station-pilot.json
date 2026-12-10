@@ -1,0 +1,302 @@
+{
+  "schemaVersion": 1,
+  "country": "Portugal",
+  "year": 2026,
+  "status": "isolated-experimental",
+  "source": "https://ascendi.pt/portagens-tradicionais/",
+  "sourceTable": "Concessão Norte · Taxas de portagem (€) Em vigor em 2026",
+  "retainedAuditRun": 48493187429,
+  "commonPublishedDestination": "0311",
+  "corridors": [
+    {
+      "road": "A7",
+      "stations": [
+        {
+          "code": "0712",
+          "lanes": [
+            {
+              "node": 241976864,
+              "edge": 29662,
+              "way": 22569084,
+              "role": "entry"
+            },
+            {
+              "node": 241977359,
+              "edge": 29657,
+              "way": 22569092,
+              "role": "exit"
+            }
+          ]
+        },
+        {
+          "code": "0713",
+          "lanes": [
+            {
+              "node": 26261949,
+              "edge": 1139,
+              "way": 4322300,
+              "role": "entry"
+            },
+            {
+              "node": 26261980,
+              "edge": 1134,
+              "way": 360730922,
+              "role": "exit"
+            }
+          ]
+        },
+        {
+          "code": "0715",
+          "lanes": [
+            {
+              "node": 513898793,
+              "edge": 6997901,
+              "way": 1383631009,
+              "role": "entry"
+            },
+            {
+              "node": 1487935896,
+              "edge": 6997900,
+              "way": 1383631006,
+              "role": "exit"
+            }
+          ]
+        },
+        {
+          "code": "0716",
+          "lanes": [
+            {
+              "node": 26132193,
+              "edge": 84478,
+              "way": 1383630557,
+              "role": "entry"
+            },
+            {
+              "node": 26132187,
+              "edge": 6997895,
+              "way": 1383630559,
+              "role": "exit"
+            }
+          ]
+        },
+        {
+          "code": "0717",
+          "lanes": [
+            {
+              "node": 288201449,
+              "edge": 84471,
+              "way": 335903118,
+              "role": "entry"
+            },
+            {
+              "node": 263364456,
+              "edge": 3825173,
+              "way": 361894254,
+              "role": "exit"
+            }
+          ]
+        },
+        {
+          "code": "0719",
+          "lanes": [
+            {
+              "node": 288199286,
+              "edge": 83940,
+              "way": 26307639,
+              "role": "entry"
+            },
+            {
+              "node": 1597958700,
+              "edge": 3621781,
+              "way": 334321650,
+              "role": "exit"
+            }
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "from": "0712",
+          "to": "0713",
+          "names": [
+            "Ceide - Ave"
+          ],
+          "cents": [
+            [
+              75,
+              135,
+              170,
+              190
+            ]
+          ]
+        },
+        {
+          "from": "0713",
+          "to": "0715",
+          "names": [
+            "Ave - Nó Selho",
+            "Nó Selho - Guimarães Sul"
+          ],
+          "cents": [
+            [
+              45,
+              85,
+              105,
+              120
+            ],
+            [
+              50,
+              90,
+              115,
+              130
+            ]
+          ]
+        },
+        {
+          "from": "0715",
+          "to": "0716",
+          "names": [
+            "Guimarães Sul - Nó Calvos",
+            "Nó Calvos - Fafe"
+          ],
+          "cents": [
+            [
+              50,
+              90,
+              115,
+              125
+            ],
+            [
+              110,
+              190,
+              245,
+              270
+            ]
+          ]
+        },
+        {
+          "from": "0716",
+          "to": "0717",
+          "names": [
+            "Fafe - Basto"
+          ],
+          "cents": [
+            [
+              220,
+              385,
+              495,
+              550
+            ]
+          ]
+        },
+        {
+          "from": "0717",
+          "to": "0719",
+          "names": [
+            "Basto - Ribeira Pena"
+          ],
+          "cents": [
+            [
+              150,
+              260,
+              335,
+              375
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "road": "A11",
+      "stations": [
+        {
+          "code": "1102",
+          "lanes": [
+            {
+              "node": 1122267160,
+              "edge": 607444,
+              "way": 96850808,
+              "role": "entry"
+            },
+            {
+              "node": 1122267140,
+              "edge": 607481,
+              "way": 96850829,
+              "role": "exit"
+            }
+          ]
+        },
+        {
+          "code": "1103",
+          "lanes": [
+            {
+              "node": 263369704,
+              "edge": 5288297,
+              "way": 741261392,
+              "role": "exit"
+            },
+            {
+              "node": 263370225,
+              "edge": 5288305,
+              "way": 741261396,
+              "role": "entry"
+            },
+            {
+              "node": 10816759701,
+              "edge": 5288298,
+              "way": 1163083507,
+              "role": "exit"
+            },
+            {
+              "node": 10816790513,
+              "edge": 5288306,
+              "way": 1163083509,
+              "role": "entry"
+            },
+            {
+              "node": 10816790518,
+              "edge": 5288307,
+              "way": 1163083510,
+              "role": "entry"
+            },
+            {
+              "node": 12811567591,
+              "edge": 5288299,
+              "way": 1383756448,
+              "role": "exit"
+            },
+            {
+              "node": 12811567592,
+              "edge": 5288300,
+              "way": 1383756449,
+              "role": "exit"
+            },
+            {
+              "node": 12811567600,
+              "edge": 5288308,
+              "way": 1383756452,
+              "role": "entry"
+            }
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "from": "1102",
+          "to": "1103",
+          "names": [
+            "EN 205 - Barcelos"
+          ],
+          "cents": [
+            [
+              95,
+              170,
+              215,
+              240
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

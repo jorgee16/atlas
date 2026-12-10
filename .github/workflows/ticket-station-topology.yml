@@ -16,6 +16,7 @@ on:
       - 'tools/fetch-imt-ddie-sources.sh'
       - 'tools/toll-binding-config/portugal-ticket-corridor-sequences.json'
       - 'tools/toll-binding-config/portugal-fixed-facility-targets.json'
+      - 'tools/toll-binding-config/portugal-north-station-pilot.json'
       - 'native/CMakeLists.txt'
       - 'tools/compile-national-ticket-bindings.py'
       - 'tools/test_ticket_network_topology.py'
@@ -98,6 +99,18 @@ jobs:
             cp ticket-topology/mainland.fixed-facility-candidate.csv android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
             python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/fixed-release-matrix
           fi
+      - name: Audit isolated A7 and A11 station and tariff expansion
+        run: |
+          binding=android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
+          fares=android/native-app/src/main/assets/toll-fares/Portugal.csv
+          git show HEAD:"$binding" > "$binding"
+          mkdir -p ticket-topology/north-pilot
+          cp -a ticket-topology/official-ddie ticket-topology/north-pilot/
+          ATLAS_NORTH_STATION_PILOT=1 /tmp/atlas-ticket-proof/atlas_ticket_topology --batch .native-gps-routing . /tmp/atlas-pinned-ticket-evidence ticket-topology/north-pilot
+          test -f ticket-topology/north-pilot/mainland.certified-release-candidate.csv
+          cp ticket-topology/north-pilot/mainland.certified-release-candidate.csv "$binding"
+          cp ticket-topology/north-pilot/Portugal.north-pilot-fares.csv "$fares"
+          python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/north-pilot/matrix
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -11,6 +11,7 @@
 #include <proj.h>
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -337,9 +338,65 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
   }};
   loadReview("portugal-a5-mainline.json");const auto reviews=readJson(config/"portugal-fixed-corridors.json");
   for(const auto& c:reviews.at("corridors"))loadReview(c.at("review").get<std::string>());
+  // Isolated pilot: the published Brisa matrix has Ascendi origins
+  // but no A7/A11 destinations. Explicit operator section prices and
+  // independent published common-destination fare differences are
+  // required before generating any experimental intra-corridor fares.
+  // Never modify the shipped catalog in this host association program.
+  const char* pilotEnv=std::getenv("ATLAS_NORTH_STATION_PILOT");
+  const bool northPilot=pilotEnv&&std::string(pilotEnv)=="1";
+  const auto baseFareText=read(assets/"toll-fares/Portugal.csv");
+  auto candidateFareText=baseFareText;
+  J pilotConfig=J::object();
+  if(northPilot){
+    pilotConfig=readJson(config/"portugal-north-station-pilot.json");
+    check(pilotConfig.at("schemaVersion")==1&&pilotConfig.at("country")=="Portugal"&&
+      pilotConfig.at("year")==2026&&pilotConfig.at("status")=="isolated-experimental","Wrong north pilot evidence");
+    using Cents=std::array<int,4>;
+    std::map<std::pair<std::string,std::string>,Cents> basePairs;
+    for(const auto& l:lines(baseFareText)){
+      if(!starts(l,std::string(network)+";"))continue;
+      auto f=split(l,';');check(f.size()==7,"Invalid published fare row");
+      Cents v{};for(size_t k=0;k<4;++k)v[k]=int(std::lround(100.*std::stod(f[k+3])));
+      check(basePairs.emplace(std::make_pair(f[1],f[2]),v).second,"Duplicate published fare pair");
+    }
+    const auto anchor=pilotConfig.at("commonPublishedDestination").get<std::string>();
+    J compiled=J::array();std::set<std::pair<std::string,std::string>> added;
+    for(const auto& corridor:pilotConfig.at("corridors")){
+      const auto& stations=corridor.at("stations");const auto& sections=corridor.at("sections");
+      check(stations.size()>=2&&sections.size()+1==stations.size(),"Noncontiguous pilot section list");
+      std::vector<Cents> prefix(1,Cents{});
+      for(size_t i=0;i<sections.size();++i){
+        const auto& s=sections[i];auto a=stations[i].at("code").get<std::string>(),b=stations[i+1].at("code").get<std::string>();
+        check(s.at("from")==a&&s.at("to")==b&&s.at("names").size()==s.at("cents").size()&&!s.at("cents").empty(),"Invalid reviewed section endpoints");
+        Cents total{};for(const auto& row:s.at("cents")){
+          auto p=row.get<Cents>();for(size_t k=0;k<4;++k){check(p[k]>0&&p[k]<10000,"Invalid section price");total[k]+=p[k];}
+        }
+        const auto& aa=basePairs.at({a,anchor});const auto& bb=basePairs.at({b,anchor});
+        auto next=prefix.back();
+        for(size_t k=0;k<4;++k){
+          check(std::abs(aa[k]-bb[k])==total[k],"Operator section and independent published fare disagree");
+          next[k]+=total[k];
+        }
+        prefix.push_back(next);
+        compiled.push_back({{"road",corridor.at("road")},{"from",a},{"to",b},{"sectionCents",total},{"corroboratingDestination",anchor}});
+      }
+      for(size_t i=0;i<stations.size();++i)for(size_t j=0;j<stations.size();++j){
+        if(i==j)continue;
+        auto a=stations[i].at("code").get<std::string>(),b=stations[j].at("code").get<std::string>();
+        check(!basePairs.count({a,b})&&added.emplace(a,b).second,"Pilot must not overwrite a published fare");
+        candidateFareText+=std::string(network)+";"+a+";"+b;
+        for(size_t k=0;k<4;++k)candidateFareText+=";"+number(std::abs(prefix[i][k]-prefix[j][k])/100.,2);
+        candidateFareText+="\n";
+      }
+    }
+    check(added.size()==32,"Unexpected pilot fare count");
+    write(output/"Portugal.north-pilot-fares.csv",candidateFareText);
+    writeJson(output/"north-pilot-section-audit.json",J{{"source",pilotConfig.at("source")},{"sections",compiled},{"derivedPairs",added.size()},{"productionPromotion",false}});
+  }
   std::map<std::string,Station> registry;
   auto names=readJson(repo/"docs/data/toll-candidates/Portugal.audit.json").at("stations");
-  for(const auto& l:lines(read(assets/"toll-fares/Portugal.csv"))){
+  for(const auto& l:lines(candidateFareText)){
     if(l.empty()||starts(l,"#")||starts(l,"network;"))continue;auto c=split(l,';');check(c.size()==7,"Invalid fare row");
     for(size_t i=1;i<=2;++i){auto& r=registry[c[0]+":"+c[i]];r.roles.insert(i==1?"entry":"exit");if(names.contains(c[i]))for(auto& n:names.at(c[i]))r.names.insert(normalized(n.get<std::string>()));}
   }
@@ -967,6 +1024,77 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
   writeJson(output/"named-group-chainage-audit.json",namedGroupAudit);
   std::cout<<"NAMED_GROUP_CHAINAGE_AUDIT="<<J({{"groups",namedGroups.size()},{"identityProvenGroups",namedCertifiedGroups},
     {"newLanes",namedAdded},{"correctedCoordinateHypotheses",namedCorrected},{"newOrCorrectedByRoad",namedNewByRoad},{"productionPromotion",false}}).dump()<<'\n';
+  // Pilot station identity hypotheses come from the retained exact
+  // source-way IDs, local exit destinations and paired entry ramps.
+  // All lanes must still agree with the live distributed graph and
+  // independently extracted DDIE chainage. No distance-only gate match.
+  if(northPilot){
+    J pilotAudit=J::array();
+    for(const auto& corridor:pilotConfig.at("corridors")){
+      auto road=corridor.at("road").get<std::string>();
+      std::vector<std::vector<Lane>> stationLanes;
+      std::vector<std::set<E>> anchors;
+      std::vector<double> chainages;
+      bool corridorProven=true;
+      for(const auto& station:corridor.at("stations")){
+        auto code=station.at("code").get<std::string>();
+        std::vector<Lane> found;std::set<E> ns;Strings rolesFound;
+        auto official=officialChainages.find(road);
+        check(official!=officialChainages.end()&&official->second.count(code)&&
+          supplementalNamed.count({road,code}),"Missing independent named operator chainage");
+        const auto& kmValues=official->second.at(code);
+        check(!kmValues.empty()&&*kmValues.rbegin()-*kmValues.begin()<=300.,"Ambiguous operator station chainage");
+        chainages.push_back((*kmValues.begin()+*kmValues.rbegin())*.5);
+        for(const auto& item:station.at("lanes")){
+          const auto n=item.at("node").get<Id>();
+          const auto e=item.at("edge").get<E>();auto role=item.at("role").get<std::string>();
+          if(!points.count(n)||matches[n].size()!=1||!traces.count(n)||reservedFixedNodes.count(n)||
+             known.count(n)||covered.count(e)||events.count(e)||uncertain.count(e)||edgeNodes[e].size()!=1){corridorProven=false;continue;}
+          const auto& v=matches[n].front();const auto& t=traces.at(n);
+          if(v.at("edge").get<E>()!=e||v.at("sourceWay")!=item.at("way")||t.at("role")!=role){corridorProven=false;continue;}
+          const auto& paid=t.at(role=="entry"?"after":"before");
+          const auto& tags=ways.at(v.at("sourceWay").get<Id>()).at("tags");
+          if(paid.at("mainlines").get<Strings>()!=Strings{road}||
+             tags.value("oneway",std::string{})!="yes"||tags.value("highway",std::string{})!="motorway_link"){corridorProven=false;continue;}
+          Lane l;l.node=n;l.edge=e;l.from=v.at("fromNode");l.to=v.at("toNode");l.offset=v.at("offsetMeters");l.length=v.at("lengthMeters");
+          l.role=role;l.road=road;l.code=code;l.pos=gatePoint(points.at(n));l.name=points.at(n).at("tags").value("name",std::string{});
+          l.match=v;l.trace=t;l.eligible=l.offset>=0&&l.offset<l.length;
+          l.evidence="retained_named_access_and_operator_chainage_pilot";
+          l.choices=J::array({J{{"stationId",code},{"evidence",l.evidence}}});
+          if(!l.eligible||!std::all_of(found.begin(),found.end(),[&](const Lane& a){return groupWitness(a,l);})){corridorProven=false;continue;}
+          auto nodes=paid.at("mainlineNodes").get<std::set<E>>();ns.insert(nodes.begin(),nodes.end());
+          rolesFound.insert(role);found.push_back(std::move(l));
+        }
+        if(rolesFound!=Strings{"entry","exit"}||found.size()!=station.at("lanes").size()||ns.empty())corridorProven=false;
+        stationLanes.push_back(std::move(found));anchors.push_back(std::move(ns));
+      }
+      J spacingProof=J::array();
+      for(size_t i=1;i<anchors.size();++i){
+        double gap=std::abs(chainages[i]-chainages[i-1]),tol=std::max(650.,gap*.06);
+        auto ab=corridorDistance(graph,anchors[i-1],anchors[i],road,gap+tol,true);
+        auto ba=corridorDistance(graph,anchors[i],anchors[i-1],road,gap+tol,true);
+        bool ok=ab&&ba&&std::abs(*ab-gap)<=tol&&std::abs(*ba-gap)<=tol;
+        corridorProven&=ok;
+        spacingProof.push_back({{"expectedMeters",gap},{"forwardMeters",ab?J(*ab):J(nullptr)},
+          {"reverseMeters",ba?J(*ba):J(nullptr)},{"agrees",ok}});
+      }
+      size_t inserted=0;
+      if(corridorProven)for(auto& station:stationLanes)for(auto& l:station){
+        auto it=std::find_if(lanes.begin(),lanes.end(),[&](const Lane& a){return a.node==l.node;});
+        if(it!=lanes.end()){
+          // No overwrite of a reviewed or named contradictory event.
+          if(it->known||(!it->evidence.empty()&&it->code!=l.code))continue;
+          *it=std::move(l);
+        }else lanes.push_back(std::move(l));
+        ++inserted;
+      }
+      pilotAudit.push_back({{"road",road},{"identityAndChainageProven",corridorProven},
+        {"insertedLanes",inserted},{"spacing",spacingProof}});
+    }
+    byStation.clear();for(size_t i=0;i<lanes.size();++i)byStation[lanes[i].code+":"+lanes[i].road].push_back(i);
+    writeJson(output/"north-pilot-station-audit.json",pilotAudit);
+    std::cout<<"NORTH_PILOT_STATIONS="<<pilotAudit.dump()<<'\n';
+  }
   // Chainage comparisons use actual directed motorway paths, not straight
   // line distances. They are evidence only; a matching spacing does not
   // independently authorize a monetary event.
@@ -1359,7 +1487,7 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
   // Read the published fare cells independently of TollTariffs::parse.
   // An absent class or directed pair is not an implicit zero.
   std::map<std::pair<std::string,std::string>,std::array<double,4>> fareCells;
-  const auto fareText=read(assets/"toll-fares/Portugal.csv");
+  const auto& fareText=candidateFareText;
   for(const auto& l:lines(fareText)){
     if(l.empty()||starts(l,"#")||starts(l,"network;"))continue;
     auto c=split(l,';');if(c.size()!=7||c[0]!=network)continue;
@@ -2109,7 +2237,7 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
       ++paidEdges;paidMeters+=v.distanceDm/10.;if(edgeSet.count(e)){++reviewedPaid;reviewedMeters+=v.distanceDm/10.;}
     }
     size_t pairsAddressable=0,pairsPublished=0;
-    for(const auto& l:lines(read(assets/"toll-fares/Portugal.csv"))){
+    for(const auto& l:lines(candidateFareText)){
       if(l.empty()||starts(l,"#")||starts(l,"network;"))continue;auto f=split(l,';');++pairsPublished;
       pairsAddressable+=entryIds.count(f[0]+":"+f[1])&&exitIds.count(f[0]+":"+f[2]);
     }
