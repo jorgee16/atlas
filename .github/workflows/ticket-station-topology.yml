@@ -10,6 +10,7 @@ on:
       - 'native/src/ticket_sequence_alignment.hpp'
       - 'native/src/ticket_official_inventory.hpp'
       - 'native/src/ticket_ddie_audit.hpp'
+      - 'native/src/ticket_corridor_route.hpp'
       - 'tools/toll-binding-config/portugal-imt-ddie-audited.json'
       - 'tools/toll-binding-config/portugal-imt-ddie-sources.tsv'
       - 'tools/fetch-imt-ddie-sources.sh'
@@ -74,6 +75,12 @@ jobs:
         run: |
           cp ticket-topology/mainland.topology-candidate.csv android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
           python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/matrix
+      - name: Validate merged directed corridor candidate against all existing fixtures
+        run: |
+          if [ -f ticket-topology/mainland.directed-corridor-candidate.csv ]; then
+            cp ticket-topology/mainland.directed-corridor-candidate.csv android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
+            python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/directed-matrix
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

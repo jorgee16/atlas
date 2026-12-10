@@ -161,3 +161,30 @@ generated directed candidate, if any, requires independent facility
 identity and corridor coverage review before promotion. The bounded
 sample (96 route attempts, 24 per motorway, 4 per endpoint lane) is not
 an exhaustive national fare matrix.
+
+## Exact directed lane paths and local paid approach closure
+
+The first directed-route experiment passed two A1 routes (0115→0116
+and reverse) but rejected 42 of 75 attempts solely because unconstrained
+A* chose a different lane. The host-only proof now searches with the
+incoming edge as state and explicit first/last edges. Every transition
+checks the graph's turn restrictions and driving direction; immediate
+reversal is rejected. This does not change the app router. The resulting
+path is materialized using the actual graph edges and geometry and
+passed to the production crossing and price engine. The constrained
+search prefers proven corridor edges; a separate exact-lane unrestricted
+search is diagnostic only and cannot bypass coverage checks.
+
+Local approach proof uses both incoming and outgoing adjacency, stopping
+at same-reference paid motorway carriageways and correctly oriented
+ticket events of the same station. Only motorway links of the matching
+or empty reference may be traversed. Unknown collection cuts, foreign
+station boundaries, open local connections, conflicting reviewed
+intervals and extent/budget limits invalidate closure. Directed reachability
+is checked independently by the lane path. New intervals are emitted
+only for the selected proven paths, never the entire weak component.
+The explicit event sequence must match exactly, and all four published
+fare classes and unchanged route metrics must pass. The merged directed
+candidate also runs the 635 original fixtures. The original shipped
+binding is not changed. This remains a candidate experiment, not an
+independent operator identity proof.
