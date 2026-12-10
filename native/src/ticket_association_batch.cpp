@@ -678,25 +678,35 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
   }
   J aliasAudit=J::array();
   auto reviewedAlias=[&](const Lane& l,const J& point,const J& way)->std::string{
-    if(!recoveryPilot||l.role!="exit"||!l.eligible||l.known)return "";
+    if(!recoveryPilot||!l.eligible||l.known)return "";
     const auto& tags=way.at("tags");
-    if(tags.value("oneway",std::string{})!="yes"||tags.value("highway",std::string{})!="motorway_link"||
-       !point.at("tags").value("name",std::string{}).empty())return "";
+    if(tags.value("oneway",std::string{})!="yes"||tags.value("highway",std::string{})!="motorway_link")return "";
     // The existing unique coordinate + official-role filter has already
     // selected this code. Bind the independent spelling exception only
     // to the observed source way and exterior road, not to other
     // destinations with similar words.
     for(const auto& alias:recoveryConfig.at("aliases")){
       if(alias.at("road")!=l.road||alias.at("code")!=l.code||
+        alias.value("role",std::string("exit"))!=l.role||
+        point.at("tags").value("name",std::string{})!=alias.value("expectedName",std::string{})||
         tags.value("destination",std::string{})!=alias.at("destination").get<std::string>()||
         tags.value("destination:ref",std::string{})!=alias.at("destinationRef").get<std::string>()||
-        !l.trace.at("after").at("outsideRefs").get<Strings>().count(alias.at("exteriorRef").get<std::string>()))continue;
+        !l.trace.at(l.role=="entry"?"before":"after").at("outsideRefs").get<Strings>().count(alias.at("exteriorRef").get<std::string>()))continue;
       for(const auto& n:alias.at("nodes")){
-        if(n.at("node").get<Id>()!=l.node||n.at("way")!=l.match.at("sourceWay"))continue;
-        aliasAudit.push_back({{"osmNode",l.node},{"edge",l.edge},{"station",l.code},{"road",l.road},
+        if(n.at("node").get<Id>()!=l.node||n.at("way")!=l.match.at("sourceWay")||
+           (n.contains("edge")&&(n.at("edge")!=l.edge||n.at("from")!=l.from||n.at("to")!=l.to)))continue;
+        J audit={{"osmNode",l.node},{"edge",l.edge},{"station",l.code},{"road",l.road},{"role",l.role},
           {"sourceWay",l.match.at("sourceWay")},{"officialCandidates",l.choices},{"sourceDestination",alias.at("destination")},
-          {"exteriorRef",alias.at("exteriorRef")},{"productionPromotion",false}});
-        return "reviewed_scoped_exit_alias";
+          {"sourceName",point.at("tags").value("name",std::string{})},{"exteriorRef",alias.at("exteriorRef")},{"productionPromotion",false}};
+        // An identity is not sufficient for activation. Keep known
+        // navigation failures in the worklist; never hide a failing
+        // pair while retaining its charge event in a release.
+        if(alias.contains("deferredReason")){
+          audit["status"]="deferred_route_proof";audit["reason"]=alias.at("deferredReason");
+          aliasAudit.push_back(std::move(audit));return "";
+        }
+        audit["status"]="matched";aliasAudit.push_back(std::move(audit));
+        return alias.contains("expectedName")?"reviewed_scoped_named_lane_alias":"reviewed_scoped_exit_alias";
       }
     }
     return "";
@@ -733,7 +743,9 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
   }
   if(recoveryPilot){
     writeJson(output/"station-reviewed-alias-audit.json",aliasAudit);
-    std::cout<<"STATION_REVIEWED_ALIAS_AUDIT="<<J({{"matchedExitLanes",aliasAudit.size()},{"productionPromotion",false}}).dump()<<'\n';
+    size_t matched=0,deferred=0;
+    for(const auto& row:aliasAudit){if(row.at("status")=="matched")++matched;else ++deferred;}
+    std::cout<<"STATION_REVIEWED_ALIAS_AUDIT="<<J({{"matchedLanes",matched},{"deferredLanes",deferred},{"productionPromotion",false}}).dump()<<'\n';
   }
   // Sequence evidence is computed from all directed physical lanes,
   // including ones rejected by the old coordinate-only identity filter.

@@ -21,7 +21,9 @@
           "node": 11483880176,
           "way": 602726967
         }
-      ]
+      ],
+      "deferredReason": "Actual routes 0118->0125 leave and reenter 0117; 18 unreviewed directed edges. Retain the identity hypothesis, require independent full two-journey route and exterior/paid coverage proof before enabling.",
+      "deferredAuditRun": 48505310916
     },
     {
       "road": "A3",
@@ -48,10 +50,6 @@
       "destinationRef": "EN 308",
       "nodes": [
         {
-          "node": 1122388644,
-          "way": 1382870358
-        },
-        {
           "node": 10817120003,
           "way": 1163123057
         }
@@ -69,11 +67,48 @@
           "way": 462170502
         }
       ]
+    },
+    {
+      "road": "A3",
+      "code": "0318",
+      "role": "exit",
+      "expectedName": "Anais - Vila Verde (A3)",
+      "exteriorRef": "EN 201",
+      "destination": "Anais;Vila Verde",
+      "destinationRef": "EN 308",
+      "nodes": [
+        {
+          "node": 1122388644,
+          "way": 1382870358,
+          "edge": 6544385,
+          "from": 2662898,
+          "to": 2662899
+        }
+      ]
+    },
+    {
+      "road": "A3",
+      "code": "0318",
+      "role": "entry",
+      "expectedName": "Anais - Vila Verde (A3)",
+      "exteriorRef": "EN 201",
+      "destination": "Valença;Porto",
+      "destinationRef": "A 3",
+      "nodes": [
+        {
+          "node": 1122388364,
+          "way": 1382870359,
+          "edge": 6544382,
+          "from": 2662896,
+          "to": 2662897
+        }
+      ]
     }
   ],
   "extendedTrace": {
     "maximumMeters": 6000,
     "maximumNodes": 24000,
     "identityPolicy": "Recover direction only, never infer a tariff identity from reachability. Candidate must have a unique official code with directed device role and independent coordinates or subsequently pass the existing named-group/chainage proof."
-  }
+  },
+  "retainedFailureRun": 48505310916
 }
