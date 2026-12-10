@@ -163,6 +163,21 @@ struct Access{
   std::set<E> links,mainlines,gates,terminalSpurs,nodes;
   std::vector<std::pair<E,std::string>> blockers;
 };
+// A directed exit proof may have an unresolved *incoming* boundary.
+// It cannot be used to exit the component. Keep the unresolved edge
+// excluded from all bindings and never use this proof for an entry.
+// Other blockers (including truncated searches) must fail closed.
+inline bool directedExitClosure(const Access& a,E gate,
+    const std::map<E,std::pair<E,E>>& unresolvedIncoming){
+  if(a.closed||a.blockers.empty()||a.mainlines.empty()||!a.gates.count(gate))return false;
+  for(const auto& [edge,reason]:a.blockers){
+    const auto it=unresolvedIncoming.find(edge);
+    if(reason!="unknown_collection_boundary"||it==unresolvedIncoming.end()||
+       a.nodes.count(it->second.first)||!a.nodes.count(it->second.second)||
+       a.links.count(edge)||a.gates.count(edge)||a.mainlines.count(edge))return false;
+  }
+  return true;
+}
 // Weak closure is deliberately LOCAL to the ramp system: stop at a
 // mainline edge or a correctly oriented station boundary. Inspect both
 // incoming and outgoing roads, even those not chosen by the test route.

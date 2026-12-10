@@ -267,6 +267,13 @@ void selfTest(){
     check(access.closed&&access.links==std::set<E>{1},"Local paid approach closure");
     auto unknown=[](E e,E,E,E){return std::make_pair(e==0?Boundary::reject:e==2?Boundary::mainline:Boundary::link,std::string{"unknown_boundary"});};
     check(!closeApproach(1,neighbors,unknown,[](E){return true;}).closed,"Unknown gate must not certify ramp");
+    Access exitOnly;exitOnly.nodes={1,2};exitOnly.gates={5};exitOnly.mainlines={6};
+    exitOnly.links={7};exitOnly.blockers={{8,"unknown_collection_boundary"}};
+    check(directedExitClosure(exitOnly,5,{{8,{0,1}}}),"Unreviewed inbound boundary cannot be an egress");
+    check(!directedExitClosure(exitOnly,5,{{8,{1,0}}}),"Unknown outgoing collection must block exit proof");
+    check(!directedExitClosure(exitOnly,5,{{8,{1,2}}}),"Unknown interior collection must block exit proof");
+    exitOnly.blockers.push_back({9,"access_extent_limit"});
+    check(!directedExitClosure(exitOnly,5,{{8,{0,1}}}),"Truncated closure must remain rejected");
     auto serviceNeighbors=[](E n,auto visit){
       if(n==1){visit(0,0,1);visit(1,1,2);}
       if(n==2){visit(1,1,2);}
@@ -1259,6 +1266,7 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
       visit(incoming[i].edge,incoming[i].from,node);
   };
   std::map<E,atlas::ticket_corridor::Access> accessProofs;
+  std::set<E> directedExitProofs,unresolvedExitBoundaries;
   J accessAudit=J::array();size_t closedAccesses=0;std::set<E> closedAccessEdges,terminalServiceEdges;
   for(const auto& [gateEdge,gate]:routeGates){
     using atlas::ticket_corridor::Boundary;
@@ -1268,9 +1276,28 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
       return ((x.attributes>>24)&0x7fU)==7&&info.flags==0&&info.refs.empty()&&
         !unknown.count(id)&&!events.count(id)&&!covered.count(id)&&!intervals.count(id);
     };
-    std::map<E,std::pair<E,E>> provisionalService;
+    std::map<E,std::pair<E,E>> provisionalService,unresolvedIncoming;
     auto classify=[&](E e,E from,E to,E node)->std::pair<Boundary,std::string>{
-      if(unknown.count(e))return {Boundary::reject,"unknown_collection_boundary"};
+      if(unknown.count(e)){
+        // Only a uniquely witnessed collection on a directed, still
+        // toll-flagged link is eligible as an unresolved inbound cut.
+        // Never waive a geometry uncertainty, a known conflicting
+        // event, or an edge already marked reviewed.
+        const auto v=graph.edge(e);
+        const auto flags=graph.roadFlags(v.road);
+        if(gate.role=="exit"&&node==to&&from!=to&&v.target==to&&
+           (flags&6u)==6u&&((v.attributes>>24)&0x7fU)==1&&
+           !uncertain.count(e)&&!events.count(e)&&!covered.count(e)&&!intervals.count(e)&&
+           edgeNodes.count(e)&&edgeNodes.at(e).size()==1){
+          auto n=*edgeNodes.at(e).begin();
+          const auto& witnesses=matches.at(n);
+          if(witnesses.size()==1&&witnesses.front().at("edge").get<E>()==e&&
+             witnesses.front().at("fromNode").get<E>()==from&&witnesses.front().at("toNode").get<E>()==to&&
+             ways.at(witnesses.front().at("sourceWay").get<Id>()).at("tags").value("oneway",std::string{})=="yes")
+            unresolvedIncoming.emplace(e,std::make_pair(from,to));
+        }
+        return {Boundary::reject,"unknown_collection_boundary"};
+      }
       if(events.count(e)){
         const auto& ev=events.at(e);
         if(ev.size()!=1)return {Boundary::reject,"multiple_collection_events"};
@@ -1312,16 +1339,23 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
         proof.blockers.emplace_back(e,"service_pocket_has_unproven_external_connection_or_extent");
       }
     }
+    const bool directedExit=gate.role=="exit"&&
+      atlas::ticket_corridor::directedExitClosure(proof,gateEdge,unresolvedIncoming);
+    if(directedExit){
+      directedExitProofs.insert(gateEdge);
+      for(const auto& [edge,why]:proof.blockers){(void)why;unresolvedExitBoundaries.insert(edge);}
+    }
     if(proof.closed){++closedAccesses;closedAccessEdges.insert(proof.links.begin(),proof.links.end());terminalServiceEdges.insert(proof.terminalSpurs.begin(),proof.terminalSpurs.end());}
     J blocking=J::array();for(const auto& [e,why]:proof.blockers){
       J row={{"edge",e},{"reason",why}};
       if(e<graph.edgeCount()){auto v=graph.edge(e);row["ref"]=graph.road(v.road).ref;row["flags"]=graph.roadFlags(v.road);row["roadClass"]=(v.attributes>>24)&0x7fU;}
       blocking.push_back(row);
     }
-    accessAudit.push_back({{"station",gate.code},{"role",gate.role},{"road",gate.road},{"gateEdge",gateEdge},{"closed",proof.closed},{"linkEdges",proof.links},{"terminalServiceSpurs",proof.terminalSpurs},{"mainlineBoundaries",proof.mainlines},{"collectionBoundaries",proof.gates},{"blockers",blocking}});
+    accessAudit.push_back({{"station",gate.code},{"role",gate.role},{"road",gate.road},{"gateEdge",gateEdge},{"closed",proof.closed},{"directedExitClosed",directedExit},{"unresolvedIncomingCuts",unresolvedIncoming},{"linkEdges",proof.links},{"terminalServiceSpurs",proof.terminalSpurs},{"mainlineBoundaries",proof.mainlines},{"collectionBoundaries",proof.gates},{"blockers",blocking}});
     accessProofs.emplace(gateEdge,std::move(proof));
   }
   writeJson(output/"paid-access-closure-audit.json",accessAudit);
+  std::cout<<"DIRECTED_EXIT_CLOSURE_AUDIT="<<J({{"exitLanes",directedExitProofs},{"unresolvedIncomingEdges",unresolvedExitBoundaries},{"productionPromotion",false}}).dump()<<'\n';
   // Read the published fare cells independently of TollTariffs::parse.
   // An absent class or directed pair is not an implicit zero.
   std::map<std::pair<std::string,std::string>,std::array<double,4>> fareCells;
@@ -1379,15 +1413,16 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     const Lane entry{p.entry.edge,p.entry.from,p.entry.to},exit{p.exit.edge,p.exit.from,p.exit.to};
     const auto& entryAccess=accessProofs.at(entry.edge);
     const auto& exitAccess=accessProofs.at(exit.edge);
+    const bool exitUsable=exitAccess.closed||directedExitProofs.count(exit.edge);
     auto approvedAccess=[&](E e){return (entryAccess.closed&&entryAccess.links.count(e))||
-      (exitAccess.closed&&exitAccess.links.count(e));};
+      (exitUsable&&exitAccess.links.count(e));};
     // Start with the existing strict proof. Only if it fails may a
     // corridor-specific missing-flag hypothesis be tested, with both
     // independently closed approaches and two official station positions.
     auto entryKm=officialStationKm(p.entry.road,p.entry.code),exitKm=officialStationKm(p.exit.road,p.exit.code);
     std::optional<double> expectedChainage;
     if(entryKm&&exitKm)expectedChainage=std::abs(*entryKm-*exitKm);
-    const bool chainageEligible=entryAccess.closed&&exitAccess.closed&&expectedChainage&&
+    const bool chainageEligible=entryAccess.closed&&exitUsable&&expectedChainage&&
       *expectedChainage>=1000.&&*expectedChainage<=atlas::ticket_corridor::maxOfficialChainageMeters;
     auto flaglessCorridor=[&](E e){
       return sameCorridorMainline(e,p.entry.road)&&graph.roadFlags(graph.edge(e).road)==0;
@@ -1456,6 +1491,7 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     row["meters"]=trip->meters;row["edgeCount"]=trip->legs.size();
     row["constrainedCorridorPath"]=constrained;
     row["entryAccessClosed"]=entryAccess.closed;row["exitAccessClosed"]=exitAccess.closed;
+    row["directedExitAccessProof"]=bool(directedExitProofs.count(exit.edge));
     if(trip->legs.size()<2||trip->meters>limit){reject("corridor_detour");continue;}
     std::vector<std::string> expectedEvents={"entry:"+std::string(network)+":"+p.entry.code,"exit:"+std::string(network)+":"+p.exit.code};
     std::map<E,Interval> extra;std::string problem;
@@ -1776,6 +1812,13 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     releaseText+=l+"\n";
   }
   auto releaseMatcher=TollCrossingMatcher::parse(releaseText);releaseMatcher.validateGraph(graph);
+  // The unresolved inbound cut must not become free or acquire a
+  // fabricated event through the directed-exit exception.
+  for(const auto& line:lines(releaseText)){
+    if(!starts(line,"coverage;")&&!starts(line,"crossing;")&&!starts(line,"network;"))continue;
+    auto f=split(line,';');
+    check(!unresolvedExitBoundaries.count(E(std::stoul(f[1]))),"Directed exit proof accidentally reviewed an unresolved incoming edge");
+  }
   size_t releaseExact=0;J releaseRoutes=J::array();
   for(const auto& p:pairs){
     auto trip=ordinaryRoute(graph.point(p.entry.from),graph.point(p.exit.to),1);
