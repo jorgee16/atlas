@@ -81,33 +81,9 @@ jobs:
             cp ticket-topology/mainland.directed-corridor-candidate.csv android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
             python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/directed-matrix
           fi
-      - name: Validate isolated Coimbra release candidate against all 635 cases
+      - name: Validate adopted Coimbra proof against all 635 cases
         run: |
-          test -f ticket-topology/mainland.coimbra-release-candidate.csv
-          cp ticket-topology/mainland.coimbra-release-candidate.csv android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
-          python3 - <<'PY'
-          import csv
-          from pathlib import Path
-          p=Path('android/native-app/src/androidTest/assets/tolls/a1-network-cases.csv')
-          # Literal reviewed two-journey prices from published directional fares.
-          # Only in the isolated CI checkout; original regression fixtures are retained.
-          amounts={'0134-class-1':'9.80','0112-class-1':'8.15','0113-class-1':'6.70','0114-class-1':'5.75','0115-class-1':'4.50','0116-class-1':'2.40','0117-class-1':'1.55','0117-class-2':'2.70','0117-class-3':'3.50','0117-class-4':'3.80'}
-          with p.open() as f:
-              rows=list(csv.DictReader(f,delimiter=';'))
-          changed=set()
-          for row in rows:
-              prefix='a1-network-0118-'
-              key=row['id'].removeprefix(prefix)
-              if row['id'].startswith(prefix) and key in amounts:
-                  assert row['expectedPricing']=='incomplete'
-                  row['expectedPricing']='exact'
-                  row['expectedAmount']=amounts[key]
-                  changed.add(key)
-          assert changed==set(amounts)
-          with p.open('w') as f:
-              writer=csv.DictWriter(f,fieldnames=list(rows[0]),delimiter=';')
-              writer.writeheader();writer.writerows(rows)
-          PY
+          git show HEAD:android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv > android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
           python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/coimbra-release-matrix
       - uses: actions/upload-artifact@v4
         if: always()

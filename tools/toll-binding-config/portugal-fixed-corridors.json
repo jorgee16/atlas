@@ -61,6 +61,11 @@
     {
       "review": "portugal-oeiras-ii-exit.json",
       "source": "portugal-oeiras-ii-exit.source.json"
+    },
+    {
+      "kind": "reviewed-exterior",
+      "review": "portugal-coimbra-exterior-reviewed.json",
+      "source": "portugal-coimbra-exterior-reviewed.json"
     }
   ]
 }

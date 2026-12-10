@@ -46,6 +46,11 @@ def check_case(case):
                 raise ValueError('Wrong A41 facilities or encounter order: ' + case['id'])
             if after['tollFreeVerified'] != (case['expectedAmount'] == 0):
                 raise ValueError('Wrong A41 class exemption: ' + case['id'])
+        elif case['id'].startswith('a1-network-0118-') and case['id'].split('-')[3] in {'0134','0112','0113','0114','0115','0116','0117'}:
+            destination = case['id'].split('-')[3]
+            charges = [row['chargeId'] for row in after['tollRoads']]
+            if charges != ['brisa-published:0118:0119', f'brisa-published:0119:{destination}']:
+                raise ValueError('Incorrect two-journey Coimbra toll sequence: ' + case['id'])
         elif case['id'].startswith('a5-oeiras-ii-'):
             free = case['expectedAmount'] == 0
             if (after['tollFreeVerified'] != free or
