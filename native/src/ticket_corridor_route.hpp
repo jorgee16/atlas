@@ -105,10 +105,36 @@ inline Route materialize(const Graph& g,const Path& path,const TollTariffs& road
   makeManeuvers(r,g);calibrateDriveEta(r,g);return r;
 }
 
-enum class Boundary{link,mainline,gate,reject};
+// A terminal service spur is a local dead end, not part of a paid
+// carriageway. Explore every incident drive edge in both directions.
+// Only the original attachment may lead outside the service subgraph.
+template<class Neighbors,class IsService,class Within>
+bool terminalServiceSpur(E attachment,E other,Neighbors neighbors,IsService isService,Within within,
+                         size_t maxNodes=128){
+  if(other==attachment||!within(other))return false;
+  std::set<E> seen{other};std::queue<E> q;q.push(other);bool valid=true;
+  while(!q.empty()&&valid){
+    if(seen.size()>maxNodes)return false;
+    E n=q.front();q.pop();
+    neighbors(n,[&](E edge,E from,E to){
+      if(!valid)return;
+      if(!isService(edge)){valid=false;return;}
+      E next=from==n?to:from;
+      if(next==attachment)return;
+      if(!within(next)){valid=false;return;}
+      if(seen.insert(next).second)q.push(next);
+    });
+  }
+  return valid;
+}
+inline bool chainageAgrees(double expected,double actual){
+  return std::isfinite(expected)&&std::isfinite(actual)&&expected>=1000.&&expected<=130000.&&
+    actual>0.&&std::abs(expected-actual)<=std::max(1500.,expected*.03);
+}
+enum class Boundary{link,mainline,gate,terminal,reject};
 struct Access{
   bool closed=false;
-  std::set<E> links,mainlines,gates;
+  std::set<E> links,mainlines,gates,terminalSpurs;
   std::vector<std::pair<E,std::string>> blockers;
 };
 // Weak closure is deliberately LOCAL to the ramp system: stop at a
@@ -132,6 +158,7 @@ Access closeApproach(E seed,Neighbors neighbors,Classify classify,Within within,
       auto [type,reason]=classify(edge,from,to,node);
       switch(type){
       case Boundary::gate:result.gates.insert(edge);return;
+      case Boundary::terminal:result.terminalSpurs.insert(edge);return;
       case Boundary::mainline:result.mainlines.insert(edge);return;
       case Boundary::reject:block(edge,reason);return;
       case Boundary::link:

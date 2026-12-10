@@ -267,6 +267,15 @@ void selfTest(){
     check(access.closed&&access.links==std::set<E>{1},"Local paid approach closure");
     auto unknown=[](E e,E,E,E){return std::make_pair(e==0?Boundary::reject:e==2?Boundary::mainline:Boundary::link,std::string{"unknown_boundary"});};
     check(!closeApproach(1,neighbors,unknown,[](E){return true;}).closed,"Unknown gate must not certify ramp");
+    auto serviceNeighbors=[](E n,auto visit){
+      if(n==1){visit(0,0,1);visit(1,1,2);}
+      if(n==2){visit(1,1,2);}
+    };
+    auto service=[](E e){return e==1;};
+    check(terminalServiceSpur(1,2,serviceNeighbors,service,[](E){return true;}),"Dead-end service branch");
+    check(!terminalServiceSpur(0,1,serviceNeighbors,service,[](E){return true;}),"Open service branch rejected");
+    check(chainageAgrees(19320,19967)&&!chainageAgrees(19320,25000),"Official corridor distance consistency");
+
   }
   std::cout<<"Native station identity, grouping, sequence alignment and national DDIE source audit self-tests passed\n";
 }
@@ -451,10 +460,33 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
   for(auto& [n,vs]:matches)if(vs.size()==1){auto& v=vs.front();request<<"S "<<n<<' '<<v.at("edge")<<' '<<v.at("fromNode")<<' '<<v.at("toNode")<<'\n';}
   auto tracesRows=runStep(graph,stations,output,"stations",request.str());std::map<Id,J> traces;for(auto& t:tracesRows)traces[t.at("node").get<Id>()]=t;
   std::map<Id,std::set<E>> unknownByNode;std::map<E,std::set<Id>> edgeNodes;std::set<E> uncertain;size_t controls=0,roles=0;
+  for(const auto& [n,vs]:matches)for(const auto& v:vs)edgeNodes[v.at("edge").get<E>()].insert(n);
+  J reviewedOffsetAudit=J::array();size_t reconciledOffsets=0;
   for(auto& [n,p]:points){
     auto& vs=matches[n];bool confirmed=false;
-    for(auto& v:vs){auto e=v.at("edge").get<E>();edgeNodes[e].insert(n);if(known.count(n)&&events.count(e))for(auto& event:events.at(e))
-      if(event.id==known.at(n)&&std::abs(v.at("offsetMeters").get<double>()-event.offset)<.02)confirmed=true;}
+    for(auto& v:vs){
+      auto e=v.at("edge").get<E>();
+      if(!known.count(n)||!events.count(e))continue;
+      for(const auto& event:events.at(e)){
+        if(event.id!=known.at(n)||event.from!=v.at("fromNode")||event.to!=v.at("toNode"))continue;
+        const double measured=v.at("offsetMeters"),delta=std::abs(measured-event.offset);
+        // Existing exact-hash, reviewed source-node identity remains the
+        // authority. The new continuous geometry witness can differ by
+        // centimetres due to length normalization. Allow at most 20 cm
+        // only for a unique node, edge and event; retain the old offset.
+        const bool sameUniqueCrossing=vs.size()==1&&edgeNodes.at(e).size()==1&&events.at(e).size()==1&&
+          measured>=0&&measured<v.at("lengthMeters").get<double>()&&
+          event.offset>=0&&event.offset<v.at("lengthMeters").get<double>()&&
+          std::abs(graph.edge(e).distanceDm/10.-v.at("lengthMeters").get<double>())<1e-6;
+        if(delta<.02||(sameUniqueCrossing&&delta<=.20)){
+          confirmed=true;
+          if(delta>=.02){
+            ++reconciledOffsets;
+            reviewedOffsetAudit.push_back({{"osmNode",n},{"edge",e},{"event",event.id},{"reviewedOffsetMeters",event.offset},{"measuredOffsetMeters",measured},{"differenceMeters",delta},{"reviewedOffsetRetained",true}});
+          }
+        }
+      }
+    }
     if(!confirmed){if(vs.empty()){unknownByNode[n]=near[n];uncertain.insert(near[n].begin(),near[n].end());}else for(auto& v:vs)unknownByNode[n].insert(v.at("edge").get<E>());}
     if(traces.count(n)&&!traces[n].at("role").get<std::string>().empty()){
       ++roles;
@@ -464,6 +496,7 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     }
   }
   check(controls==25&&roles==371,"Pinned directed-role regression");
+  writeJson(output/"reviewed-offset-reconciliation.json",reviewedOffsetAudit);
   std::vector<Lane> lanes;J rejected=J::array();
   std::map<std::string,std::vector<size_t>> byStation;
   for(auto& [n,p]:points){
@@ -860,9 +893,23 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     if(it!=roadEvidence.end())return it->second;
     return roadEvidence.emplace(e.road,RoadEvidence{graph.roadFlags(e.road),refs(graph.road(e.road).ref)}).first->second;
   };
-  auto samePaidMainline=[&](E e,const std::string& ref){
+  auto sameCorridorMainline=[&](E e,const std::string& ref){
     const auto v=graph.edge(e);const auto& road=roadInfo(v);
-    return ((v.attributes>>24)&0x7fU)==1&&!(road.flags&2u)&&(road.flags&4u)&&road.refs==Strings{ref};
+    return ((v.attributes>>24)&0x7fU)==1&&!(road.flags&2u)&&road.refs==Strings{ref};
+  };
+  auto samePaidMainline=[&](E e,const std::string& ref){
+    return sameCorridorMainline(e,ref)&&(graph.roadFlags(graph.edge(e).road)&4u);
+  };
+  // Independently read station chainage from the exact pinned Brisa
+  // document (not from hand-entered sequence hypotheses). Both roles
+  // must be present on the stated motorway with a consistent chainage.
+  auto officialStationKm=[&](const std::string& road,const std::string& code)->std::optional<double>{
+    std::set<double> values;Strings rolesFound;
+    for(const auto& d:all)if(d.owner=="Brisa"&&d.code==code&&refs(d.road)==Strings{road}){
+      if(auto k=km(d.chainage)){values.insert(*k);rolesFound.insert(d.role);}
+    }
+    if(values.empty()||rolesFound!=Strings{"entry","exit"}||*values.rbegin()-*values.begin()>300.)return {};
+    return (*values.begin()+*values.rbegin())/2.;
   };
   auto fullReviewedInterval=[&](E e){
     auto it=intervals.find(e);if(it==intervals.end())return false;
@@ -878,7 +925,7 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
       visit(incoming[i].edge,incoming[i].from,node);
   };
   std::map<E,atlas::ticket_corridor::Access> accessProofs;
-  J accessAudit=J::array();size_t closedAccesses=0;std::set<E> closedAccessEdges;
+  J accessAudit=J::array();size_t closedAccesses=0;std::set<E> closedAccessEdges,terminalServiceEdges;
   for(const auto& [gateEdge,gate]:routeGates){
     using atlas::ticket_corridor::Boundary;
     const E seed=gate.role=="entry"?gate.to:gate.from;
@@ -898,6 +945,20 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
       if(samePaidMainline(e,gate.road))return {Boundary::mainline,""};
       if(intervals.count(e)&&!fullReviewedInterval(e))return {Boundary::reject,"conflicting_reviewed_interval"};
       const auto v=graph.edge(e);const auto& road=roadInfo(v);
+      // A tiny terminal service spur is not a way out of the paid
+      // approach. Prove its weak topology separately; never certify
+      // its own edges as paid mainline or access.
+      if(((v.attributes>>24)&0x7fU)==7&&road.flags==0&&road.refs.empty()&&!covered.count(e)){
+        auto service=[&](E id){
+          auto x=graph.edge(id);auto& info=roadInfo(x);
+          return ((x.attributes>>24)&0x7fU)==7&&info.flags==0&&info.refs.empty()&&
+            !unknown.count(id)&&!events.count(id)&&!covered.count(id)&&!intervals.count(id);
+        };
+        E other=from==node?to:from;
+        if(atlas::ticket_corridor::terminalServiceSpur(node,other,neighbors,service,
+              [&](E n){return metres(graph.point(node),graph.point(n))<=500.;}))
+          return {Boundary::terminal,""};
+      }
       if(((v.attributes>>24)&0x7fU)!=1||!(road.flags&2u)||
           (!road.refs.empty()&&road.refs!=Strings{gate.road}))
         return {Boundary::reject,"open_or_foreign_road_connection"};
@@ -907,13 +968,13 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     auto proof=atlas::ticket_corridor::closeApproach(seed,neighbors,classify,
       [&](E node){return metres(graph.point(seed),graph.point(node))<=3500.;});
     if(!proof.gates.count(gateEdge))proof.closed=false;
-    if(proof.closed){++closedAccesses;closedAccessEdges.insert(proof.links.begin(),proof.links.end());}
+    if(proof.closed){++closedAccesses;closedAccessEdges.insert(proof.links.begin(),proof.links.end());terminalServiceEdges.insert(proof.terminalSpurs.begin(),proof.terminalSpurs.end());}
     J blocking=J::array();for(const auto& [e,why]:proof.blockers){
       J row={{"edge",e},{"reason",why}};
       if(e<graph.edgeCount()){auto v=graph.edge(e);row["ref"]=graph.road(v.road).ref;row["flags"]=graph.roadFlags(v.road);row["roadClass"]=(v.attributes>>24)&0x7fU;}
       blocking.push_back(row);
     }
-    accessAudit.push_back({{"station",gate.code},{"role",gate.role},{"road",gate.road},{"gateEdge",gateEdge},{"closed",proof.closed},{"linkEdges",proof.links},{"mainlineBoundaries",proof.mainlines},{"collectionBoundaries",proof.gates},{"blockers",blocking}});
+    accessAudit.push_back({{"station",gate.code},{"role",gate.role},{"road",gate.road},{"gateEdge",gateEdge},{"closed",proof.closed},{"linkEdges",proof.links},{"terminalServiceSpurs",proof.terminalSpurs},{"mainlineBoundaries",proof.mainlines},{"collectionBoundaries",proof.gates},{"blockers",blocking}});
     accessProofs.emplace(gateEdge,std::move(proof));
   }
   writeJson(output/"paid-access-closure-audit.json",accessAudit);
@@ -952,7 +1013,7 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
   J routeProof=J::array();std::map<E,Interval> routeInterior;
   std::set<E> routeValidatedLanes;size_t routeAttempts=0,routeExact=0,routePriceChecks=0;
   std::map<std::string,size_t> routeRejections;
-  size_t forcedLaneRoutes=0;std::set<E> routeAccessEdges;
+  size_t forcedLaneRoutes=0,chainageRoutes=0;std::set<E> routeAccessEdges,flaglessMainlineEdges;
   auto makeBinding=[&](const std::map<E,Interval>& extra){
     std::ostringstream result;for(const auto& l:header)result<<l<<'\n';
     result<<"kind;edge;from;to;offsetMeters;edgeLengthMeters;chargeId\n";
@@ -974,20 +1035,49 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     const auto& exitAccess=accessProofs.at(exit.edge);
     auto approvedAccess=[&](E e){return (entryAccess.closed&&entryAccess.links.count(e))||
       (exitAccess.closed&&exitAccess.links.count(e));};
-    auto eligibleEdge=[&](E e,E,E){
+    // Start with the existing strict proof. Only if it fails may a
+    // corridor-specific missing-flag hypothesis be tested, with both
+    // independently closed approaches and two official station positions.
+    auto entryKm=officialStationKm(p.entry.road,p.entry.code),exitKm=officialStationKm(p.exit.road,p.exit.code);
+    std::optional<double> expectedChainage;
+    if(entryKm&&exitKm)expectedChainage=std::abs(*entryKm-*exitKm);
+    const bool chainageEligible=entryAccess.closed&&exitAccess.closed&&expectedChainage&&
+      *expectedChainage>=1000.&&*expectedChainage<=130000.;
+    auto flaglessCorridor=[&](E e){
+      return sameCorridorMainline(e,p.entry.road)&&graph.roadFlags(graph.edge(e).road)==0;
+    };
+    auto eligibleEdge=[&](E e,bool permitFlagless){
       if(unknown.count(e))return false;
       if(e==entry.edge||e==exit.edge)return true;
       if(events.count(e))return false;
       if(intervals.count(e))return fullReviewedInterval(e);
       if(covered.count(e))return false;
-      return samePaidMainline(e,p.entry.road)||approvedAccess(e);
+      return samePaidMainline(e,p.entry.road)||approvedAccess(e)||(permitFlagless&&flaglessCorridor(e));
     };
     const auto limit=p.distance*2.5+6000.;
-    auto found=atlas::ticket_corridor::exactLanePath(graph,entry,exit,limit,120000,eligibleEdge);
+    auto found=atlas::ticket_corridor::exactLanePath(graph,entry,exit,limit,120000,[&](E e,E,E){return eligibleEdge(e,false);});
+    bool chainageMode=false;
+    if(!found.path&&chainageEligible){
+      row["strictFailure"]=found.reason;
+      found=atlas::ticket_corridor::exactLanePath(graph,entry,exit,std::min(limit,*expectedChainage+std::max(1500.,*expectedChainage*.03)),120000,[&](E e,E,E){return eligibleEdge(e,true);});
+      if(found.path){
+        if(atlas::ticket_corridor::chainageAgrees(*expectedChainage,found.path->meters)){
+          // Require at least one independently flagged main carriageway
+          // on the witnessed route; do not infer an entirely free road
+          // to be paid solely from station code proximity.
+          bool hasPaidMainline=false;
+          for(const auto& step:found.path->steps)hasPaidMainline|=samePaidMainline(step.edge,p.entry.road);
+          if(hasPaidMainline)chainageMode=true;
+          else{found.path.reset();found.reason="no_paid_mainline_anchor";}
+        }else{found.path.reset();found.reason="official_chainage_mismatch";}
+      }
+    }
     bool constrained=bool(found.path);
-    // Diagnostic fallback forces the same lanes and all legal turns, but
-    // permits unreviewed roads so the specific missing evidence is visible.
-    // It can never create an interval unless every edge passes the proof.
+    if(expectedChainage)row["officialChainageDistanceMeters"]=*expectedChainage;
+    row["chainageEligible"]=chainageEligible;
+    row["chainageMode"]=chainageMode;
+    // Unrestricted diagnostic routes still cannot create missing-flag
+    // evidence. Only a successful constrained chainage search can.
     if(!found.path){
       row["constrainedFailure"]=found.reason;
       found=atlas::ticket_corridor::exactLanePath(graph,entry,exit,limit,120000,[](E,E,E){return true;});
@@ -1002,7 +1092,7 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     if(trip->legs.size()<2||trip->meters>limit){reject("corridor_detour");continue;}
     std::vector<std::string> expectedEvents={"entry:"+std::string(network)+":"+p.entry.code,"exit:"+std::string(network)+":"+p.exit.code};
     std::map<E,Interval> extra;std::string problem;
-    J blockers=J::array();std::set<E> accessAdded;
+    J blockers=J::array();std::set<E> accessAdded,flaglessAdded;
     auto block=[&](const Leg& leg,const std::string& why){
       if(problem.empty())problem=why;
       if(blockers.size()<40){
@@ -1020,10 +1110,11 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
         continue;
       }
       if(covered.count(e)){block(leg,"covered_without_ticket_interval");continue;}
-      if(!samePaidMainline(e,p.entry.road)&&!approvedAccess(e)){
+      if(!samePaidMainline(e,p.entry.road)&&!approvedAccess(e)&&!(chainageMode&&flaglessCorridor(e))){
         block(leg,"unproven_access_or_corridor_edge");continue;
       }
-      if(approvedAccess(e)&&!samePaidMainline(e,p.entry.road))accessAdded.insert(e);
+      if(approvedAccess(e)&&!sameCorridorMainline(e,p.entry.road))accessAdded.insert(e);
+      if(chainageMode&&flaglessCorridor(e))flaglessAdded.insert(e);
       extra[e]={leg.from,leg.to,0.,graph.edge(e).distanceDm/10.,network};
     }
     if(!problem.empty()){row["blockers"]=blockers;reject(problem);continue;}
@@ -1053,7 +1144,9 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
       check(inserted||(it->second.from==v.from&&it->second.to==v.to&&it->second.hi==v.hi&&it->second.network==v.network),"Conflicting route proof");
     }
     routeAccessEdges.insert(accessAdded.begin(),accessAdded.end());
-    row["status"]="experimental_complete_quote";row["prices"]=amounts;row["interiorEdges"]=extra.size();row["accessEdges"]=accessAdded;row["routeEdges"]=trip->edges;
+    flaglessMainlineEdges.insert(flaglessAdded.begin(),flaglessAdded.end());
+    if(chainageMode)++chainageRoutes;
+    row["status"]="experimental_complete_quote";row["prices"]=amounts;row["interiorEdges"]=extra.size();row["accessEdges"]=accessAdded;row["flaglessMainlineEdges"]=flaglessAdded;row["routeEdges"]=trip->edges;
     routeProof.push_back(row);
   }
   writeJson(output/"directed-corridor-route-proof.json",routeProof);
@@ -1064,8 +1157,8 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     auto merged=TollCrossingMatcher::parse(routeBinding);merged.validateGraph(graph);
     write(output/"mainland.directed-corridor-candidate.csv",routeBinding);
   }
-  std::cout<<"DIRECTED_ROUTE_AUDIT="<<J({{"attempted",routeAttempts},{"eligiblePairs",pairs.size()},{"forcedLaneRoutes",forcedLaneRoutes},{"closedAccesses",closedAccesses},{"closedAccessEdges",closedAccessEdges.size()},{"newAccessEdges",routeAccessEdges.size()},{"completeExperimentalQuotes",routeExact},{"classPriceChecks",routePriceChecks},{"validatedEndpointLanes",routeValidatedLanes.size()},{"newInteriorEdges",routeInterior.size()},{"rejections",routeRejections},{"productionPromotion",false}}).dump()<<'\n';
-  J summary={{"status","candidate-only"},{"implementation","native-c++"},{"graphDigests",digests},{"sourceSha256",pbfSha},{"captureSha256",captureSha},{"officialDeviceCount",all.size()},{"stationIdentities",registry.size()},{"physicalCandidates",points.size()},{"uniqueGraphWitnesses",712},{"localDirectedRoles",roles},{"localKnownRoleControls",controls},{"experimentalEvents",promoted.size()},{"experimentalStationIdentities",candidateIds.size()},{"experimentalStationIds",candidateIds},{"unknownBoundaryEdges",unknownCount},{"conflictedComponents",conflicts},{"closedPaidComponents",closed},{"newInteriorEdges",interior},{"newInteriorMeters",interiorMeters},{"missingFixedTariffs",missingFixed.size()},{"sequenceCorridors",sequences.size()},{"directedRouteAttempts",routeAttempts},{"directedForcedLaneRoutes",forcedLaneRoutes},{"closedPaidAccesses",closedAccesses},{"closedPaidAccessEdges",closedAccessEdges.size()},{"directedRouteNewAccessEdges",routeAccessEdges.size()},{"directedRouteExactCandidates",routeExact},{"directedRoutePriceChecks",routePriceChecks},{"directedRouteInteriorEdges",routeInterior.size()},{"directedRouteValidatedLanes",routeValidatedLanes.size()},{"directedRouteRejections",routeRejections},{"candidateRuntimeChecks",edgeChecks},{"candidateIdentityConsistencyChecks",semanticChecks},{"officialDDIESources",sourceReport.size()},{"officialDDIESourcesDownloaded",importedSources},{"officialDDIEStructuredSources",structuredSources},{"officialDDIERows",inventory.size()},{"officialDDIESupplementalRows",extraRows},{"officialDDIEDerivedSequences",supplementalSequences.size()},{"officialDDIEDirectGroups",directOfficialGroups},{"officialDDIEPhysicalHints",physicalHints.size()},{"physicalStationGroups",physical.size()},{"sequenceWindows",windows},{"sequenceAlignmentWitnesses",sequenceProof.size()},{"sequenceNewLanes",sequenceAddedLanes},{"shippedBindingSha256",sha(binding)},{"candidateBindingSha256",sha(candidate)}};
+  std::cout<<"DIRECTED_ROUTE_AUDIT="<<J({{"attempted",routeAttempts},{"eligiblePairs",pairs.size()},{"reconciledReviewedOffsets",reconciledOffsets},{"terminalServiceSpurs",terminalServiceEdges.size()},{"officialChainageRoutes",chainageRoutes},{"flaglessMainlineEdges",flaglessMainlineEdges.size()},{"forcedLaneRoutes",forcedLaneRoutes},{"closedAccesses",closedAccesses},{"closedAccessEdges",closedAccessEdges.size()},{"newAccessEdges",routeAccessEdges.size()},{"completeExperimentalQuotes",routeExact},{"classPriceChecks",routePriceChecks},{"validatedEndpointLanes",routeValidatedLanes.size()},{"newInteriorEdges",routeInterior.size()},{"rejections",routeRejections},{"productionPromotion",false}}).dump()<<'\n';
+  J summary={{"status","candidate-only"},{"implementation","native-c++"},{"graphDigests",digests},{"sourceSha256",pbfSha},{"captureSha256",captureSha},{"officialDeviceCount",all.size()},{"stationIdentities",registry.size()},{"physicalCandidates",points.size()},{"uniqueGraphWitnesses",712},{"localDirectedRoles",roles},{"localKnownRoleControls",controls},{"experimentalEvents",promoted.size()},{"experimentalStationIdentities",candidateIds.size()},{"experimentalStationIds",candidateIds},{"unknownBoundaryEdges",unknownCount},{"conflictedComponents",conflicts},{"closedPaidComponents",closed},{"newInteriorEdges",interior},{"newInteriorMeters",interiorMeters},{"missingFixedTariffs",missingFixed.size()},{"sequenceCorridors",sequences.size()},{"directedRouteAttempts",routeAttempts},{"reconciledReviewedOffsets",reconciledOffsets},{"terminalServiceSpurs",terminalServiceEdges.size()},{"officialChainageRoutes",chainageRoutes},{"flaglessMainlineEdges",flaglessMainlineEdges.size()},{"directedForcedLaneRoutes",forcedLaneRoutes},{"closedPaidAccesses",closedAccesses},{"closedPaidAccessEdges",closedAccessEdges.size()},{"directedRouteNewAccessEdges",routeAccessEdges.size()},{"directedRouteExactCandidates",routeExact},{"directedRoutePriceChecks",routePriceChecks},{"directedRouteInteriorEdges",routeInterior.size()},{"directedRouteValidatedLanes",routeValidatedLanes.size()},{"directedRouteRejections",routeRejections},{"candidateRuntimeChecks",edgeChecks},{"candidateIdentityConsistencyChecks",semanticChecks},{"officialDDIESources",sourceReport.size()},{"officialDDIESourcesDownloaded",importedSources},{"officialDDIEStructuredSources",structuredSources},{"officialDDIERows",inventory.size()},{"officialDDIESupplementalRows",extraRows},{"officialDDIEDerivedSequences",supplementalSequences.size()},{"officialDDIEDirectGroups",directOfficialGroups},{"officialDDIEPhysicalHints",physicalHints.size()},{"physicalStationGroups",physical.size()},{"sequenceWindows",windows},{"sequenceAlignmentWitnesses",sequenceProof.size()},{"sequenceNewLanes",sequenceAddedLanes},{"shippedBindingSha256",sha(binding)},{"candidateBindingSha256",sha(candidate)}};
   writeJson(output/"summary.json",summary);std::cout<<"TICKET_NATIVE_BATCH="<<summary.dump()<<'\n';
 }
 }

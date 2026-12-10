@@ -188,3 +188,35 @@ fare classes and unchanged route metrics must pass. The merged directed
 candidate also runs the 635 original fixtures. The original shipped
 binding is not changed. This remains a candidate experiment, not an
 independent operator identity proof.
+
+## Reconcile reviewed crossing offsets and corroborate missing motorway flags
+
+The previous CI's ten A1 unknown boundary blockers are already reviewed
+directed crossing rows. Their recomputed offsets differ by 0.029–0.149 m,
+exceeding the old 0.02 m comparison. On the exact pinned graph and source
+capture, reconcile differences up to 0.20 m only when the reviewed node,
+event ID, directed endpoints, unique geometric crossing, edge and length
+agree. Retain the original certified offset; never introduce a new
+identity or accept an ambiguous second crossing. Export the differences.
+
+The remaining A2/A3 routes were largely rejected due to flagless motorway
+mainlines and two local service branches. A service branch may be ignored
+as an exit only if all its weakly connected drive edges are unreviewed
+class-7 roads with zero flags and empty references, no collection
+boundary, no other attachment, within 500 m and 128 nodes. Do not certify
+these edges themselves. The access proof otherwise remains unchanged.
+
+For missing motorway flags, first attempt the existing strict route
+proof. A second constrained search may use an unflagged same-reference
+main carriageway only when both endpoint approaches are independently
+closed and both exact station codes have consistent official entry and
+exit chainages from the pinned Brisa DDIE PDF. The actual complete
+directed path must agree with the official chainage difference within
+max(1.5 km, 3%), include a paid mainline anchor, and pass all the existing
+collection-event, previously reviewed coverage, direction, turn and
+four-class price checks. An unrestricted diagnostic fallback cannot
+contribute these intervals. These conditions are corroborating evidence
+for candidate intervals, not a proof of current tariff identities or a
+blanket override of toll flags. The catalogue shipped in the APK remains
+untouched; the merged experimental candidate must pass the existing
+635-case matrix.
