@@ -36,7 +36,7 @@ def distance(a,b):
     return math.hypot((a[0]-b[0])*111.2,(a[1]-b[1])*111.2*math.cos(math.radians((a[0]+b[0])/2)))
 
 
-def sample(graph):
+def sample(graph,expanded=False):
     rng=random.Random(SEED)
     by_zone=defaultdict(list)
     with (graph/"nodes.bin").open("rb") as nf, (graph/"edges.bin").open("rb") as ef:
@@ -70,9 +70,9 @@ def sample(graph):
         raise ValueError("Unable to sample connected "+label)
     # One local and one regional trip per populated mainland zone.
     for zone in zones:
-        pick("local",by_zone[zone],by_zone[zone],.2,8,1)
-        pick("regional",by_zone[zone],pool,15,80,1)
-    pick("intercity",pool,pool,80,180,12)
+        pick("local",by_zone[zone],by_zone[zone],.2,8,3 if expanded else 1)
+        pick("regional",by_zone[zone],pool,15,80,3 if expanded else 1)
+    pick("intercity",pool,pool,80,180,24 if expanded else 12)
     return out,zones
 
 
@@ -124,7 +124,7 @@ def status(route):
     return "verifiedFree" if route.get("tollFreeVerified") else route["tollPricing"]
 
 
-def audit(binary,graph,output):
+def audit(binary,graph,output,expanded=False):
     output.mkdir(parents=True,exist_ok=True)
     bindings=ASSETS/"toll-bindings/Portugal/mainland.csv"
     digests={k:sha(graph/k) for k in FILES}
@@ -132,7 +132,7 @@ def audit(binary,graph,output):
     if digests!=expected:raise ValueError("Actual graph identity differs from bindings")
     digestfile=output/"graph-digests.csv"
     digestfile.write_text("".join(f"{k};{v}\n" for k,v in digests.items()))
-    cases,zones=sample(graph)
+    cases,zones=sample(graph,expanded)
     print("Random sample:",len(cases),"cases across",len(zones),"zones",flush=True)
     strict=quote(binary,graph,bindings,digestfile,cases,True)
     automatic=quote(binary,graph,bindings,digestfile,cases,False)
@@ -175,4 +175,5 @@ def audit(binary,graph,output):
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--binary",required=True,type=Path);p.add_argument("--graph",required=True,type=Path);p.add_argument("--output",required=True,type=Path)
-    a=p.parse_args();audit(a.binary,a.graph,a.output)
+    p.add_argument("--expanded",action="store_true",help="Three local and regional trips per populated zone, plus 24 intercity trips")
+    a=p.parse_args();audit(a.binary,a.graph,a.output,a.expanded)

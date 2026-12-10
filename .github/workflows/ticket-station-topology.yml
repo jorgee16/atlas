@@ -85,6 +85,12 @@ jobs:
         run: |
           git show HEAD:android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv > android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
           python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/coimbra-release-matrix
+      - name: Validate filtered integration candidate and national coverage
+        run: |
+          test -f ticket-topology/mainland.certified-release-candidate.csv
+          cp ticket-topology/mainland.certified-release-candidate.csv android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
+          python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/certified-release-matrix
+          python3 tools/verify-national-toll-random.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/certified-release-random --expanded
       - uses: actions/upload-artifact@v4
         if: always()
         with:

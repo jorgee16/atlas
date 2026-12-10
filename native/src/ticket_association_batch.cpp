@@ -466,6 +466,55 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
   for(auto& r:geometryRows){auto n=r.at("node").get<Id>();auto e=r.at("edge").get<E>();if(r.at("kind")=="near")near[n].insert(e);
     else if(seen[n].emplace(e,std::llround(r.at("offsetMeters").get<double>()*1000)).second)matches[n].push_back(r);}
   check(std::count_if(matches.begin(),matches.end(),[](auto& p){return p.second.size()==1;})==712,"Pinned geometry regression: expected 712 unique witnesses");
+  // P1: recover unresolved nodes using independently retained original
+  // way geometry. Preserve the baseline matcher and report alternatives
+  // separately until the direction and collection identity are reviewed.
+  std::set<Id> unresolved;
+  for(const auto& [n,_]:points)if(matches[n].size()!=1)unresolved.insert(n);
+  std::ostringstream historical;historical<<std::setprecision(17);
+  for(auto n:unresolved){auto q=gatePoint(points.at(n));historical<<"G "<<n<<' '<<q.lat<<' '<<q.lon<<'\n';}
+  std::set<std::pair<Id,unsigned>> historicalWays;
+  J historySources=J::array();
+  for(const auto& entry:reviews.at("corridors")){
+    auto review=readJson(config/entry.at("review").get<std::string>());
+    if(!review.contains("sourceSha256"))continue;
+    auto file=config/entry.at("source").get<std::string>();
+    check(sha(file)==review.at("sourceSha256").get<std::string>(),"Historical geometry source hash changed");
+    auto src=readJson(file);
+    if(!src.contains("ways")||!src.contains("coordinates"))continue;
+    const auto& coords=src.at("coordinates");size_t retainedWays=0;
+    for(const auto& way:src.at("ways")){
+      auto ns=way.at("nodes").get<std::vector<Id>>();
+      if(!way.contains("version")||ns.size()<2)continue;
+      auto version=way.at("version").get<unsigned>();auto id=way.at("id").get<Id>();
+      bool hasGate=false,complete=true;
+      for(auto n:ns){
+        auto key=std::to_string(n);if(!coords.contains(key)){complete=false;break;}
+        if(unresolved.count(n)&&metres(point(coords.at(key)),gatePoint(points.at(n)))<=2.)hasGate=true;
+      }
+      if(!complete||!hasGate||!historicalWays.emplace(id,version).second)continue;
+      historical<<"W "<<id<<' '<<version<<' '<<ns.size()<<'\n';++retainedWays;
+      for(auto n:ns){auto q=point(coords.at(std::to_string(n)));
+        historical<<q.lat<<' '<<q.lon<<' '<<(unresolved.count(n)&&metres(q,gatePoint(points.at(n)))<=2.?n:0)<<'\n';}
+    }
+    historySources.push_back({{"source",file.filename().string()},{"ways",retainedWays},{"sha256",sha(file)}});
+  }
+  std::map<Id,std::map<std::pair<E,int64_t>,J>> historicalMatches;
+  if(!historicalWays.empty())for(auto& row:runStep(graph,geometry,output,"historical-geometry",historical.str())){
+    if(row.at("kind")!="match")continue;
+    auto n=row.at("node").get<Id>();auto e=row.at("edge").get<E>();
+    historicalMatches[n].emplace(std::make_pair(e,std::llround(row.at("offsetMeters").get<double>()*1000)),row);
+  }
+  J geometryRecovery=J::array();size_t recoveredUnique=0;
+  for(auto n:unresolved){
+    J alternatives=J::array();for(const auto& [_,v]:historicalMatches[n])alternatives.push_back(v);
+    recoveredUnique+=alternatives.size()==1;
+    geometryRecovery.push_back({{"osmNode",n},{"coordinate",J::array({gatePoint(points.at(n)).lat,gatePoint(points.at(n)).lon})},
+      {"nearEdges",near[n]},{"historicalWitnesses",alternatives},{"status",alternatives.size()==1?"historical_unique_candidate":"historical_evidence_insufficient"},{"productionPromotion",false}});
+  }
+  writeJson(output/"geometry-recovery-worklist.json",geometryRecovery);
+  writeJson(output/"geometry-recovery-sources.json",historySources);
+  std::cout<<"HISTORICAL_GEOMETRY_AUDIT="<<J({{"unresolved",unresolved.size()},{"historicalWays",historicalWays.size()},{"uniqueCandidates",recoveredUnique},{"productionPromotion",false}}).dump()<<'\n';
   std::set<E> cuts;for(const auto& [e,_]:events)cuts.insert(e);for(const auto& [_,vs]:matches)for(auto& v:vs)cuts.insert(v.at("edge").get<E>());
   request.str("");request.clear();for(auto e:cuts)request<<"B "<<e<<'\n';
   for(auto& [n,vs]:matches)if(vs.size()==1){auto& v=vs.front();request<<"S "<<n<<' '<<v.at("edge")<<' '<<v.at("fromNode")<<' '<<v.at("toNode")<<'\n';}
@@ -766,6 +815,35 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     candidates.push_back(std::move(row));
   }
   writeJson(output/"station-candidates.json",candidates);writeJson(output/"station-rejected.json",rejected);writeJson(output/"experimental-station-events.json",promoted);
+  // P2: expose exact named alternatives even when the old projected
+  // coordinate is ambiguous. Keep direction and identity separate.
+  J identityWorklist=J::array();size_t namedUnique=0;
+  for(const auto& rejectedRow:rejected){
+    auto n=rejectedRow.at("osmNode").get<Id>();
+    if(matches[n].size()!=1||!traces.count(n))continue;
+    auto& t=traces.at(n);auto role=t.at("role").get<std::string>();auto& v=matches[n].front();
+    auto& sourceWay=ways.at(v.at("sourceWay").get<Id>());
+    auto road=refs(v.value("ref",std::string{}));auto wr=refs(sourceWay.at("tags").value("ref",std::string{}));road.insert(wr.begin(),wr.end());
+    for(auto side:{"before","after"})for(const auto& ref:t.at(side).at("mainlines"))road.insert(ref.get<std::string>());
+    J alternatives=J::array();
+    for(const auto& [identity,station]:registry){
+      if(!starts(identity,std::string(network)+":")||(!role.empty()&&!station.roles.count(role)))continue;
+      auto code=identity.substr(identity.find(':')+1);Strings matchedRoads;double closest=1e20;
+      for(const auto& d:groups[code])if((role.empty()||d.role==role)&&intersects(road,refs(d.road))){
+        auto rr=refs(d.road);for(const auto& ref:rr)if(road.count(ref))matchedRoads.insert(ref);
+        if(d.coord)closest=std::min(closest,metres(gatePoint(points.at(n)),*d.coord));
+      }
+      if(matchedRoads.empty())continue;
+      auto evidence=directEvidence(station.names,points.at(n),sourceWay,role);
+      if(evidence.empty())continue;
+      alternatives.push_back({{"identity",identity},{"evidence",evidence},{"roads",matchedRoads},{"officialDistanceMeters",closest<1e19?J(closest):J(nullptr)}});
+    }
+    namedUnique+=alternatives.size()==1;
+    identityWorklist.push_back({{"osmNode",n},{"reason",rejectedRow.at("reason")},{"role",role},{"trace",t},{"graphWitness",v},
+      {"namedAlternatives",alternatives},{"productionPromotion",false}});
+  }
+  writeJson(output/"station-identity-direction-worklist.json",identityWorklist);
+  std::cout<<"STATION_IDENTITY_WORKLIST="<<J({{"candidates",identityWorklist.size()},{"uniqueNamedAlternatives",namedUnique},{"productionPromotion",false}}).dump()<<'\n';
   std::set<E> unknown;for(auto& [_,es]:unknownByNode)unknown.insert(es.begin(),es.end());
   request.str("");request.clear();request<<std::setprecision(17);
   for(auto& [e,vs]:events){std::sort(vs.begin(),vs.end(),[](auto& a,auto& b){return a.offset<b.offset;});request<<"B "<<e<<' '<<vs.size();for(auto& v:vs)request<<' '<<v.id;request<<'\n';}
@@ -843,6 +921,24 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     fixedSourceAudit.push_back({{"chargeId",id},{"catalogueName",item.at("name")},{"historicalCodeHypothesis",code},{"deviceRows",deviceRows},{"nearbyUniqueGeometry",hints},{"productionPromotion",false},{"requiresIndependentOperatorIdentityAndDirection",true}});
   }
   writeJson(output/"fixed-facility-source-crosswalk.json",fixedSourceAudit);
+  // P1 fixed tolls: recover the entire corridor candidate set, even when
+  // official coordinates are demonstrably bad. No charge is inferred
+  // from proximity or an internal identifier.
+  J fixedCorridorWorklist=J::array();
+  for(const auto& item:missingFixed){
+    auto road=refs(item.at("road").get<std::string>());J alternatives=J::array();
+    for(const auto& [n,p]:points){
+      if(known.count(n)||matches[n].size()!=1||!traces.count(n))continue;
+      auto& v=matches[n].front();auto& t=traces.at(n);
+      auto observed=refs(v.value("ref",std::string{}));auto wr=refs(ways.at(v.at("sourceWay").get<Id>()).at("tags").value("ref",std::string{}));observed.insert(wr.begin(),wr.end());
+      for(auto side:{"before","after"})for(auto& ref:t.at(side).at("mainlines"))observed.insert(ref.get<std::string>());
+      if(!intersects(road,observed))continue;
+      alternatives.push_back({{"osmNode",n},{"point",J::array({gatePoint(p).lat,gatePoint(p).lon})},{"tags",p.at("tags")},
+        {"witness",v},{"trace",t},{"matchesName",normalized(p.at("tags").value("name",std::string{}))==normalized(item.at("name").get<std::string>())}});
+    }
+    fixedCorridorWorklist.push_back({{"chargeId",item.at("chargeId")},{"name",item.at("name")},{"road",item.at("road")},{"candidates",alternatives},{"requiresIndependentOperatorIdentity",true}});
+  }
+  writeJson(output/"fixed-facility-corridor-worklist.json",fixedCorridorWorklist);
   std::ostringstream payload;for(auto& l:header)payload<<l<<'\n';payload<<"kind;edge;from;to;offsetMeters;edgeLengthMeters;chargeId\n";
   for(auto e:covered)payload<<"coverage;"<<e<<";;;;;\n";for(auto& l:oldRows)payload<<l<<'\n';for(auto& l:newRows)payload<<l<<'\n';
   auto candidate=output/"mainland.topology-candidate.csv";write(candidate,payload.str());
@@ -1460,6 +1556,77 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     }
     if(isolatedExact==10)write(output/"mainland.coimbra-release-candidate.csv",isolatedText);
   }
+  // P0: omit every experimental event without a complete forced-lane
+  // price proof. Re-run ordinary routes with the *filtered* binding
+  // itself, not the broader experimental association.
+  std::set<E> excludedEvents;J releaseEvents=J::array(),deferredEvents=J::array();
+  for(const auto& event:promoted){
+    auto e=event.at("graphWitness").at("edge").get<E>();
+    if(routeValidatedLanes.count(e))releaseEvents.push_back(event);
+    else {excludedEvents.insert(e);deferredEvents.push_back(event);}
+  }
+  std::string releaseText;
+  for(const auto& l:lines(appendFree(mergedText,exteriorAccessEdges))){
+    if(l.empty())continue;
+    if(starts(l,"coverage;")||starts(l,"crossing;")||starts(l,"network;")){
+      auto f=split(l,';');if(excludedEvents.count(E(std::stoul(f[1]))))continue;
+    }
+    releaseText+=l+"\n";
+  }
+  auto releaseMatcher=TollCrossingMatcher::parse(releaseText);releaseMatcher.validateGraph(graph);
+  size_t releaseExact=0;J releaseRoutes=J::array();
+  for(const auto& p:pairs){
+    auto trip=ordinaryRoute(graph.point(p.entry.from),graph.point(p.exit.to),1);
+    bool ok=bool(trip);J amounts=J::array();
+    if(ok){
+      auto proof=releaseMatcher.match(digests,"Portugal",traversalsOf(*trip),nullptr,&graph);
+      const std::vector<std::string> expected={"entry:"+std::string(network)+":"+p.entry.code,"exit:"+std::string(network)+":"+p.exit.code};
+      ok=proof&&proof->complete&&proof->ticketCoverageComplete&&proof->accessCrossingsComplete&&proof->chargeIds==expected;
+      for(int cls=1;ok&&cls<=4;++cls){
+        auto q=*trip;q.tollVehicleClass=cls;q.tollVehicleClasses={cls};
+        ok=applyTollCharges(graph,q,&fixedTariffs,&fareTariffs,releaseMatcher,digests,true)&&q.tollPriceExact&&
+          std::abs(q.tollEuros-fareCells.at({p.entry.code,p.exit.code})[cls-1])<1e-6&&q.edges==trip->edges&&q.nodes==trip->nodes&&q.meters==trip->meters&&q.seconds==trip->seconds;
+        if(ok)amounts.push_back(q.tollEuros);
+      }
+    }
+    releaseExact+=ok;releaseRoutes.push_back({{"entry",p.entry.code},{"exit",p.exit.code},{"entryEdge",p.entry.edge},{"exitEdge",p.exit.edge},{"exact",ok},{"prices",amounts}});
+  }
+  writeJson(output/"release-candidate-events.json",releaseEvents);
+  writeJson(output/"release-deferred-events.json",deferredEvents);
+  writeJson(output/"release-candidate-routes.json",releaseRoutes);
+  if(!pairs.empty()&&releaseExact==pairs.size()&&routeExact==pairs.size())
+    write(output/"mainland.certified-release-candidate.csv",releaseText);
+  // P4: explicit denominator for every catalogue identity and graph edge.
+  // This is a conservative graph-based metric, not traffic-weighted coverage.
+  auto coverageMetrics=[&](const std::string& bindingText){
+    std::set<E> edgeSet;Strings charges,entryIds,exitIds;
+    for(const auto& l:lines(bindingText)){
+      if(starts(l,"coverage;"))edgeSet.insert(E(std::stoul(split(l,';')[1])));
+      else if(starts(l,"crossing;")){
+        auto id=split(l,';').back();if(starts(id,"entry:"))entryIds.insert(id.substr(6));
+        else if(starts(id,"exit:"))exitIds.insert(id.substr(5));else charges.insert(id);
+      }
+    }
+    size_t paidEdges=0,reviewedPaid=0;double paidMeters=0,reviewedMeters=0;
+    for(E a=0;a<graph.nodeCount();++a)for(E e=graph.offset(a);e<graph.offset(a+1);++e){
+      auto v=graph.edge(e);if(!v.allows(Profile::drive)||!(graph.roadFlags(v.road)&4u))continue;
+      ++paidEdges;paidMeters+=v.distanceDm/10.;if(edgeSet.count(e)){++reviewedPaid;reviewedMeters+=v.distanceDm/10.;}
+    }
+    size_t pairsAddressable=0,pairsPublished=0;
+    for(const auto& l:lines(read(assets/"toll-fares/Portugal.csv"))){
+      if(l.empty()||starts(l,"#")||starts(l,"network;"))continue;auto f=split(l,';');++pairsPublished;
+      pairsAddressable+=entryIds.count(f[0]+":"+f[1])&&exitIds.count(f[0]+":"+f[2]);
+    }
+    Strings both=entryIds;both.insert(exitIds.begin(),exitIds.end());
+    return J({{"mappedFixedIdentities",charges.size()},{"mappedStationIdentities",both.size()},{"mappedEntryIdentities",entryIds.size()},{"mappedExitIdentities",exitIds.size()},
+      {"publishedStationIdentities",registry.size()},{"addressablePublishedFarePairs",pairsAddressable},{"publishedFarePairs",pairsPublished},
+      {"coveredDirectedEdges",edgeSet.size()},{"osmFlaggedDrivableEdges",paidEdges},{"coveredOsmFlaggedEdges",reviewedPaid},{"osmFlaggedDirectedMeters",paidMeters},{"coveredOsmFlaggedDirectedMeters",reviewedMeters}});
+  };
+  J releaseCoverage={{"baseline",coverageMetrics(read(binding))},{"candidate",coverageMetrics(releaseText)},
+    {"ordinaryExact",releaseExact},{"ordinaryAttempted",pairs.size()},{"eventsWithRouteProof",releaseEvents.size()},{"deferredEvents",deferredEvents.size()},
+    {"productionPromotion",false},{"scope","Published identity and OSM-flagged directed edge coverage; not all active facilities or national route coverage"}};
+  writeJson(output/"national-release-coverage.json",releaseCoverage);
+  std::cout<<"NATIONAL_RELEASE_COVERAGE="<<releaseCoverage.dump()<<'\n';
   std::cout<<"COIMBRA_ISOLATED_RELEASE_AUDIT="<<J({{"exact",isolatedExact},{"expected",10},{"candidateEdges",exteriorEdges.size()},{"productionPromotion",false}}).dump()<<'\n';
   std::cout<<"COIMBRA_EXTERIOR_AUDIT="<<J({{"cases",exteriorAudit.size()},{"proposedFreeEdges",exteriorEdges.size()},{"productionPromotion",false},{"results",exteriorAudit}}).dump()<<'\n';
   std::cout<<"DIRECTED_ROUTE_AUDIT="<<J({{"attempted",routeAttempts},{"eligiblePairs",pairs.size()},{"reconciledReviewedOffsets",reconciledOffsets},{"terminalServiceSpurs",terminalServiceEdges.size()},{"officialChainageRoutes",chainageRoutes},{"flaglessMainlineEdges",flaglessMainlineEdges.size()},{"forcedLaneRoutes",forcedLaneRoutes},{"closedAccesses",closedAccesses},{"closedAccessEdges",closedAccessEdges.size()},{"newAccessEdges",routeAccessEdges.size()},{"completeExperimentalQuotes",routeExact},{"classPriceChecks",routePriceChecks},{"validatedEndpointLanes",routeValidatedLanes.size()},{"newInteriorEdges",routeInterior.size()},{"rejections",routeRejections},{"productionPromotion",false}}).dump()<<'\n';
