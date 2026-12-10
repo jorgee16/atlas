@@ -279,8 +279,18 @@ static void topology(const atlas::Graph& graph,std::istream& in,std::ostream& ou
   auto mark=[&](uint32_t n,const std::string& label){states[d.root(n)].labels.insert(label);labelSeeds[n].insert(label);};
   for(auto a:anchors){
     double length=graph.edge(a.edge).distanceDm/10.;
-    if(a.start<=1e-6)mark(a.a,a.network);
-    if(a.end>=length-1e-6)mark(a.b,a.network);
+    bool exteriorAtStart=false,exteriorAtEnd=false;
+    // An interval beginning at a zero-offset entry does not make the
+    // upstream vertex paid: the half-open crossing owns that boundary.
+    // The corresponding exit-side rule applies at the other endpoint.
+    // Only the same unambiguous ticket network can suppress this label.
+    auto ev=events.find(a.edge);
+    if(ev!=events.end()&&ev->second.size()==1&&!unknown.count(a.edge)){
+      auto [role,network]=ticket(ev->second.front());
+      if(network==a.network){exteriorAtStart=role=="entry";exteriorAtEnd=role=="exit";}
+    }
+    if(a.start<=1e-6&&!exteriorAtStart)mark(a.a,a.network);
+    if(a.end>=length-1e-6&&!exteriorAtEnd)mark(a.b,a.network);
   }
   for(const auto& [e,v]:events){
     require(cuts.count(e),"Reviewed event absent from drive graph");auto [a,b]=cuts.at(e);
