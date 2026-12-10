@@ -220,3 +220,6 @@ for candidate intervals, not a proof of current tariff identities or a
 blanket override of toll flags. The catalogue shipped in the APK remains
 untouched; the merged experimental candidate must pass the existing
 635-case matrix.
+
+### Fixed-charge closure (A1/A2/A5/A12)
+The C++ batch reads `portugal-fixed-facility-targets.json` and checks exact retained physical nodes, directed graph edges, source-way tags and published four-class prices. The municipal Sassoeiros Norte traffic study (Table 6) provides the Carcavelos I/II and Estoril directional distinction, not current prices. The IMT 2026 tariff sections and operator notices corroborate the A5 evidence. Grijó Nó, Coina I and Pinhal Novo I remain explicit hypotheses until the open-system access is distinguished from the ticket-system plaza. The resulting overlay is separate from the certified ticket release candidate and must not be shipped automatically.

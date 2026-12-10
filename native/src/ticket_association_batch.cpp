@@ -1596,6 +1596,109 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
   writeJson(output/"release-candidate-routes.json",releaseRoutes);
   if(!pairs.empty()&&releaseExact==pairs.size()&&routeExact==pairs.size())
     write(output/"mainland.certified-release-candidate.csv",releaseText);
+  // Fixed charge identities are separate from ticket station identities.
+  // Source-proven direction and an exact retained lane witness are required.
+  // A candidate overlay is not the shipped binding; do not let an uncertain
+  // historical DDIE code or a nearby full-width plaza activate money.
+  const auto fixedTargets=readJson(config/"portugal-fixed-facility-targets.json");
+  check(fixedTargets.at("schemaVersion")==1&&fixedTargets.at("country")=="Portugal"&&
+    fixedTargets.at("status")=="candidate-only","Wrong fixed facility target scope");
+  J fixedProofs=J::array();size_t fixedCandidateFacilities=0,fixedCandidateLanes=0,fixedOrdinaryExact=0;
+  std::string fixedOverlay=releaseText;
+  auto mainlineSense=[&](const J& trace,const std::string& role,const std::string& road){
+    Strings senses;
+    const auto& side=trace.at(role=="entry"?"after":"before");
+    for(auto n:side.at("mainlineNodes").get<std::vector<E>>()){
+      auto consider=[&](E e,E from,E to){
+        if(!sameCorridorMainline(e,road)||!graph.edge(e).allows(Profile::drive))return;
+        double dx=graph.point(to).lon-graph.point(from).lon;
+        if(std::abs(dx)>.00002)senses.insert(dx>0?"east":"west");
+      };
+      if(role=="entry"){
+        for(E e=graph.offset(n);e<graph.offset(n+1);++e)consider(e,n,graph.edge(e).target);
+      }else{
+        for(auto i=reverseOffsets[n];i<reverseOffsets[size_t(n)+1];++i)consider(incoming[i].edge,incoming[i].from,n);
+      }
+    }
+    return senses;
+  };
+  for(const auto& facility:fixedTargets.at("facilities")){
+    const auto id=facility.at("chargeId").get<std::string>(),road=facility.at("road").get<std::string>();
+    const bool eligibleIdentity=facility.at("allowCandidate").get<bool>();
+    auto prices=facility.at("prices").get<std::array<double,4>>();
+    for(int cls=1;cls<=4;++cls){
+      auto price=fixedTariffs.fixedCharge(id,cls);
+      check(price&&std::abs(*price-prices[cls-1])<1e-6,"Fixed target price differs from published catalog: "+id);
+    }
+    J rows=J::array();std::map<E,J> accepted;Strings roles;
+    for(const auto& lane:facility.at("lanes")){
+      auto n=lane.at("node").get<Id>();auto e=lane.at("edge").get<E>();
+      J row={{"osmNode",n},{"edge",e},{"status","geometry_or_identity_review_required"}};
+      if(!points.count(n)||matches[n].size()!=1||!traces.count(n)){rows.push_back(row);continue;}
+      const auto& v=matches[n].front();const auto& t=traces.at(n);
+      row["geometry"]=v;row["trace"]=t;
+      if(v.at("edge").get<E>()!=e||edgeNodes[e].size()!=1||known.count(n)||events.count(e)||intervals.count(e)||covered.count(e)){
+        row["status"]="conflicting_or_changed_geometry";rows.push_back(row);continue;
+      }
+      const auto& way=ways.at(v.at("sourceWay").get<Id>());
+      const auto& tags=way.at("tags");auto role=t.at("role").get<std::string>();
+      row["sourceTags"]=tags;
+      auto senses=role.empty()?Strings{}:mainlineSense(t,role,road);row["mainlineSense"]=senses;
+      if(!eligibleIdentity){row["status"]="operator_lane_identity_pending";rows.push_back(row);continue;}
+      auto expectedRole=lane.at("role").get<std::string>(),expectedSense=lane.at("sense").get<std::string>();
+      auto destination=lane.at("destination").get<std::string>();
+      const auto& side=t.at(expectedRole=="entry"?"after":"before");
+      if(role!=expectedRole||senses!=Strings{expectedSense}||side.at("mainlines").get<Strings>()!=Strings{road}||
+         tags.value("oneway",std::string{})!="yes"||tags.value("highway",std::string{})!="motorway_link"||
+         tags.value("destination",std::string{}).find(destination)==std::string::npos){
+        row["status"]="directed_access_proof_rejected";rows.push_back(row);continue;
+      }
+      auto from=v.at("fromNode").get<E>(),to=v.at("toNode").get<E>();
+      double offset=v.at("offsetMeters"),length=v.at("lengthMeters");
+      if(from>=graph.nodeCount()||e<graph.offset(from)||e>=graph.offset(from+1)||graph.edge(e).target!=to||
+        !graph.edge(e).allows(Profile::drive)||std::abs(graph.edge(e).distanceDm/10.-length)>1e-6||offset<0||offset>=length){
+        row["status"]="edge_witness_rejected";rows.push_back(row);continue;
+      }
+      std::string rowsText="coverage;"+std::to_string(e)+";;;;;\n"+
+        "crossing;"+std::to_string(e)+";"+std::to_string(from)+";"+std::to_string(to)+";"+number(offset)+";"+number(length,1)+";"+id+"\n";
+      auto trial=TollCrossingMatcher::parse(fixedOverlay+rowsText);trial.validateGraph(graph);
+      auto test=[&](E a,E b,double lo,double hi){return trial.match(digests,"Portugal",{{e,a,b,lo,hi,road,true}});};
+      auto full=test(from,to,0.,length),before=test(from,to,0.,offset),after=test(from,to,offset+(length-offset)*.5,length);
+      if(!full||!full->complete||full->chargeIds!=std::vector<std::string>{id}||!before||!before->chargeIds.empty()||
+         !after||!after->chargeIds.empty()||test(to,from,0.,length)){
+        row["status"]="crossing_semantics_rejected";rows.push_back(row);continue;
+      }
+      row["status"]="fixed_crossing_candidate";row["bindingRows"]=rowsText;row["priceChecks"]=4;
+      auto trip=ordinaryRoute(graph.point(from),graph.point(to),1);
+      bool exact=bool(trip);
+      if(exact)for(int cls=1;exact&&cls<=4;++cls){
+        auto q=*trip;q.tollVehicleClass=cls;q.tollVehicleClasses={cls};
+        auto proof=trial.match(digests,"Portugal",traversalsOf(q),nullptr,&graph);
+        exact=proof&&proof->complete&&proof->chargeIds==std::vector<std::string>{id}&&
+          applyTollCharges(graph,q,&fixedTariffs,&fareTariffs,trial,digests,true)&&q.tollPriceExact&&
+          std::abs(q.tollEuros-prices[cls-1])<1e-6&&q.edges==trip->edges&&q.nodes==trip->nodes&&q.meters==trip->meters&&q.seconds==trip->seconds;
+      }
+      row["ordinaryShortRouteExact"]=exact;fixedOrdinaryExact+=exact;
+      accepted.emplace(e,row);roles.insert(role);rows.push_back(std::move(row));
+    }
+    // Both sides of the physical access must have evidence. A failed
+    // direction check is reported rather than silently dropping a lane
+    // into production. Other candidate overlays remain untouched.
+    bool complete=eligibleIdentity&&roles==Strings{"entry","exit"};
+    if(complete){
+      ++fixedCandidateFacilities;fixedCandidateLanes+=accepted.size();
+      for(const auto& [_,v]:accepted)fixedOverlay+=v.at("bindingRows").get<std::string>();
+    }
+    fixedProofs.push_back({{"chargeId",id},{"road",road},{"identityEvidence",facility.at("identityEvidence")},
+      {"candidateComplete",complete},{"acceptedLanes",accepted.size()},{"lanes",rows},{"productionPromotion",false}});
+  }
+  writeJson(output/"fixed-facility-directed-candidate-proof.json",fixedProofs);
+  if(fixedCandidateFacilities){
+    auto fixedMatcher=TollCrossingMatcher::parse(fixedOverlay);fixedMatcher.validateGraph(graph);
+    write(output/"mainland.fixed-facility-candidate.csv",fixedOverlay);
+  }
+  std::cout<<"FIXED_FACILITY_DIRECTED_AUDIT="<<J({{"facilities",fixedTargets.at("facilities").size()},{"candidateFacilities",fixedCandidateFacilities},
+    {"candidateLanes",fixedCandidateLanes},{"ordinaryShortRoutesExact",fixedOrdinaryExact},{"productionPromotion",false}}).dump()<<'\n';
   // P4: explicit denominator for every catalogue identity and graph edge.
   // This is a conservative graph-based metric, not traffic-weighted coverage.
   auto coverageMetrics=[&](const std::string& bindingText){
