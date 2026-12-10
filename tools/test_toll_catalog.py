@@ -141,16 +141,30 @@ class ActivatedBindingIntegrityTests(unittest.TestCase):
         fares=ROOT.parent/'android/native-app/src/main/assets/toll-fares/Portugal.csv'
         with fares.open() as stream:
             published={(r['entry'],r['exit']):r for r in csv.DictReader((l for l in stream if not l.startswith('#')),delimiter=';') if r['network']=='brisa-published'}
+        coimbra=json.loads((ROOT/'toll-binding-config/portugal-coimbra-exterior-reviewed.json').read_text())
+        recovered=set()
         for identity,row in cases.items():
             _,_,entry,exit,_,_=identity.split('-');result=results[identity]
-            self.assertEqual(float(published[entry,exit]['class'+row['class']]),result['publishedAmount'])
-            if row['expectedPricing']=='exact':
+            cls='class'+row['class']
+            self.assertEqual(float(published[entry,exit][cls]),result['publishedAmount'])
+            key=f"{exit}-class-{row['class']}"
+            if entry=='0118' and key in coimbra['expectedPrices']:
+                from decimal import Decimal
+                total=Decimal(published['0118','0119'][cls])+Decimal(published['0119',exit][cls])
+                self.assertEqual(Decimal(coimbra['expectedPrices'][key]),total)
+                self.assertEqual('exact',row['expectedPricing'])
+                self.assertEqual(total,Decimal(row['expectedAmount']))
+                self.assertEqual('unreviewed_edge',result['reason'])
+                self.assertEqual(set(coimbra['edges']),set(result['blockingEdges']))
+                recovered.add(key)
+            elif row['expectedPricing']=='exact':
                 self.assertEqual(result['publishedAmount'],float(row['expectedAmount']))
                 self.assertEqual([],result['blockingEdges'])
             else:
                 self.assertEqual('incomplete',row['expectedPricing'])
                 self.assertEqual('unreviewed_edge',result['reason'])
                 self.assertTrue(result['blockingEdges'])
+        self.assertEqual(set(coimbra['expectedPrices']),recovered)
         proof=json.loads((ROOT.parent/'docs/data/issue-2/composed-binding-proof.json').read_text())
         self.assertEqual(proof['bindingsSha256'],audit['finalBindingsSha256'])
         self.assertEqual(proof['stages'][2]['bindingsSha256'],audit['graphBindingsSha256'])
@@ -195,7 +209,14 @@ class ActivatedBindingIntegrityTests(unittest.TestCase):
         self.assertEqual(extension['bindingsSha256'],a41['seedSha256'])
         oeiras=json.loads((ROOT.parent/'docs/data/issue-2/oeiras-ii-exit-proof.json').read_text())
         self.assertEqual(a41['bindingsSha256'],oeiras['seedSha256'])
-        self.assertEqual(oeiras['bindingsSha256'],hashlib.sha256(asset.read_bytes()).hexdigest())
+        coimbra=json.loads((ROOT/'toll-binding-config/portugal-coimbra-exterior-reviewed.json').read_text())
+        self.assertEqual(oeiras['bindingsSha256'],coimbra['seedSha256'])
+        self.assertEqual(coimbra['bindingsSha256'],hashlib.sha256(asset.read_bytes()).hexdigest())
+        suffix=''.join(f'coverage;{e};;;;;\n' for e in coimbra['edges'])
+        text=asset.read_text()
+        self.assertTrue(text.endswith(suffix))
+        prior_text=text[:-len(suffix)]
+        self.assertEqual(coimbra['seedSha256'],hashlib.sha256(prior_text.encode()).hexdigest())
         for key, name in [('reviewSha256','portugal-oeiras-ii-exit.json'),
                           ('sourceSha256','portugal-oeiras-ii-exit.source.json')]:
             self.assertEqual(oeiras[key],hashlib.sha256((ROOT/'toll-binding-config'/name).read_bytes()).hexdigest())
@@ -221,7 +242,7 @@ class ActivatedBindingIntegrityTests(unittest.TestCase):
         self.assertEqual([],extension['crossings'])
         self.assertEqual([],extension['networks'])
         tag='# reviewedTerminalSpur.portugal-elvas-terminal-review='+extension['sourceSha256']
-        final_lines=asset.read_text().splitlines(keepends=True)
+        final_lines=prior_text.splitlines(keepends=True)
         oeiras_tag=f"# reviewedCorridor.{oeiras['reviewSha256']}={oeiras['sourceSha256']}\n"
         oeiras_events={str(x['edge']) for x in oeiras['crossings']}
         self.assertEqual(1,final_lines.count(oeiras_tag))
