@@ -1853,6 +1853,67 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     for(auto e:edges)text+="coverage;"+std::to_string(e)+";;;;;\n";
     return text;
   };
+  // A longer exterior fork is not a generic length exception.
+  // Independently certified entry lanes may split at a common node:
+  // one graph edge contains the crossing, the other ends immediately
+  // before the crossing on the parallel lane. Prove the same exterior
+  // local road, exact station identity and physical collection position
+  // before certifying the event-free branch as exterior.
+  std::map<E,const J*> certifiedGateRows;
+  for(const auto& row:candidates){
+    const auto e=row.at("graphWitness").at("edge").get<E>();
+    if(routeValidatedLanes.count(e)&&routeGates.count(e)&&accessProofs.at(e).closed)
+      certifiedGateRows.emplace(e,&row);
+  }
+  auto exteriorEntryFork=[&](E edge,E from,E to,E next,const std::string& expected)->J{
+    J result={{"proven",false}};
+    if(cuts.count(edge)||uncertain.count(edge)||!certifiedGateRows.count(next))return result;
+    const auto& actual=routeGates.at(next);
+    if(actual.role!="entry"||actual.from!=to||!events.count(next)||events.at(next).size()!=1)return result;
+    const auto& ev=events.at(next).front();
+    if(ev.id!=expected||ev.from!=to||ev.offset>.02)return result;
+    const auto& actualRow=*certifiedGateRows.at(next);
+    const auto& trace=actualRow.at("localTrace").at("before");
+    const auto exteriorRefs=trace.at("outsideRefs").get<Strings>();
+    if(!trace.at("outside").get<bool>()||trace.at("truncated").get<bool>()||
+       !trace.at("mainlines").empty()||exteriorRefs.empty())return result;
+    const auto length=graph.edge(edge).distanceDm/10.;
+    if(length<=100.||length>500.)return result;
+    const auto actualPoint=gatePoint(points.at(actualRow.at("osmNode").get<Id>()));
+    for(E peer=graph.offset(from);peer<graph.offset(from+1);++peer){
+      if(peer==edge||!certifiedGateRows.count(peer)||!events.count(peer)||events.at(peer).size()!=1)continue;
+      const auto& other=routeGates.at(peer);const auto& oe=events.at(peer).front();
+      if(other.role!="entry"||other.code!=actual.code||other.road!=actual.road||
+         oe.id!=expected||oe.from!=from||oe.to!=other.to||
+         std::abs(oe.offset-length)>2.0)continue;
+      const auto& peerRow=*certifiedGateRows.at(peer);
+      const auto& side=peerRow.at("localTrace").at("before");
+      if(!side.at("outside").get<bool>()||side.at("truncated").get<bool>()||
+         !side.at("mainlines").empty()||side.at("outsideRefs").get<Strings>()!=exteriorRefs)continue;
+      const auto& paid=peerRow.at("localTrace").at("after");
+      const auto& actualPaid=actualRow.at("localTrace").at("after");
+      if(paid.at("mainlineNodes")!=actualPaid.at("mainlineNodes"))continue;
+      const auto separation=metres(actualPoint,gatePoint(points.at(peerRow.at("osmNode").get<Id>())));
+      if(separation>50.)continue;
+      // The branch ends exactly at the independently witnessed gate,
+      // not at a paid mainline or another collection. Refuse any
+      // additional incoming or outgoing connection at this endpoint
+      // unless it is an already certified entry of the same identity.
+      bool safe=true;
+      for(E e=graph.offset(to);e<graph.offset(to+1);++e){
+        if(!graph.edge(e).allows(Profile::drive)||e==next)continue;
+        if(!certifiedGateRows.count(e)||!events.count(e)||events.at(e).size()!=1||
+          events.at(e).front().id!=expected||events.at(e).front().offset>.02)safe=false;
+      }
+      for(E i=reverseOffsets[to];i<reverseOffsets[size_t(to)+1];++i)
+        if(incoming[i].edge!=edge)safe=false;
+      if(!safe)continue;
+      return J{{"proven",true},{"peerEntryEdge",peer},{"actualEntryEdge",next},
+        {"peerEntryOffsetMeters",oe.offset},{"branchMeters",length},{"physicalGateSeparationMeters",separation},
+        {"exteriorRefs",exteriorRefs},{"sharedPaidMainlineNodes",paid.at("mainlineNodes")}};
+    }
+    return result;
+  };
   for(const auto& p:pairs){
     J row={{"entry",p.entry.code},{"exit",p.exit.code},{"road",p.entry.road},{"entryEdge",p.entry.edge},{"exitEdge",p.exit.edge}};
     auto trip=ordinaryRoute(graph.point(p.entry.from),graph.point(p.exit.to),1);
@@ -1894,15 +1955,20 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
       adjacent=before||after;
       bool noOtherEdges=(before&&i==0)||(after&&i+1==trip->legs.size());
       bool directedGate=before?trip->legs[i+1].from==leg.to:after&&trip->legs[i-1].to==leg.from;
-      // A stale toll flag may extend onto the short exterior link.
-      // Bound the exception to the route endpoint and actual observed
-      // crossing, a drivable motorway link under 100 m, with no known
-      // or unknown collection boundary or paid interval on this edge.
-      eligible=adjacent&&noOtherEdges&&directedGate&&actual->ticketCoverageComplete&&
+      // Preserve the established short-link policy. A longer entry
+      // branch requires the separate exact fork proof, not a wider
+      // radius or a price-only success. The same four-class replay
+      // and final filtered-candidate validation still apply.
+      J forkProof={{"proven",false}};
+      const bool baseEligible=adjacent&&noOtherEdges&&directedGate&&actual->ticketCoverageComplete&&
         (flags&2u)&&v.allows(Profile::drive)&&
         ((v.attributes>>24)&0x7fU)==1&&(rr.empty()||rr==Strings{p.entry.road})&&
         !unknown.count(missing)&&!events.count(missing)&&!intervals.count(missing)&&
-        !covered.count(missing)&&!routeInterior.count(missing)&&v.distanceDm>0&&v.distanceDm<=1000;
+        !covered.count(missing)&&!routeInterior.count(missing)&&v.distanceDm>0;
+      if(baseEligible&&before&&v.distanceDm>1000)
+        forkProof=exteriorEntryFork(missing,leg.from,leg.to,trip->legs[i+1].edge,expected.front());
+      eligible=baseEligible&&(v.distanceDm<=1000||forkProof.at("proven").get<bool>());
+      audit["exteriorEntryForkProof"]=forkProof;
       if(adjacent){
         audit["observedGateEdge"]=before?trip->legs[i+1].edge:trip->legs[i-1].edge;
         audit["observedGateEvent"]=before?expected.front():expected.back();
