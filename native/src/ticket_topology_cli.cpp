@@ -204,6 +204,41 @@ public:
 };
 struct State{std::set<std::string> labels;std::set<EdgeId> unknown;bool entry=false,exit=false;
   bool closed() const{return labels.size()==1&&!labels.count("outside")&&entry&&exit&&unknown.empty();}};
+// Iterative Tarjan: no recursive stack on the national graph. The
+// caller supplies the edge cuts and active weak components. The result
+// is diagnostic only; node reachability does not model turn restrictions.
+static constexpr uint32_t noScc=UINT32_MAX;
+template<class Active,class Begin,class End,class Target>
+static std::vector<uint32_t> directedScc(uint32_t n,Active active,Begin begin,End end,Target target){
+  std::vector<uint32_t> index(n,noScc),low(n,0),component(n,noScc),stack;
+  struct Frame{uint32_t node,next,end;};
+  std::vector<Frame> dfs;
+  uint32_t sequence=0;
+  auto discover=[&](uint32_t a){
+    index[a]=low[a]=sequence++;stack.push_back(a);
+    dfs.push_back({a,begin(a),end(a)});
+  };
+  for(uint32_t a=0;a<n;++a){
+    if(!active(a)||index[a]!=noScc)continue;
+    discover(a);
+    while(!dfs.empty()){
+      auto& f=dfs.back();auto v=f.node;
+      if(f.next<f.end){
+        auto e=f.next++;auto w=target(e);
+        if(w==noScc||!active(w))continue;
+        if(index[w]==noScc){discover(w);continue;}
+        if(component[w]==noScc)low[v]=std::min(low[v],index[w]);
+        continue;
+      }
+      if(low[v]==index[v]){
+        for(;;){auto w=stack.back();stack.pop_back();component[w]=v;if(w==v)break;}
+      }
+      dfs.pop_back();
+      if(!dfs.empty()){auto p=dfs.back().node;low[p]=std::min(low[p],low[v]);}
+    }
+  }
+  return component;
+}
 struct Anchor{EdgeId edge;uint32_t a,b;double start,end;std::string network;};
 static std::pair<std::string,std::string> ticket(const std::string& s){
   auto a=s.find(':'),b=s.find(':',a==std::string::npos?0:a+1);
@@ -240,7 +275,8 @@ static void topology(const atlas::Graph& graph,std::istream& in,std::ostream& ou
     if(unknown.count(i)||events.count(i))cuts.emplace(i,std::make_pair(a,e.target));else d.unite(a,e.target);
   }
   std::map<uint32_t,State> states;
-  auto mark=[&](uint32_t n,const std::string& label){states[d.root(n)].labels.insert(label);};
+  std::map<uint32_t,std::set<std::string>> labelSeeds;
+  auto mark=[&](uint32_t n,const std::string& label){states[d.root(n)].labels.insert(label);labelSeeds[n].insert(label);};
   for(auto a:anchors){
     double length=graph.edge(a.edge).distanceDm/10.;
     if(a.start<=1e-6)mark(a.a,a.network);
@@ -256,6 +292,47 @@ static void topology(const atlas::Graph& graph,std::istream& in,std::ostream& ou
     else{mark(a,network);mark(b,"outside");states[d.root(a)].exit=true;}
   }
   for(auto e:unknown){auto it=cuts.find(e);if(it!=cuts.end()){states[d.root(it->second.first)].unknown.insert(e);states[d.root(it->second.second)].unknown.insert(e);}}
+  // Decompose conflicting weak components after cutting collection
+  // boundaries. Report the label-bearing SCCs and actual connecting
+  // edges, without changing the existing conservative closure criterion.
+  std::set<uint32_t> conflictedRoots;
+  for(const auto& [r,s]:states)if(s.labels.size()>1)conflictedRoots.insert(r);
+  if(!conflictedRoots.empty()){
+    const auto n=graph.nodeCount();
+    std::vector<uint32_t> weak(n,noScc);
+    for(uint32_t a=0;a<n;++a){auto r=d.root(a);if(conflictedRoots.count(r))weak[a]=r;}
+    auto scc=directedScc(n,[&](uint32_t a){return weak[a]!=noScc;},
+      [&](uint32_t a){return graph.offset(a);},[&](uint32_t a){return graph.offset(a+1);},
+      [&](uint32_t i)->uint32_t{auto e=graph.edge(i);return e.allows(atlas::Profile::drive)&&!cuts.count(i)?e.target:noScc;});
+    struct Diagnostic{size_t count=0,nodes=0,bridges=0;std::vector<EdgeId> samples;};
+    std::map<uint32_t,Diagnostic> diagnostics;
+    std::map<uint32_t,std::map<uint32_t,std::set<std::string>>> seedLabels;
+    for(const auto& [a,labels]:labelSeeds)if(weak[a]!=noScc){
+      auto& dest=seedLabels[weak[a]][scc[a]];dest.insert(labels.begin(),labels.end());
+    }
+    for(uint32_t a=0;a<n;++a)if(weak[a]!=noScc){
+      auto& info=diagnostics[weak[a]];++info.nodes;
+      if(scc[a]==a)++info.count;
+      for(auto i=graph.offset(a);i<graph.offset(a+1);++i){
+        auto e=graph.edge(i);
+        if(!e.allows(atlas::Profile::drive)||cuts.count(i)||weak[e.target]!=weak[a]||scc[a]==scc[e.target])continue;
+        ++info.bridges;if(info.samples.size()<40)info.samples.push_back(i);
+      }
+    }
+    for(const auto& [r,info]:diagnostics){
+      out<<"{\"kind\":\"conflictScc\",\"component\":"<<r<<",\"nodes\":"<<info.nodes
+         <<",\"sccCount\":"<<info.count<<",\"crossSccEdges\":"<<info.bridges<<",\"sampleCrossSccEdges\":[";
+      bool comma=false;for(auto e:info.samples){if(comma)out<<',';comma=true;out<<e;}
+      out<<"],\"labelledSccs\":[";comma=false;
+      for(const auto& [id,labels]:seedLabels[r]){
+        if(comma)out<<',';comma=true;
+        out<<"{\"id\":"<<id<<",\"states\":[";bool sep=false;
+        for(const auto& label:labels){if(sep)out<<',';sep=true;out<<quoted(label);}
+        out<<"]}";
+      }
+      out<<"],\"diagnosticOnly\":true,\"turnRestrictionsEvaluated\":false}\n";
+    }
+  }
   // Multi-source directed BFS: every certified interior must be reachable
   // from a reviewed entry and able to reach a reviewed exit. Weak closure
   // alone cannot establish this property. Reverse traversal uses a compact
@@ -456,6 +533,14 @@ static void selfTest(){
   require(!gateOffset(line,way,2,*w,222.),"End boundary belongs to outgoing edge");
   Components c(5);c.unite(1,2);c.unite(2,3);
   require(c.root(1)==c.root(3)&&c.root(0)!=c.root(1),"Component split");
+  // 0<->1 -> 2<->3, with an isolated inactive node 4.
+  const std::vector<uint32_t> offsets{0,1,3,4,5,5},targets{1,0,2,3,2};
+  auto sc=directedScc(5,[](uint32_t a){return a!=4;},[&](uint32_t a){return offsets[a];},
+    [&](uint32_t a){return offsets[a+1];},[&](uint32_t e){return targets[e];});
+  require(sc[0]==sc[1]&&sc[2]==sc[3]&&sc[0]!=sc[2]&&sc[4]==noScc,"Directed SCC diagnostic");
+  auto cut=directedScc(5,[](uint32_t){return true;},[&](uint32_t a){return offsets[a];},
+    [&](uint32_t a){return offsets[a+1];},[&](uint32_t e){return e==1?noScc:targets[e];});
+  require(cut[0]!=cut[1]&&cut[2]==cut[3]&&cut[4]==4,"Directed SCC boundary cut");
   State s;s.labels.insert("brisa");s.entry=s.exit=true;require(s.closed(),"Closed ticket network");
   s.unknown.insert(1);require(!s.closed(),"Unknown crossing must block closure");s.unknown.clear();
   s.labels.insert("outside");require(!s.closed(),"Bypass must block closure");
