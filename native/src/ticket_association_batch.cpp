@@ -780,7 +780,8 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
   std::map<Id,Lane> directedPool;
   std::map<Id,Strings> directCodes;
   std::set<Id> reservedFixedNodes;
-  for(const auto& f:readJson(config/"portugal-fixed-facility-targets.json").at("facilities"))
+  const auto fixedReservationConfig=readJson(config/"portugal-fixed-facility-targets.json");
+  for(const auto& f:fixedReservationConfig.at("facilities"))
     for(const auto& l:f.at("lanes"))reservedFixedNodes.insert(l.at("node").get<Id>());
   auto hasOfficialRole=[&](const std::string& code,const std::string& road,const std::string& role){
     auto it=groups.find(code);if(it==groups.end())return false;
