@@ -160,7 +160,7 @@ std::optional<double> km(const std::string& s){
   if(s.empty()||!std::regex_match(s,std::regex(R"([0-9]+(?:\.[0-9]{3})*)")))return {};
   auto v=s;v.erase(std::remove(v.begin(),v.end(),'.'),v.end());return std::stod(v);
 }
-std::optional<double> corridorDistance(const Graph& graph,const std::set<E>& starts,const std::set<E>& goals,const std::string& ref,double limit){
+std::optional<double> corridorDistance(const Graph& graph,const std::set<E>& starts,const std::set<E>& goals,const std::string& ref,double limit,bool allowFlagless=false){
   if(starts.empty()||goals.empty()||limit>150000)return {};
   using Item=std::pair<double,E>;std::priority_queue<Item,std::vector<Item>,std::greater<Item>> q;
   std::unordered_map<E,double> best;for(auto s:starts){best[s]=0;q.push({0,s});}
@@ -170,7 +170,7 @@ std::optional<double> corridorDistance(const Graph& graph,const std::set<E>& sta
     if(best.size()>250000)return {};
     for(E i=graph.offset(a);i<graph.offset(a+1);++i){
       auto e=graph.edge(i);if(!e.allows(Profile::drive)||((e.attributes>>24)&0x7f)!=1)continue;
-      auto flags=graph.roadFlags(e.road);if((flags&2)||!(flags&4))continue;
+      auto flags=graph.roadFlags(e.road);if((flags&2)||(!(flags&4)&&!(allowFlagless&&flags==0)))continue;
       if(!refs(graph.road(e.road).ref).count(ref))continue;
       double next=d+e.distanceDm/10.;if(next>limit)continue;
       auto it=best.find(e.target);if(it==best.end()||next<it->second){best[e.target]=next;q.push({next,e.target});}
@@ -766,6 +766,128 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     l.code=code;l.evidence=method;
     byStation[code+":"+l.road].push_back(lanes.size());lanes.push_back(std::move(l));++sequenceAddedLanes;
   }
+  // P2: recover named station groups when projected DDIE coordinates
+  // contradict the original OSM collection name. Identity is confirmed
+  // against the published station registry and official chainage on an
+  // independent directed motorway path, not against a radius.
+  struct NamedGroup{
+    std::string road,code;
+    std::vector<Lane> members;
+    std::set<E> mainlineNodes;
+    bool entry=false,exit=false,exactCollection=false,conflict=false;
+  };
+  std::map<std::pair<std::string,std::string>,NamedGroup> namedGroups;
+  std::map<Id,Lane> directedPool;
+  std::map<Id,Strings> directCodes;
+  std::set<Id> reservedFixedNodes;
+  for(const auto& f:readJson(config/"portugal-fixed-facility-targets.json").at("facilities"))
+    for(const auto& l:f.at("lanes"))reservedFixedNodes.insert(l.at("node").get<Id>());
+  auto hasOfficialRole=[&](const std::string& code,const std::string& road,const std::string& role){
+    auto it=groups.find(code);if(it==groups.end())return false;
+    return std::any_of(it->second.begin(),it->second.end(),[&](const Device& d){
+      return d.role==role&&refs(d.road).count(road)>0&&bool(km(d.chainage));});
+  };
+  for(const auto& [n,p]:points){
+    if(reservedFixedNodes.count(n)||matches[n].size()!=1||!traces.count(n))continue;
+    const auto& t=traces.at(n);auto role=t.at("role").get<std::string>();if(role!="entry"&&role!="exit")continue;
+    const auto& paid=t.at(role=="entry"?"after":"before");auto roads=paid.at("mainlines").get<Strings>();
+    if(roads.size()!=1)continue;
+    const auto& v=matches[n].front();const auto& way=ways.at(v.at("sourceWay").get<Id>());
+    Lane l;l.node=n;l.edge=v.at("edge");l.from=v.at("fromNode");l.to=v.at("toNode");l.offset=v.at("offsetMeters");l.length=v.at("lengthMeters");
+    l.role=role;l.road=*roads.begin();l.pos=gatePoint(p);l.name=p.at("tags").value("name",std::string{});l.match=v;l.trace=t;
+    l.eligible=!known.count(n)&&!covered.count(l.edge)&&!events.count(l.edge)&&!uncertain.count(l.edge)&&edgeNodes[l.edge].size()==1&&l.offset>=0&&l.offset<l.length&&
+      (p.at("tags").value("barrier",std::string{})=="toll_booth"||p.at("tags").value("highway",std::string{})=="toll_gantry");
+    l.known=known.count(n)>0;
+    Strings codes;
+    for(const auto& [identity,station]:registry){
+      if(!starts(identity,std::string(network)+":")||!station.roles.count(role))continue;
+      auto code=identity.substr(identity.find(':')+1);
+      if(!hasOfficialRole(code,l.road,role))continue;
+      if(!directEvidence(station.names,p,way,role).empty())codes.insert(code);
+    }
+    if(l.known){
+      auto ev=split(known.at(n),':');
+      if(ev.size()!=3||ev[0]!=role||ev[1]!=network)continue;
+      codes={ev[2]};
+    }
+    directCodes[n]=codes;
+    directedPool.emplace(n,l);
+    if(codes.size()!=1)continue;
+    auto code=*codes.begin();l.code=code;
+    l.evidence=l.known?"previous_reviewed_identity":directEvidence(registry.at(std::string(network)+":"+code).names,p,way,role);
+    auto& g=namedGroups[{l.road,code}];g.road=l.road;g.code=code;
+    g.exactCollection|=l.known||l.evidence=="exact_collection_name";
+    if(!std::all_of(g.members.begin(),g.members.end(),[&](const Lane& a){return compatible(l,a);}))g.conflict=true;
+    g.members.push_back(l);
+  }
+  // Recover anonymous parallel lanes only where they are compatible with
+  // every named lane and with no other named station cluster.
+  std::map<Id,std::vector<std::pair<std::string,std::string>>> membership;
+  for(const auto& [n,l]:directedPool){
+    if(!l.eligible||!l.name.empty()||!directCodes.at(n).empty())continue;
+    for(const auto& [key,g]:namedGroups){
+      if(g.conflict||g.members.empty()||g.road!=l.road||!hasOfficialRole(g.code,g.road,l.role))continue;
+      if(!std::all_of(g.members.begin(),g.members.end(),[&](const Lane& a){return compatible(l,a);}))continue;
+      membership[n].push_back(key);
+    }
+  }
+  for(const auto& [n,choices]:membership)if(choices.size()==1){
+    auto& g=namedGroups.at(choices.front());auto l=directedPool.at(n);l.code=g.code;
+    if(std::all_of(g.members.begin(),g.members.end(),[&](const Lane& a){return compatible(l,a);}))g.members.push_back(std::move(l));
+    else g.conflict=true;
+  }
+  for(auto& [key,g]:namedGroups)for(const auto& l:g.members){
+    g.entry|=l.role=="entry";g.exit|=l.role=="exit";
+    const auto nodes=l.trace.at(l.role=="entry"?"after":"before").value("mainlineNodes",std::set<E>{});
+    g.mainlineNodes.insert(nodes.begin(),nodes.end());
+  }
+  auto stationChainage=[&](const NamedGroup& g)->std::optional<double>{
+    auto r=officialChainages.find(g.road);if(r==officialChainages.end())return {};
+    auto k=r->second.find(g.code);if(k==r->second.end()||k->second.empty()||*k->second.rbegin()-*k->second.begin()>300.)return {};
+    return (*k->second.begin()+*k->second.rbegin())*.5;
+  };
+  J namedGroupAudit=J::array();size_t namedAdded=0,namedCertifiedGroups=0;
+  for(auto& [key,g]:namedGroups){
+    auto chain=stationChainage(g);
+    if(g.conflict||!g.entry||!g.exit||!chain||g.mainlineNodes.empty())continue;
+    J corroboration=J::array();size_t anchors=0,reviewedAnchors=0;bool lower=false,upper=false;
+    for(const auto& [otherKey,other]:namedGroups){
+      if(key==otherKey||g.road!=other.road||other.conflict||!other.entry||!other.exit||other.mainlineNodes.empty()||!other.exactCollection)continue;
+      auto ck=stationChainage(other);if(!ck)continue;
+      const double gap=std::abs(*chain-*ck);if(gap<1000.||gap>110000.)continue;
+      auto tolerance=std::max(650.,gap*.06);
+      auto ab=corridorDistance(graph,g.mainlineNodes,other.mainlineNodes,g.road,gap+tolerance,true);
+      auto ba=corridorDistance(graph,other.mainlineNodes,g.mainlineNodes,g.road,gap+tolerance,true);
+      if(!ab||!ba||std::abs(*ab-gap)>tolerance||std::abs(*ba-gap)>tolerance)continue;
+      bool reviewed=std::any_of(other.members.begin(),other.members.end(),[](const Lane& l){return l.known;});
+      ++anchors;reviewedAnchors+=reviewed;lower|=*ck<*chain;upper|=*ck>*chain;
+      corroboration.push_back({{"station",other.code},{"officialDistanceMeters",gap},{"forwardMeters",*ab},{"reverseMeters",*ba},{"previouslyReviewed",reviewed}});
+    }
+    // A named exit destination alone needs two independent anchors on
+    // opposite sides. An exact collection name can use a reviewed
+    // anchor or the same two-anchor chainage check.
+    bool identityProven=(lower&&upper)||(g.exactCollection&&reviewedAnchors>0);
+    J ns=J::array();
+    if(identityProven)++namedCertifiedGroups;
+    for(auto l:g.members){
+      ns.push_back({{"osmNode",l.node},{"edge",l.edge},{"role",l.role},{"eligible",l.eligible},{"evidence",l.evidence}});
+      if(!identityProven||!l.eligible)continue;
+      auto it=std::find_if(lanes.begin(),lanes.end(),[&](const Lane& a){return a.node==l.node;});
+      if(it!=lanes.end()){
+        // Never replace a conflicting prior identity. A unique previous
+        // witness may be supplemented with the independent chainage.
+        if(it->code==g.code&&it->evidence.empty()&&!l.evidence.empty())it->evidence="named_group_and_official_bidirectional_chainage";
+        continue;
+      }
+      if(!l.evidence.empty())l.evidence="named_group_and_official_bidirectional_chainage";
+      l.choices=J::array({J({{"stationId",g.code},{"evidence","named_group_and_chainage"}})});
+      byStation[g.code+":"+g.road].push_back(lanes.size());lanes.push_back(std::move(l));++namedAdded;
+    }
+    namedGroupAudit.push_back({{"road",g.road},{"station",g.code},{"members",ns},{"exactCollectionName",g.exactCollection},
+      {"identityProven",identityProven},{"chainageMeters",*chain},{"corroboratingAnchors",corroboration},{"productionPromotion",false}});
+  }
+  writeJson(output/"named-group-chainage-audit.json",namedGroupAudit);
+  std::cout<<"NAMED_GROUP_CHAINAGE_AUDIT="<<J({{"groups",namedGroups.size()},{"identityProvenGroups",namedCertifiedGroups},{"newLanes",namedAdded},{"productionPromotion",false}}).dump()<<'\n';
   // Chainage comparisons use actual directed motorway paths, not straight
   // line distances. They are evidence only; a matching spacing does not
   // independently authorize a monetary event.
@@ -1738,8 +1860,39 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
         // without another gate, the other the named external access.
         // In particular a closed-system ramp cannot be relabeled as
         // fixed just because it connects to the same motorway.
-        if(open(before)&&clean(after,Strings{"local"}))role="exit";
-        else if(clean(before,Strings{"local"})&&open(after))role="entry";
+        auto localSide=[&](const J& side,const std::string& expectedRole){
+          if(clean(side,Strings{"local"}))return true;
+          if(!spec.contains("localAliasProof")||!clean(side,Strings{"foreign"}))return false;
+          const auto& alias=spec.at("localAliasProof");
+          const bool entry=expectedRole=="entry";
+          const auto lanes=alias.at(entry?"entryGateEdges":"exitGateEdges").get<std::set<E>>();
+          const auto terminals=alias.at(entry?"entryTerminals":"exitTerminals").get<std::set<E>>();
+          const auto peers=alias.at(entry?"localEntryPeers":"localExitPeers").get<std::set<E>>();
+          auto observed=side.at("otherCollectionEdges").get<std::set<E>>();
+          if(!lanes.count(e)||side.at("terminalEdges").get<std::set<E>>()!=terminals||
+             observed!=peers)return false;
+          if(tags.value("destination",std::string{})!=alias.at(entry?"entryDestination":"exitDestination").get<std::string>())return false;
+          if(!entry&&tags.value("destination:ref",std::string{})!=alias.at("exitDestinationRef").get<std::string>())return false;
+          // The paired original exit lanes independently label EN252;
+          // ensure those exact source-way identities and opposing local
+          // terminals still exist, even while checking an entry lane.
+          for(const auto& peer:facility.at("lanes")){
+            auto pe=peer.at("edge").get<E>();if(!alias.at("exitGateEdges").get<std::set<E>>().count(pe))continue;
+            auto pn=peer.at("node").get<Id>();
+            if(matches[pn].size()!=1||matches[pn].front().at("edge").get<E>()!=pe)return false;
+            const auto& pt=ways.at(matches[pn].front().at("sourceWay").get<Id>()).at("tags");
+            if(pt.value("destination:ref",std::string{})!=alias.at("exitDestinationRef").get<std::string>()||
+               pt.value("destination",std::string{})!=alias.at("exitDestination").get<std::string>())return false;
+          }
+          for(auto te:terminals){
+            auto v=graph.edge(te);auto cls=(v.attributes>>24)&0x7fU;
+            if(!v.allows(Profile::drive)||cls<3||cls>6||(graph.roadFlags(v.road)&6u)||cuts.count(te)||events.count(te))return false;
+          }
+          row["localAliasEvidence"]="exact_paired_exterior_terminals_and_original_EN252_exit";
+          return true;
+        };
+        if(open(before)&&localSide(after,"exit"))role="exit";
+        else if(localSide(before,"entry")&&open(after))role="entry";
         else {
           row["status"]="open_closed_boundary_not_separated";rows.push_back(row);continue;
         }

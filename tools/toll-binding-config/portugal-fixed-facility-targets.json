@@ -204,7 +204,7 @@
         2.5,
         2.75
       ],
-      "identityEvidence": "Historical DDIE 1201 near Pinhal Novo; two exit approaches, two entry approaches and distinct Pinhal Novo PV. Need independent proof of which side is the fixed system. Official open-system section is independently identified; the C++ proof must classify both directed sides and exclude the closed-system side. No lane is accepted by the historical device code alone.",
+      "identityEvidence": "Historical DDIE 1201 near Pinhal Novo; two exit approaches, two entry approaches and distinct Pinhal Novo PV. Need independent proof of which side is the fixed system. Official open-system section is independently identified; the C++ proof must classify both directed sides and exclude the closed-system side. No lane is accepted by the historical device code alone. Audit 48450641544 identified the two paired unnamed local terminals, the exact four ramp gates toward the open section, and separate closed-side/mainline gates. Require the exact original destination tags and exterior component witness; do not treat arbitrary foreign roads as local.",
       "allowCandidate": true,
       "lanes": [
         {
@@ -271,7 +271,42 @@
         ],
         "minOpenMeters": 850,
         "source": "IMT A12 Montijo / Pinhal Novo 10.2 km, separate from Pinhal Novo / A2 junction; retained directed lane geometry.",
-        "sourceUrl": "https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/"
+        "sourceUrl": "https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/",
+        "localAliasProof": {
+          "entryTerminals": [
+            5244191,
+            6211476
+          ],
+          "exitTerminals": [
+            5244212,
+            6211460
+          ],
+          "entryGateEdges": [
+            6500,
+            6501
+          ],
+          "exitGateEdges": [
+            6495,
+            6496
+          ],
+          "localEntryPeers": [
+            6495,
+            6496,
+            104356,
+            4139942
+          ],
+          "localExitPeers": [
+            6500,
+            6501,
+            4139945,
+            4139946
+          ],
+          "entryDestination": "Lisboa;Montijo",
+          "exitDestination": "Pinhal Novo",
+          "exitDestinationRef": "EN 252",
+          "evidenceRun": 48450641544,
+          "scope": "Exact graph-bound unnamed exterior terminal pair from audit; original exit ways identify EN 252. Opposite local access and all collection boundaries must be preserved."
+        }
       }
     }
   ]
