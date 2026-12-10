@@ -235,9 +235,23 @@ if __name__=="__main__":
     if a.pbf is None:
         pbf=Path("/tmp/atlas-a41-portugal.osm.pbf")
         md5=Path("/tmp/atlas-a41-portugal.md5")
-        download(SOURCE+".md5",md5,4096);expected=md5.read_text().split()[0]
-        require(bool(re.fullmatch("[a-f0-9]{32}",expected)),"Invalid source checksum")
-        download(SOURCE,pbf,1500*1024*1024)
-        with pbf.open("rb") as f:require(hashlib.file_digest(f,"md5").hexdigest()==expected,"Source changed during download")
+        # Geofabrik rotates the latest extract and its checksum independently.
+        # Retry the complete pair; never accept an unchecked or mixed snapshot.
+        import time
+        for attempt in range(3):
+            try:
+                download(SOURCE+".md5",md5,4096)
+                expected=md5.read_text().split()[0]
+                require(bool(re.fullmatch("[a-f0-9]{32}",expected)),"Invalid source checksum")
+                download(SOURCE,pbf,1500*1024*1024)
+                with pbf.open("rb") as f:actual=hashlib.file_digest(f,"md5").hexdigest()
+                require(actual==expected,"Source changed during download")
+                break
+            except (OSError,ValueError,IndexError) as error:
+                pbf.unlink(missing_ok=True)
+                md5.unlink(missing_ok=True)
+                if attempt==2:raise
+                print(f"A41 source attempt {attempt+1}/3 failed: {error}; retrying complete snapshot",flush=True)
+                time.sleep(10*(attempt+1))
     else:pbf=a.pbf
     run(a.graph,pbf,a.output)
