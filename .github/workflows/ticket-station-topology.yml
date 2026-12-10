@@ -17,6 +17,7 @@ on:
       - 'tools/toll-binding-config/portugal-ticket-corridor-sequences.json'
       - 'tools/toll-binding-config/portugal-fixed-facility-targets.json'
       - 'tools/toll-binding-config/portugal-north-station-pilot.json'
+      - 'tools/toll-binding-config/portugal-station-recovery.json'
       - 'native/CMakeLists.txt'
       - 'tools/compile-national-ticket-bindings.py'
       - 'tools/test_ticket_network_topology.py'
@@ -144,6 +145,43 @@ jobs:
           cp ticket-topology/extended-station-pilot/Portugal.north-pilot-fares.csv "$fares"
           python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/extended-station-pilot/matrix
           python3 tools/verify-national-toll-random.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/extended-station-pilot/random --expanded
+      - name: Audit isolated directed station recovery and scoped identity aliases
+        if: ${{ !cancelled() }}
+        run: |
+          binding=android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
+          fares=android/native-app/src/main/assets/toll-fares/Portugal.csv
+          test -f ticket-topology/north-pilot/mainland.certified-release-candidate.csv
+          git show HEAD:"$binding" > "$binding"
+          git show HEAD:"$fares" > "$fares"
+          mkdir -p ticket-topology/station-recovery
+          cp -a ticket-topology/official-ddie ticket-topology/station-recovery/
+          ATLAS_NORTH_STATION_PILOT=1 ATLAS_EXTENDED_STATION_PILOT=1 ATLAS_RECOVERY_STATION_PILOT=1 /tmp/atlas-ticket-proof/atlas_ticket_topology --batch .native-gps-routing . /tmp/atlas-pinned-ticket-evidence ticket-topology/station-recovery
+          test -f ticket-topology/station-recovery/mainland.certified-release-candidate.csv
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          root = Path('ticket-topology')
+          new = root / 'station-recovery'
+          old = root / 'extended-station-pilot'
+          if not (old / 'mainland.certified-release-candidate.csv').exists():
+              old = root / 'north-pilot'
+          def rows(p):
+              return {r for r in p.read_text().splitlines() if r.startswith(('coverage;', 'crossing;', 'network;'))}
+          prior = rows(old / 'mainland.certified-release-candidate.csv')
+          expanded = rows(new / 'mainland.certified-release-candidate.csv')
+          if prior - expanded:
+              raise SystemExit(f'Station recovery removed {len(prior - expanded)} previously certified binding rows')
+          a = json.loads((old / 'national-release-coverage.json').read_text())['candidate']
+          b = json.loads((new / 'national-release-coverage.json').read_text())['candidate']
+          for k in ('stationsWithAllPublishedRoles', 'mappedEntryIdentities', 'mappedExitIdentities', 'addressablePublishedFarePairs'):
+              if b[k] < a[k]:
+                  raise SystemExit(f'Station recovery regression: {k}: {a[k]} -> {b[k]}')
+          print('STATION_RECOVERY_REGRESSION_GUARD=' + json.dumps({'retainedRows':len(prior), 'newRows':len(expanded-prior), 'previous':a, 'expanded':b}))
+          PY
+          cp ticket-topology/station-recovery/mainland.certified-release-candidate.csv "$binding"
+          cp ticket-topology/station-recovery/Portugal.north-pilot-fares.csv "$fares"
+          python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/station-recovery/matrix
+          python3 tools/verify-national-toll-random.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/station-recovery/random --expanded
       - uses: actions/upload-artifact@v4
         if: always()
         with:

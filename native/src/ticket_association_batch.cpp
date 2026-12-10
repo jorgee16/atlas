@@ -347,6 +347,8 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
   const bool northPilot=pilotEnv&&std::string(pilotEnv)=="1";
   const char* extensionEnv=std::getenv("ATLAS_EXTENDED_STATION_PILOT");
   const bool extendedPilot=northPilot&&extensionEnv&&std::string(extensionEnv)=="1";
+  const char* recoveryEnv=std::getenv("ATLAS_RECOVERY_STATION_PILOT");
+  const bool recoveryPilot=northPilot&&recoveryEnv&&std::string(recoveryEnv)=="1";
   const auto baseFareText=read(assets/"toll-fares/Portugal.csv");
   auto candidateFareText=baseFareText;
   J pilotConfig=J::object();
@@ -623,6 +625,82 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
   }
   check(controls==25&&roles==371,"Pinned directed-role regression");
   writeJson(output/"reviewed-offset-reconciliation.json",reviewedOffsetAudit);
+  J recoveryConfig=J::object();
+  if(recoveryPilot){
+    recoveryConfig=readJson(config/"portugal-station-recovery.json");
+    check(recoveryConfig.at("schemaVersion")==1&&recoveryConfig.at("country")=="Portugal"&&
+      recoveryConfig.at("year")==2026&&recoveryConfig.at("status")=="candidate-only","Wrong recovery evidence");
+    const auto fixedConfig=readJson(config/"portugal-fixed-facility-targets.json");
+    std::set<Id> fixedNodes;
+    for(const auto& f:fixedConfig.at("facilities"))for(const auto& l:f.at("lanes"))fixedNodes.insert(l.at("node").get<Id>());
+    auto mainSide=[](const J& side){
+      return side.at("mainlines").size()==1&&!side.at("outside").get<bool>()&&
+        !side.at("truncated").get<bool>()&&side.at("paidOnly").get<bool>();
+    };
+    auto retrySide=[](const J& side){
+      return side.at("mainlines").empty()&&side.at("truncated").get<bool>();
+    };
+    std::ostringstream retry;
+    for(auto e:cuts)retry<<"B "<<e<<'\n';
+    std::map<Id,std::string> requested;
+    for(const auto& [n,t]:traces){
+      if(t.at("role")!=""||known.count(n)||fixedNodes.count(n)||matches[n].size()!=1)continue;
+      const auto& v=matches[n].front();auto e=v.at("edge").get<E>();const auto g=graph.edge(e);
+      if(uncertain.count(e)||covered.count(e)||events.count(e)||edgeNodes[e].size()!=1||
+        ((g.attributes>>24)&0x7fU)!=1||!(graph.roadFlags(g.road)&2u))continue;
+      const auto& before=t.at("before");const auto& after=t.at("after");
+      std::string role;
+      if(retrySide(before)&&mainSide(after))role="entry";
+      if(mainSide(before)&&retrySide(after))role="exit";
+      if(role.empty())continue;
+      retry<<"R "<<n<<' '<<e<<' '<<v.at("fromNode").get<E>()<<' '<<v.at("toNode").get<E>()<<'\n';
+      requested.emplace(n,role);
+    }
+    J audit=J::array();size_t recovered=0;
+    if(!requested.empty())for(const auto& t:runStep(graph,stations,output,"station-role-recovery",retry.str())){
+      auto n=t.at("node").get<Id>();const auto& old=traces.at(n);auto role=requested.at(n);
+      const auto paidKey=role=="entry"?"after":"before",outsideKey=role=="entry"?"before":"after";
+      const auto& paid=t.at(paidKey);const auto& outside=t.at(outsideKey);
+      // The paid-side witness must remain exactly the same, and the
+      // previously truncated exterior must close without any mainline.
+      // No new station ID, fare or graph coverage is created here.
+      bool valid=t.at("role")==role&&paid==old.at(paidKey)&&outside.at("outside").get<bool>()&&
+        outside.at("mainlines").empty()&&!outside.at("truncated").get<bool>();
+      auto oldRefs=old.at(outsideKey).at("outsideRefs").get<Strings>();
+      auto newRefs=outside.at("outsideRefs").get<Strings>();
+      if(!std::includes(newRefs.begin(),newRefs.end(),oldRefs.begin(),oldRefs.end()))valid=false;
+      audit.push_back({{"osmNode",n},{"edge",t.at("edge")},{"previous",old},{"retry",t},
+        {"directionRecovered",valid},{"productionPromotion",false}});
+      if(valid){traces[n]=t;++recovered;}
+    }
+    writeJson(output/"station-role-recovery-audit.json",audit);
+    std::cout<<"STATION_ROLE_RECOVERY_AUDIT="<<J({{"attempted",requested.size()},{"recoveredDirections",recovered},{"productionPromotion",false}}).dump()<<'\n';
+  }
+  J aliasAudit=J::array();
+  auto reviewedAlias=[&](const Lane& l,const J& point,const J& way)->std::string{
+    if(!recoveryPilot||l.role!="exit"||!l.eligible||l.known)return "";
+    const auto& tags=way.at("tags");
+    if(tags.value("oneway",std::string{})!="yes"||tags.value("highway",std::string{})!="motorway_link"||
+       !point.at("tags").value("name",std::string{}).empty())return "";
+    // The existing unique coordinate + official-role filter has already
+    // selected this code. Bind the independent spelling exception only
+    // to the observed source way and exterior road, not to other
+    // destinations with similar words.
+    for(const auto& alias:recoveryConfig.at("aliases")){
+      if(alias.at("road")!=l.road||alias.at("code")!=l.code||
+        tags.value("destination",std::string{})!=alias.at("destination").get<std::string>()||
+        tags.value("destination:ref",std::string{})!=alias.at("destinationRef").get<std::string>()||
+        !l.trace.at("after").at("outsideRefs").get<Strings>().count(alias.at("exteriorRef").get<std::string>()))continue;
+      for(const auto& n:alias.at("nodes")){
+        if(n.at("node").get<Id>()!=l.node||n.at("way")!=l.match.at("sourceWay"))continue;
+        aliasAudit.push_back({{"osmNode",l.node},{"edge",l.edge},{"station",l.code},{"road",l.road},
+          {"sourceWay",l.match.at("sourceWay")},{"officialCandidates",l.choices},{"sourceDestination",alias.at("destination")},
+          {"exteriorRef",alias.at("exteriorRef")},{"productionPromotion",false}});
+        return "reviewed_scoped_exit_alias";
+      }
+    }
+    return "";
+  };
   std::vector<Lane> lanes;J rejected=J::array();
   std::map<std::string,std::vector<size_t>> byStation;
   for(auto& [n,p]:points){
@@ -650,7 +728,12 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     if(l.known)l.evidence="previous_reviewed_identity";
     l.eligible=!known.count(n)&&!covered.count(e)&&!events.count(e)&&!uncertain.count(e)&&edgeNodes[e].size()==1&&l.offset>=0&&l.offset<l.length&&
       (p.at("tags").value("barrier",std::string{})=="toll_booth"||p.at("tags").value("highway",std::string{})=="toll_gantry");
+    if(l.evidence.empty())l.evidence=reviewedAlias(l,p,ways.at(v.at("sourceWay").get<Id>()));
     byStation[code+":"+l.road].push_back(lanes.size());lanes.push_back(std::move(l));
+  }
+  if(recoveryPilot){
+    writeJson(output/"station-reviewed-alias-audit.json",aliasAudit);
+    std::cout<<"STATION_REVIEWED_ALIAS_AUDIT="<<J({{"matchedExitLanes",aliasAudit.size()},{"productionPromotion",false}}).dump()<<'\n';
   }
   // Sequence evidence is computed from all directed physical lanes,
   // including ones rejected by the old coordinate-only identity filter.
