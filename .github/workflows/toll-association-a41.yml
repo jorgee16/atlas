@@ -1,6 +1,11 @@
 name: A41 toll association evidence
 on:
   workflow_dispatch:
+    inputs:
+      refresh_source:
+        description: 'Audit latest Geofabrik source instead of replaying the immutable reviewed snapshot'
+        type: boolean
+        default: false
   pull_request:
     types: [opened, synchronize, reopened]
     paths:
@@ -30,10 +35,16 @@ jobs:
         run: python3 tools/prepare-native-gps-replay.py
       - name: Locate all retained national candidates on actual graph vertices
         run: python3 tools/audit-national-collection-geometry.py --graph .native-gps-routing --output a41-evidence/national-collection-geometry.json
-      - name: Collect source geometry and compile candidate binding
+      - name: Reproduce reviewed geometry and compile candidate binding
+        env:
+          REFRESH_SOURCE: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_source }}
         run: |
-          python3 -m pip install 'osmium==4.1.1'
-          python3 tools/prepare-a41-binding-candidate.py --graph .native-gps-routing --output a41-evidence
+          if [ "$REFRESH_SOURCE" = true ]; then
+            python3 -m pip install 'osmium==4.1.1'
+            python3 tools/prepare-a41-binding-candidate.py --graph .native-gps-routing --output a41-evidence
+          else
+            python3 tools/prepare-a41-binding-candidate.py --retained --graph .native-gps-routing --output a41-evidence
+          fi
       - name: Validate fare fixtures on the distributed graph
         run: |
           cmake -S native -B /tmp/atlas-a41-proof -DCMAKE_BUILD_TYPE=Release

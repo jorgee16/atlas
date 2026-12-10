@@ -159,6 +159,28 @@ def same_graph_bindings(candidate, shipped):
             and {str(edge) for edge in candidate["edgeWitnesses"]} == shipped["edgeWitnesses"].keys())
 
 
+def retained_capture():
+    """Replay the immutable original geometry of the adopted A41 stage."""
+    source_path=CONFIG/"portugal-a41-fixed.source.json"
+    review=json.loads((CONFIG/"portugal-a41-fixed.json").read_text())
+    require(review["reviewed"] is True and review["country"]=="Portugal","Invalid retained A41 review")
+    require(sha(source_path)==review["sourceSha256"],"Retained A41 geometry hash mismatch")
+    source=json.loads(source_path.read_text())
+    require(source["country"]=="Portugal" and source["schemaVersion"]==1,"Invalid retained A41 source")
+    ways={w["id"]:w for w in source["ways"]}
+    coordinates={int(n):p for n,p in source["coordinates"].items()}
+    gates={g["id"]:g for g in source["chargeCandidates"]}
+    require(len(ways)==len(source["ways"]) and len(gates)==len(source["chargeCandidates"]),"Duplicate retained geometry identity")
+    require(set(ways)==set(review["wayIds"]) and set(gates)=={int(n) for n in review["chargePoints"]},"Retained A41 review scope differs")
+    for w in ways.values():
+        tags=w["tags"]
+        refs={re.sub(r"\s+","",x).upper() for x in re.split("[;,/]",tags.get("ref",""))}
+        require("A41" in refs and tags.get("highway")=="motorway" and tags.get("oneway")=="yes","Invalid retained directed motorway")
+        require(tags.get("access") not in ("private","no") and tags.get("motor_vehicle") not in ("private","no"),"Restricted retained motorway")
+        require(set(w["nodes"])<=coordinates.keys(),"Incomplete retained geometry")
+    return ways,coordinates,gates,source["sourceSha256"]
+
+
 def run(graph,pbf,output):
     output.mkdir(parents=True,exist_ok=True)
     config=json.loads((CONFIG/"portugal-a41-device-candidates.json").read_text())
@@ -169,7 +191,12 @@ def run(graph,pbf,output):
         (l for l in (ASSETS/"toll-charges/Portugal.csv").read_text().splitlines() if not l.startswith("#")),delimiter=";")}
     points=check_identities(config,census,tariffs)
     approved={n for s in config["stations"] for n in s["nodes"]}
-    ways,coordinates,gates=capture(pbf,approved)
+    if pbf is None:
+        ways,coordinates,gates,source_digest=retained_capture()
+        require(set(gates)==approved,"Retained physical candidates differ")
+    else:
+        ways,coordinates,gates=capture(pbf,approved)
+        source_digest=sha(pbf)
     for n in approved:
         require(metres((points[n]["lat"],points[n]["lon"]),coordinates[n])<=2,
                 f"Collection point {n} has moved since retained source; review historical geometry")
@@ -177,7 +204,7 @@ def run(graph,pbf,output):
     # This file is a *candidate* compiler input. Reviewed=True enables the
     # geometry verifier only in the isolated audit directory; no shipped file
     # is modified, and promotion requires independent review of the artifact.
-    source=dict(schemaVersion=1,country="Portugal",source=SOURCE,sourceSha256=sha(pbf),
+    source=dict(schemaVersion=1,country="Portugal",source=SOURCE,sourceSha256=source_digest,
         attribution="OpenStreetMap contributors, ODbL; Geofabrik extract",
         ways=chosen,coordinates={str(n):coordinates[n] for n in sorted(nodes)},
         chargeCandidates=[gates[n] for n in sorted(approved)])
@@ -229,10 +256,14 @@ if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--graph",type=Path,required=True)
     p.add_argument("--output",type=Path,required=True)
-    p.add_argument("--pbf",type=Path)
+    mode=p.add_mutually_exclusive_group()
+    mode.add_argument("--pbf",type=Path)
+    mode.add_argument("--retained",action="store_true",help="Reproduce the reviewed source snapshot without live OSM download")
     a=p.parse_args()
     a.output.mkdir(parents=True,exist_ok=True)
-    if a.pbf is None:
+    if a.retained:
+        pbf=None
+    elif a.pbf is None:
         pbf=Path("/tmp/atlas-a41-portugal.osm.pbf")
         md5=Path("/tmp/atlas-a41-portugal.md5")
         # Geofabrik rotates the latest extract and its checksum independently.

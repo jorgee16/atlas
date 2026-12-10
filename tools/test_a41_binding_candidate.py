@@ -21,6 +21,15 @@ class CandidateTests(unittest.TestCase):
         config["stations"][5]["prices"][0]=.35 # stale OSM Alfena Este amount
         with self.assertRaises(ValueError):a41.check_identities(config,census,tariffs)
 
+    def test_retained_snapshot_reproduces_directional_identity(self):
+        config=json.loads((a41.CONFIG/"portugal-a41-device-candidates.json").read_text())
+        review=json.loads((a41.CONFIG/"portugal-a41-fixed.json").read_text())
+        ways,coordinates,gates,_=a41.retained_capture()
+        chosen,nodes,identities,measurements=a41.directed_witness(config,ways,coordinates,gates)
+        self.assertEqual(set(review["wayIds"]),{w["id"] for w in chosen})
+        self.assertEqual(review["chargePoints"],{str(x["osmNode"]):x["chargeId"] for x in identities})
+        self.assertEqual(12,len(measurements))
+
     def test_directed_path_never_uses_reverse_or_long_detour(self):
         graph={1:[(2,100,10)],2:[(3,200,11)],3:[(4,10000,12)]}
         self.assertEqual((300,{10,11}),a41.mainline_path(graph,1,3))
