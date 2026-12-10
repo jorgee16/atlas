@@ -1310,23 +1310,38 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     ordinaryExact+=ok;ordinaryAudit.push_back(row);
     if(ok||actual->unreviewedEdges.size()!=1)continue;
     const auto missing=actual->unreviewedEdges.front();
-    // Only the immediate exterior side of the observed directed gate.
-    // No blanket expansion around station coordinates, no unknown
-    // collection boundary, no previously paid interval, no paid flag.
+    // Only the immediate exterior side of the actual directed gate.
+    // Ordinary routing may choose another lane of the same station.
+    // Its observed crossing identity, not the forced-lane edge ID,
+    // determines the boundary. An old toll flag alone is not a charge.
     J audit={{"entry",p.entry.code},{"exit",p.exit.code},{"road",p.entry.road},{"edge",missing}};
     bool adjacent=false,eligible=false;
+    const auto traversals=traversalsOf(*trip);
+    auto isActualGate=[&](size_t i,const std::string& id){
+      auto single=mergedMatcher.match(digests,"Portugal",{traversals.at(i)},nullptr,&graph);
+      return single&&single->complete&&single->chargeIds==std::vector<std::string>{id};
+    };
     for(size_t i=0;i<trip->legs.size();++i){
       const auto& leg=trip->legs[i];if(leg.edge!=missing)continue;
       auto v=graph.edge(missing);auto flags=graph.roadFlags(v.road);auto rr=refs(leg.road.ref);
-      bool before=i+1<trip->legs.size()&&trip->legs[i+1].edge==p.entry.edge;
-      bool after=i>0&&trip->legs[i-1].edge==p.exit.edge;
+      bool before=i==0&&i+1<trip->legs.size()&&isActualGate(i+1,expected.front());
+      bool after=i>0&&i+1==trip->legs.size()&&isActualGate(i-1,expected.back());
       adjacent=before||after;
       bool noOtherEdges=(before&&i==0)||(after&&i+1==trip->legs.size());
       bool directedGate=before?trip->legs[i+1].from==leg.to:after&&trip->legs[i-1].to==leg.from;
-      eligible=adjacent&&noOtherEdges&&directedGate&&!(flags&4u)&&(flags&2u)&&
+      // A stale toll flag may extend onto the short exterior link.
+      // Bound the exception to the route endpoint and actual observed
+      // crossing, a drivable motorway link under 100 m, with no known
+      // or unknown collection boundary or paid interval on this edge.
+      eligible=adjacent&&noOtherEdges&&directedGate&&actual->ticketCoverageComplete&&
+        (flags&2u)&&v.allows(Profile::drive)&&
         ((v.attributes>>24)&0x7fU)==1&&(rr.empty()||rr==Strings{p.entry.road})&&
         !unknown.count(missing)&&!events.count(missing)&&!intervals.count(missing)&&
-        !covered.count(missing)&&!routeInterior.count(missing)&&v.distanceDm<=5000;
+        !covered.count(missing)&&!routeInterior.count(missing)&&v.distanceDm>0&&v.distanceDm<=1000;
+      if(adjacent){
+        audit["observedGateEdge"]=before?trip->legs[i+1].edge:trip->legs[i-1].edge;
+        audit["observedGateEvent"]=before?expected.front():expected.back();
+      }
       audit["from"]=leg.from;audit["to"]=leg.to;audit["ref"]=leg.road.ref;audit["name"]=leg.road.name;
       audit["flags"]=flags;audit["roadClass"]=(v.attributes>>24)&0x7fU;
       audit["lengthMeters"]=v.distanceDm/10.;audit["adjacentToExpectedGate"]=adjacent;
