@@ -784,9 +784,17 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
   for(const auto& f:fixedReservationConfig.at("facilities"))
     for(const auto& l:f.at("lanes"))reservedFixedNodes.insert(l.at("node").get<Id>());
   auto hasOfficialRole=[&](const std::string& code,const std::string& road,const std::string& role){
-    auto it=groups.find(code);if(it==groups.end())return false;
-    return std::any_of(it->second.begin(),it->second.end(),[&](const Device& d){
-      return d.role==role&&refs(d.road).count(road)>0&&bool(km(d.chainage));});
+    auto it=groups.find(code);
+    if(it!=groups.end()&&std::any_of(it->second.begin(),it->second.end(),[&](const Device& d){
+      return d.role==role&&refs(d.road).count(road)>0&&bool(km(d.chainage));}))return true;
+    // Ascendi and some other operators publish named stations, not
+    // individual lane directions. The fare registry establishes that
+    // a role exists; the directed graph trace establishes the role of
+    // the physical lane. Neither is sufficient independently.
+    const auto r=officialChainages.find(road);
+    const auto id=registry.find(std::string(network)+":"+code);
+    return supplementalNamed.count({road,code})&&id!=registry.end()&&id->second.roles.count(role)&&
+      r!=officialChainages.end()&&r->second.count(code)&&!r->second.at(code).empty();
   };
   for(const auto& [n,p]:points){
     if(reservedFixedNodes.count(n)||matches[n].size()!=1||!traces.count(n))continue;
@@ -847,48 +855,111 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     auto k=r->second.find(g.code);if(k==r->second.end()||k->second.empty()||*k->second.rbegin()-*k->second.begin()>300.)return {};
     return (*k->second.begin()+*k->second.rbegin())*.5;
   };
-  J namedGroupAudit=J::array();size_t namedAdded=0,namedCertifiedGroups=0;
+  // A pairwise cache avoids recomputing the same directed mainline
+  // distances for every triangle. Two matching distances from a target
+  // are not enough: the two independent anchor groups must also agree
+  // with each other, and each must have its own original name witness.
+  using NamedKey=std::pair<std::string,std::string>;
+  struct NamedSpacing{double expected,forward,reverse;};
+  std::map<std::pair<NamedKey,NamedKey>,std::optional<NamedSpacing>> namedSpacingCache;
+  auto spacing=[&](const NamedKey& ka,const NamedKey& kb)->std::optional<NamedSpacing>{
+    if(ka==kb||ka.first!=kb.first)return {};
+    const auto key=std::make_pair(ka,kb);
+    auto cached=namedSpacingCache.find(key);
+    if(cached!=namedSpacingCache.end())return cached->second;
+    const auto& a=namedGroups.at(ka);const auto& b=namedGroups.at(kb);
+    auto ac=stationChainage(a),bc=stationChainage(b);
+    std::optional<NamedSpacing> result;
+    if(ac&&bc&&!a.conflict&&!b.conflict&&a.entry&&a.exit&&b.entry&&b.exit&&
+       !a.mainlineNodes.empty()&&!b.mainlineNodes.empty()){
+      const double gap=std::abs(*ac-*bc);
+      if(gap>=1000.&&gap<=110000.){
+        const auto tolerance=std::max(650.,gap*.06);
+        auto ab=corridorDistance(graph,a.mainlineNodes,b.mainlineNodes,a.road,gap+tolerance,true);
+        auto ba=corridorDistance(graph,b.mainlineNodes,a.mainlineNodes,a.road,gap+tolerance,true);
+        if(ab&&ba&&std::abs(*ab-gap)<=tolerance&&std::abs(*ba-gap)<=tolerance)
+          result=NamedSpacing{gap,*ab,*ba};
+      }
+    }
+    namedSpacingCache.emplace(key,result);
+    namedSpacingCache.emplace(std::make_pair(kb,ka),result?
+      std::optional<NamedSpacing>{NamedSpacing{result->expected,result->reverse,result->forward}}:std::nullopt);
+    return result;
+  };
+  auto hasIndependentName=[](const NamedGroup& g){
+    return std::any_of(g.members.begin(),g.members.end(),[](const Lane& l){
+      return l.known||l.evidence=="exact_collection_name"||l.evidence=="exact_exit_destination_or_ref";
+    });
+  };
+  J namedGroupAudit=J::array();size_t namedAdded=0,namedCorrected=0,namedCertifiedGroups=0;
+  std::map<std::string,size_t> namedNewByRoad;
   for(auto& [key,g]:namedGroups){
     auto chain=stationChainage(g);
     if(g.conflict||!g.entry||!g.exit||!chain||g.mainlineNodes.empty())continue;
-    J corroboration=J::array();size_t anchors=0,reviewedAnchors=0;bool lower=false,upper=false;
+    J corroboration=J::array(),triangles=J::array();size_t reviewedAnchors=0;
+    std::vector<NamedKey> anchors;
+    bool lower=false,upper=false;
     for(const auto& [otherKey,other]:namedGroups){
-      if(key==otherKey||g.road!=other.road||other.conflict||!other.entry||!other.exit||other.mainlineNodes.empty()||!other.exactCollection)continue;
-      auto ck=stationChainage(other);if(!ck)continue;
-      const double gap=std::abs(*chain-*ck);if(gap<1000.||gap>110000.)continue;
-      auto tolerance=std::max(650.,gap*.06);
-      auto ab=corridorDistance(graph,g.mainlineNodes,other.mainlineNodes,g.road,gap+tolerance,true);
-      auto ba=corridorDistance(graph,other.mainlineNodes,g.mainlineNodes,g.road,gap+tolerance,true);
-      if(!ab||!ba||std::abs(*ab-gap)>tolerance||std::abs(*ba-gap)>tolerance)continue;
+      if(key==otherKey||!hasIndependentName(other))continue;
+      auto ck=stationChainage(other);auto witness=spacing(key,otherKey);
+      if(!ck||!witness)continue;
       bool reviewed=std::any_of(other.members.begin(),other.members.end(),[](const Lane& l){return l.known;});
-      ++anchors;reviewedAnchors+=reviewed;lower|=*ck<*chain;upper|=*ck>*chain;
-      corroboration.push_back({{"station",other.code},{"officialDistanceMeters",gap},{"forwardMeters",*ab},{"reverseMeters",*ba},{"previouslyReviewed",reviewed}});
+      anchors.push_back(otherKey);reviewedAnchors+=reviewed;
+      if(other.exactCollection){lower|=*ck<*chain;upper|=*ck>*chain;}
+      corroboration.push_back({{"station",other.code},{"officialDistanceMeters",witness->expected},
+        {"forwardMeters",witness->forward},{"reverseMeters",witness->reverse},{"previouslyReviewed",reviewed},
+        {"exactCollectionName",other.exactCollection}});
     }
-    // A named exit destination alone needs two independent anchors on
-    // opposite sides. An exact collection name can use a reviewed
-    // anchor or the same two-anchor chainage check.
-    bool identityProven=(lower&&upper)||(g.exactCollection&&reviewedAnchors>0);
+    bool strongTriangle=false;
+    for(size_t i=0;i<anchors.size();++i)for(size_t j=i+1;j<anchors.size();++j){
+      const auto& a=namedGroups.at(anchors[i]);const auto& b=namedGroups.at(anchors[j]);
+      auto cross=spacing(anchors[i],anchors[j]);if(!cross)continue;
+      // Exact independent station labels are required at all three
+      // physical groups. Both anchors may lie on the same side of an
+      // end station. A named exit is sufficient only in a mutually
+      // corroborated triangle; no nearest-distance identity fallback.
+      if(!hasIndependentName(g))continue;
+      strongTriangle=true;
+      triangles.push_back({{"anchorA",a.code},{"anchorB",b.code},{"expectedMeters",cross->expected},
+        {"forwardMeters",cross->forward},{"reverseMeters",cross->reverse}});
+    }
+    bool identityProven=strongTriangle||(lower&&upper)||(g.exactCollection&&reviewedAnchors>0);
     J ns=J::array();
     if(identityProven)++namedCertifiedGroups;
     for(auto l:g.members){
       ns.push_back({{"osmNode",l.node},{"edge",l.edge},{"role",l.role},{"eligible",l.eligible},{"evidence",l.evidence}});
       if(!identityProven||!l.eligible)continue;
       auto it=std::find_if(lanes.begin(),lanes.end(),[&](const Lane& a){return a.node==l.node;});
-      if(it!=lanes.end()){
-        // Never replace a conflicting prior identity. A unique previous
-        // witness may be supplemented with the independent chainage.
-        if(it->code==g.code&&it->evidence.empty()&&!l.evidence.empty())it->evidence="named_group_and_official_bidirectional_chainage";
-        continue;
-      }
       if(!l.evidence.empty())l.evidence="named_group_and_official_bidirectional_chainage";
       l.choices=J::array({J({{"stationId",g.code},{"evidence","named_group_and_chainage"}})});
-      byStation[g.code+":"+g.road].push_back(lanes.size());lanes.push_back(std::move(l));++namedAdded;
+      if(it!=lanes.end()){
+        if(it->code==g.code){
+          if(it->evidence.empty()&&!l.evidence.empty())it->evidence=l.evidence;
+          continue;
+        }
+        // The old projected DDIE coordinate can identify the next
+        // interchange instead of the observed collection. Replace
+        // ONLY an unreviewed, unnamed coordinate-only hypothesis,
+        // with a mutually corroborated three-station proof. Never
+        // overwrite a reviewed or directly named conflicting event.
+        if(!strongTriangle||it->known||!it->eligible||!it->evidence.empty()||known.count(l.node))continue;
+        ns.back()["supersededCoordinateHypothesis"]=it->code;
+        *it=std::move(l);++namedCorrected;++namedNewByRoad[g.road];
+        continue;
+      }
+      lanes.push_back(std::move(l));++namedAdded;++namedNewByRoad[g.road];
     }
     namedGroupAudit.push_back({{"road",g.road},{"station",g.code},{"members",ns},{"exactCollectionName",g.exactCollection},
-      {"identityProven",identityProven},{"chainageMeters",*chain},{"corroboratingAnchors",corroboration},{"productionPromotion",false}});
+      {"identityProven",identityProven},{"chainageMeters",*chain},{"corroboratingAnchors",corroboration},
+      {"mutuallyCorroboratedTriangles",triangles},{"productionPromotion",false}});
   }
+  // Corrections change the station key; rebuild once rather than retain
+  // a stale reference to the old coordinate-only identity.
+  byStation.clear();
+  for(size_t i=0;i<lanes.size();++i)byStation[lanes[i].code+":"+lanes[i].road].push_back(i);
   writeJson(output/"named-group-chainage-audit.json",namedGroupAudit);
-  std::cout<<"NAMED_GROUP_CHAINAGE_AUDIT="<<J({{"groups",namedGroups.size()},{"identityProvenGroups",namedCertifiedGroups},{"newLanes",namedAdded},{"productionPromotion",false}}).dump()<<'\n';
+  std::cout<<"NAMED_GROUP_CHAINAGE_AUDIT="<<J({{"groups",namedGroups.size()},{"identityProvenGroups",namedCertifiedGroups},
+    {"newLanes",namedAdded},{"correctedCoordinateHypotheses",namedCorrected},{"newOrCorrectedByRoad",namedNewByRoad},{"productionPromotion",false}}).dump()<<'\n';
   // Chainage comparisons use actual directed motorway paths, not straight
   // line distances. They are evidence only; a matching spacing does not
   // independently authorize a monetary event.
@@ -1155,13 +1226,21 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
   auto samePaidMainline=[&](E e,const std::string& ref){
     return sameCorridorMainline(e,ref)&&(graph.roadFlags(graph.edge(e).road)&4u);
   };
-  // Independently read station chainage from the exact pinned Brisa
-  // document (not from hand-entered sequence hypotheses). Both roles
-  // must be present on the stated motorway with a consistent chainage.
+  // Independently read station chainage from pinned official documents
+  // (not hand-entered sequence hypotheses). A directionless named list
+  // supplies chainage only; lane role and access closure remain mandatory.
   auto officialStationKm=[&](const std::string& road,const std::string& code)->std::optional<double>{
     std::set<double> values;Strings rolesFound;
-    for(const auto& d:all)if(d.owner=="Brisa"&&d.code==code&&refs(d.road)==Strings{road}){
+    auto group=groups.find(code);
+    if(group!=groups.end())for(const auto& d:group->second)if(refs(d.road)==Strings{road}){
       if(auto k=km(d.chainage)){values.insert(*k);rolesFound.insert(d.role);}
+    }
+    if((values.empty()||rolesFound!=Strings{"entry","exit"})&&supplementalNamed.count({road,code})){
+      const auto r=officialChainages.find(road);
+      const auto st=registry.find(std::string(network)+":"+code);
+      if(r!=officialChainages.end()&&r->second.count(code)&&st!=registry.end()&&st->second.roles==Strings{"entry","exit"}){
+        values=r->second.at(code);rolesFound=st->second.roles;
+      }
     }
     if(values.empty()||rolesFound!=Strings{"entry","exit"}||*values.rbegin()-*values.begin()>300.)return {};
     return (*values.begin()+*values.rbegin())/2.;
@@ -1992,11 +2071,29 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
       pairsAddressable+=entryIds.count(f[0]+":"+f[1])&&exitIds.count(f[0]+":"+f[2]);
     }
     Strings both=entryIds;both.insert(exitIds.begin(),exitIds.end());
+    size_t entryRequired=0,exitRequired=0,allRoles=0;J missing=J::array();
+    for(const auto& [id,station]:registry){
+      bool hasEntry=entryIds.count(id),hasExit=exitIds.count(id);
+      entryRequired+=station.roles.count("entry");exitRequired+=station.roles.count("exit");
+      bool complete=(!station.roles.count("entry")||hasEntry)&&(!station.roles.count("exit")||hasExit);
+      allRoles+=complete;
+      if(!complete){
+        J roads=J::array();
+        for(const auto& [road,codes]:officialChainages)
+          if(starts(id,std::string(network)+":")&&codes.count(id.substr(id.find(':')+1)))roads.push_back(road);
+        missing.push_back({{"station",id},{"officialNames",station.names},{"officialRoads",roads},{"requiredRoles",station.roles},
+          {"entryMapped",hasEntry},{"exitMapped",hasExit}});
+      }
+    }
     return J({{"mappedFixedIdentities",charges.size()},{"mappedStationIdentities",both.size()},{"mappedEntryIdentities",entryIds.size()},{"mappedExitIdentities",exitIds.size()},
+      {"stationsWithAllPublishedRoles",allRoles},{"publishedEntryIdentities",entryRequired},{"publishedExitIdentities",exitRequired},{"missingStationRoles",missing},
       {"publishedStationIdentities",registry.size()},{"addressablePublishedFarePairs",pairsAddressable},{"publishedFarePairs",pairsPublished},
       {"coveredDirectedEdges",edgeSet.size()},{"osmFlaggedDrivableEdges",paidEdges},{"coveredOsmFlaggedEdges",reviewedPaid},{"osmFlaggedDirectedMeters",paidMeters},{"coveredOsmFlaggedDirectedMeters",reviewedMeters}});
   };
-  J releaseCoverage={{"baseline",coverageMetrics(read(binding))},{"candidate",coverageMetrics(releaseText)},
+  auto baselineMetrics=coverageMetrics(read(binding)),candidateMetrics=coverageMetrics(releaseText);
+  writeJson(output/"national-station-missing-roles.json",candidateMetrics.at("missingStationRoles"));
+  baselineMetrics.erase("missingStationRoles");candidateMetrics.erase("missingStationRoles");
+  J releaseCoverage={{"baseline",baselineMetrics},{"candidate",candidateMetrics},
     {"ordinaryExact",releaseExact},{"ordinaryAttempted",pairs.size()},{"eventsWithRouteProof",releaseEvents.size()},{"deferredEvents",deferredEvents.size()},
     {"productionPromotion",false},{"scope","Published identity and OSM-flagged directed edge coverage; not all active facilities or national route coverage"}};
   writeJson(output/"national-release-coverage.json",releaseCoverage);
