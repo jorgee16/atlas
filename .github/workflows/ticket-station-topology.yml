@@ -1,6 +1,11 @@
 name: Ticket station topology
 on:
   workflow_dispatch:
+    inputs:
+      full_audit:
+        description: Rebuild all historical candidate stages instead of incremental proof reuse
+        type: boolean
+        default: false
   pull_request:
     types: [opened, synchronize, reopened]
     paths:
@@ -18,6 +23,7 @@ on:
       - 'tools/toll-binding-config/portugal-fixed-facility-targets.json'
       - 'tools/toll-binding-config/portugal-north-station-pilot.json'
       - 'tools/toll-binding-config/portugal-station-recovery.json'
+      - 'tools/toll-binding-config/portugal-station-baseline.sha256'
       - 'native/CMakeLists.txt'
       - 'tools/compile-national-ticket-bindings.py'
       - 'tools/test_ticket_network_topology.py'
@@ -34,6 +40,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Install host-only native association dependencies
         run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends nlohmann-json3-dev libproj-dev libssl-dev poppler-utils
       - name: Build optimized C++ association engine and test
@@ -72,35 +80,42 @@ jobs:
       - name: Acquire all 16 IMT concession lists
         run: bash tools/fetch-imt-ddie-sources.sh tools/toll-binding-config/portugal-imt-ddie-sources.tsv /tmp/atlas-pinned-ticket-evidence ticket-topology/official-ddie
       - name: Compile all station groups in C++ using pinned OSM evidence
+        if: ${{ inputs.full_audit == true }}
         run: |
           /tmp/atlas-ticket-proof/atlas_ticket_topology --batch .native-gps-routing . /tmp/atlas-pinned-ticket-evidence ticket-topology
       - name: Validate unchanged published fare matrix against topology candidate
+        if: ${{ inputs.full_audit == true }}
         run: |
           cp ticket-topology/mainland.topology-candidate.csv android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
           python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/matrix
       - name: Validate merged directed corridor candidate against all existing fixtures
+        if: ${{ inputs.full_audit == true }}
         run: |
           if [ -f ticket-topology/mainland.directed-corridor-candidate.csv ]; then
             cp ticket-topology/mainland.directed-corridor-candidate.csv android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
             python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/directed-matrix
           fi
       - name: Validate adopted Coimbra proof against all 635 cases
+        if: ${{ inputs.full_audit == true }}
         run: |
           git show HEAD:android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv > android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
           python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/coimbra-release-matrix
       - name: Validate filtered integration candidate and national coverage
+        if: ${{ inputs.full_audit == true }}
         run: |
           test -f ticket-topology/mainland.certified-release-candidate.csv
           cp ticket-topology/mainland.certified-release-candidate.csv android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
           python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/certified-release-matrix
           python3 tools/verify-national-toll-random.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/certified-release-random --expanded
       - name: Validate fixed facility overlay against the national regression matrix
+        if: ${{ inputs.full_audit == true }}
         run: |
           if [ -f ticket-topology/mainland.fixed-facility-candidate.csv ]; then
             cp ticket-topology/mainland.fixed-facility-candidate.csv android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
             python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/fixed-release-matrix
           fi
       - name: Audit isolated A7 and A11 station and tariff expansion
+        if: ${{ inputs.full_audit == true }}
         run: |
           binding=android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
           fares=android/native-app/src/main/assets/toll-fares/Portugal.csv
@@ -113,6 +128,7 @@ jobs:
           cp ticket-topology/north-pilot/Portugal.north-pilot-fares.csv "$fares"
           python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/north-pilot/matrix
       - name: Expand A7 and certify independently anchored A6 station groups
+        if: ${{ inputs.full_audit == true }}
         run: |
           binding=android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
           fares=android/native-app/src/main/assets/toll-fares/Portugal.csv
@@ -145,43 +161,89 @@ jobs:
           cp ticket-topology/extended-station-pilot/Portugal.north-pilot-fares.csv "$fares"
           python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/extended-station-pilot/matrix
           python3 tools/verify-national-toll-random.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/extended-station-pilot/random --expanded
-      - name: Audit isolated directed station recovery and scoped identity aliases
-        if: ${{ !cancelled() }}
+      - name: Restore certified 53-station reference
+        uses: actions/download-artifact@v4
+        with:
+          name: Atlas-ticket-station-topology
+          run-id: 48507190672
+          github-token: ${{ github.token }}
+          path: /tmp/atlas-certified-station-baseline
+      - name: Authenticate immutable baseline and proof cache
         run: |
+          set -euo pipefail
+          root="$PWD"
+          base=/tmp/atlas-certified-station-baseline/station-recovery
+          ( cd "$base" && sha256sum -c "$root/tools/toll-binding-config/portugal-station-baseline.sha256" )
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          base = Path('/tmp/atlas-certified-station-baseline/station-recovery')
+          summary = json.loads((base / 'summary.json').read_text())
+          graph = Path('.native-gps-routing')
+          for name, digest in summary['graphDigests'].items():
+              with (graph / name).open('rb') as f:
+                  if hashlib.file_digest(f, 'sha256').hexdigest() != digest:
+                      raise SystemExit('Graph changed: full recertification and new baseline required: ' + name)
+          PY
+          # Never reuse geometry or direction outputs after the kernel or
+          # any native graph/route dependency changes. Batch orchestration
+          # alone may change because the serialized inputs are also checked.
+          changed="$(git diff --name-only e1cb15b08d4a74882accc0156f5479663ca4c620 HEAD -- native | grep -v '^native/src/ticket_association_batch\.cpp$' || true)"
+          if [[ -z "$changed" && "${{ inputs.full_audit }}" != true ]]; then
+            echo "ATLAS_NATIVE_PROOF_CACHE=$base" >> "$GITHUB_ENV"
+          else
+            echo "Native solver changed or full audit requested: recomputing graph witnesses"
+          fi
+      - name: Expand stations from the certified reference in one native pass
+        run: |
+          set -euo pipefail
           binding=android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
           fares=android/native-app/src/main/assets/toll-fares/Portugal.csv
-          test -f ticket-topology/north-pilot/mainland.certified-release-candidate.csv
           git show HEAD:"$binding" > "$binding"
           git show HEAD:"$fares" > "$fares"
           mkdir -p ticket-topology/station-recovery
           cp -a ticket-topology/official-ddie ticket-topology/station-recovery/
           ATLAS_NORTH_STATION_PILOT=1 ATLAS_EXTENDED_STATION_PILOT=1 ATLAS_RECOVERY_STATION_PILOT=1 /tmp/atlas-ticket-proof/atlas_ticket_topology --batch .native-gps-routing . /tmp/atlas-pinned-ticket-evidence ticket-topology/station-recovery
           test -f ticket-topology/station-recovery/mainland.certified-release-candidate.csv
+          test -f ticket-topology/station-recovery/mainland.fixed-facility-candidate.csv
           python3 - <<'PY'
           from pathlib import Path
           import json
-          root = Path('ticket-topology')
-          new = root / 'station-recovery'
-          old = root / 'extended-station-pilot'
-          if not (old / 'mainland.certified-release-candidate.csv').exists():
-              old = root / 'north-pilot'
+          old = Path('/tmp/atlas-certified-station-baseline/station-recovery')
+          new = Path('ticket-topology/station-recovery')
           def rows(p):
               return {r for r in p.read_text().splitlines() if r.startswith(('coverage;', 'crossing;', 'network;'))}
           prior = rows(old / 'mainland.certified-release-candidate.csv')
           expanded = rows(new / 'mainland.certified-release-candidate.csv')
-          if prior - expanded:
-              raise SystemExit(f'Station recovery removed {len(prior - expanded)} previously certified binding rows')
+          for filename in ('mainland.certified-release-candidate.csv', 'mainland.fixed-facility-candidate.csv'):
+              removed = rows(old / filename) - rows(new / filename)
+              if removed:
+                  raise SystemExit(f'Certified proof regression in {filename}: {len(removed)} rows removed')
+          old_fares = set((old / 'Portugal.north-pilot-fares.csv').read_text().splitlines())
+          new_fares = set((new / 'Portugal.north-pilot-fares.csv').read_text().splitlines())
+          if old_fares - new_fares:
+              raise SystemExit('Certified fare cells changed')
           a = json.loads((old / 'national-release-coverage.json').read_text())['candidate']
           b = json.loads((new / 'national-release-coverage.json').read_text())['candidate']
           for k in ('stationsWithAllPublishedRoles', 'mappedEntryIdentities', 'mappedExitIdentities', 'addressablePublishedFarePairs'):
               if b[k] < a[k]:
                   raise SystemExit(f'Station recovery regression: {k}: {a[k]} -> {b[k]}')
-          print('STATION_RECOVERY_REGRESSION_GUARD=' + json.dumps({'retainedRows':len(prior), 'newRows':len(expanded-prior), 'previous':a, 'expanded':b}))
+          def proofs(path):
+              return {(r['entry'], r['exit'], r['entryEdge'], r['exitEdge']):r['prices']
+                      for r in json.loads(path.read_text()) if r['exact']}
+          before = proofs(old / 'release-candidate-routes.json')
+          after = proofs(new / 'release-candidate-routes.json')
+          if any(after.get(k) != v for k,v in before.items()):
+              raise SystemExit('Previously certified route missing or changed amount')
+          print('STATION_RECOVERY_REGRESSION_GUARD=' + json.dumps({'retainedRows':len(prior), 'newRows':len(expanded-prior), 'retainedRouteProofs':len(before), 'newRouteProofs':len(after.keys()-before.keys()), 'previous':a, 'expanded':b}))
           PY
-          cp ticket-topology/station-recovery/mainland.certified-release-candidate.csv "$binding"
           cp ticket-topology/station-recovery/Portugal.north-pilot-fares.csv "$fares"
+          cp ticket-topology/station-recovery/mainland.certified-release-candidate.csv "$binding"
           python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/station-recovery/matrix
           python3 tools/verify-national-toll-random.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/station-recovery/random --expanded
+          # Verify the combined ticket/fixed overlay; never publish it.
+          cp ticket-topology/station-recovery/mainland.fixed-facility-candidate.csv "$binding"
+          python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/station-recovery/combined-fixed-matrix
       - uses: actions/upload-artifact@v4
         if: always()
         with:

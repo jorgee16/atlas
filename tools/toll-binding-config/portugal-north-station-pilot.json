@@ -466,6 +466,99 @@
           ]
         }
       ]
+    },
+    {
+      "road": "A14",
+      "evidence": "Retained A14 directed motorway links, official Brisa inventory chainages 17.600/25.650/35.240 km and published fare names Montemor-o-Velho, EN335 and Ançã; official coordinate hypotheses are out of region. Exact graph/source witnesses and independently corroborating bidirectional chainage required.",
+      "stations": [
+        {
+          "code": "1412",
+          "officialName": "montemorvelho",
+          "expectedExitDestination": "Montemor-o-Velho (este);Condeixa;Soure",
+          "expectedExitDestinationRef": "EN 111;EN 347;EN 342-1",
+          "expectedExteriorRef": "EN 111",
+          "lanes": [
+            {
+              "node": 249586879,
+              "edge": 461017,
+              "way": 88958497,
+              "role": "exit"
+            },
+            {
+              "node": 1848798217,
+              "edge": 2010404,
+              "way": 174156444,
+              "role": "entry"
+            },
+            {
+              "node": 12812006420,
+              "edge": 6998288,
+              "way": 1383806588,
+              "role": "exit"
+            },
+            {
+              "node": 12812006425,
+              "edge": 2010403,
+              "way": 1383806589,
+              "role": "entry"
+            }
+          ]
+        },
+        {
+          "code": "1413",
+          "officialName": "en335",
+          "expectedExitDestination": "Arazede",
+          "expectedExitDestinationRef": "",
+          "expectedExteriorRef": "EN 335",
+          "lanes": [
+            {
+              "node": 482743371,
+              "edge": 6998269,
+              "way": 1383804438,
+              "role": "exit"
+            },
+            {
+              "node": 1851568041,
+              "edge": 4159323,
+              "way": 1383804436,
+              "role": "entry"
+            },
+            {
+              "node": 12811984742,
+              "edge": 6998268,
+              "way": 1383804437,
+              "role": "exit"
+            },
+            {
+              "node": 12811984745,
+              "edge": 4159324,
+              "way": 1383804440,
+              "role": "entry"
+            }
+          ]
+        },
+        {
+          "code": "1414",
+          "officialName": "anca",
+          "expectedExitDestination": "Cantanhede;Ançã",
+          "expectedExitDestinationRef": "EN 234-1",
+          "expectedExteriorRef": "EN 234-1",
+          "lanes": [
+            {
+              "node": 1109591915,
+              "edge": 1019089,
+              "way": 506215264,
+              "role": "exit"
+            },
+            {
+              "node": 1364405785,
+              "edge": 1019079,
+              "way": 506215265,
+              "role": "entry"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

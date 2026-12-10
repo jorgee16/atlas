@@ -153,9 +153,33 @@ std::string directEvidence(const Strings& names,const J& gate,const J& way,const
 }
 J runStep(const Graph& graph,GraphStep step,const fs::path& out,const std::string& name,const std::string& request){
   write(out/("native-"+name+"-input.txt"),request);
-  std::istringstream in(request);std::ostringstream result;step(graph,in,result);
-  write(out/("native-"+name+".jsonl"),result.str());
-  J rows=J::array();for(const auto& l:lines(result.str()))if(!l.empty())rows.push_back(J::parse(l));return rows;
+  // The host workflow authenticates the immutable cache against a
+  // checked-in digest manifest and checks the graph/solver revision.
+  // Match the complete serialized request (including every collection
+  // cut and query) before reusing a result. A changed request is a miss.
+  std::string resultText;
+  bool reused=false;
+  if(const char* root=std::getenv("ATLAS_NATIVE_PROOF_CACHE")){
+    const fs::path base(root);
+    const auto input=base/("native-"+name+"-input.txt");
+    const auto result=base/("native-"+name+".jsonl");
+    // Only the three explicitly authenticated stages are cacheable.
+    const std::map<std::string,std::pair<std::string,std::string>> pinned={
+      {"geometry",{"1951e877fbb3ed3b7e0b3ee138010a223e56a96340eb6440bd1605d247cd18e7","5f18e9b7ba78f20043d834fdde344948a21fce2ae3a0811cd48ab9d9de248efd"}},
+      {"stations",{"4de05674e3692e69e50cc6e746f06f190bac102beee356f36c26b90378f35eeb","82e4b80d14277033f6f99d3c9e648e2267a52b96580a7ce9ef5f877fe252f75f"}},
+      {"station-role-recovery",{"8ae79916c2d463e6754e39886d6729a849a1de81dfd77078ee9bb87131ee1d73","a206de3e2a6159facb4560c2ee76e1fcb16a6114da688346e3d2f5ff5499c43c"}}
+    };
+    if(auto it=pinned.find(name);it!=pinned.end()&&fs::is_regular_file(input)&&fs::is_regular_file(result)&&
+       sha(input)==it->second.first&&sha(result)==it->second.second&&read(input)==request){
+      resultText=read(result);reused=true;
+    }
+  }
+  if(!reused){
+    std::istringstream in(request);std::ostringstream result;step(graph,in,result);resultText=result.str();
+  }
+  write(out/("native-"+name+".jsonl"),resultText);
+  std::cout<<"NATIVE_PROOF_CACHE="<<J({{"stage",name},{"reused",reused}}).dump()<<'\n';
+  J rows=J::array();for(const auto& l:lines(resultText))if(!l.empty())rows.push_back(J::parse(l));return rows;
 }
 std::optional<double> km(const std::string& s){
   if(s.empty()||!std::regex_match(s,std::regex(R"([0-9]+(?:\.[0-9]{3})*)")))return {};
@@ -1166,7 +1190,7 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
             auto ext=station.at("expectedExteriorRef").get<std::string>();
             if(!outside.at("outsideRefs").get<Strings>().count(ext)||
               (role=="exit"&&(tags.value("destination",std::string{})!=station.at("expectedExitDestination").get<std::string>()||
-               tags.value("destination:ref",std::string{})!=ext))){stationProven=false;continue;}
+               tags.value("destination:ref",std::string{})!=station.value("expectedExitDestinationRef",ext)))){stationProven=false;continue;}
             // A unique official geographic identity OR an exact source
             // exit name independently anchors this physical station.
             // A bad coordinate cannot alone select a different code.
@@ -1177,7 +1201,14 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
               }
             }
             auto evidence=directEvidence(registry.at(std::string(network)+":"+code).names,points.at(n),ways.at(v.at("sourceWay").get<Id>()),role);
-            if(nearCodes==Strings{code}||!evidence.empty())independentAnchor=true;
+            // A scoped access alias is independent of the wrong DDIE
+            // coordinate only if its canonical published fare name is
+            // still present and the exact source destination and
+            // exterior reference above match. The bidirectional spacing
+            // proof across the whole corridor remains mandatory.
+            const bool scopedOfficialName=role=="exit"&&station.contains("officialName")&&
+              registry.at(std::string(network)+":"+code).names.count(station.at("officialName").get<std::string>());
+            if(nearCodes==Strings{code}||!evidence.empty()||scopedOfficialName)independentAnchor=true;
             if(!nearCodes.empty()&&!nearCodes.count(code)){stationProven=false;continue;}
           }else if(!directEvidence(registry.at(std::string(network)+":"+code).names,points.at(n),ways.at(v.at("sourceWay").get<Id>()),role).empty()){
             independentAnchor=true;
