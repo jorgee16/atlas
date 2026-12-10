@@ -127,14 +127,40 @@ bool terminalServiceSpur(E attachment,E other,Neighbors neighbors,IsService isSe
   }
   return valid;
 }
+// Prove that a service pocket has no drive connection to anywhere
+// other than the already discovered ramp nodes. Multiple attachments
+// and a loop at an attachment are permitted; its edges are never paid.
+template<class Neighbors,class IsService,class Within>
+bool closedServicePocket(E attachment,E other,const std::set<E>& approach,
+                         Neighbors neighbors,IsService isService,Within within,
+                         size_t maxNodes=128){
+  if(!approach.count(attachment))return false;
+  if(approach.count(other))return true;
+  if(!within(other))return false;
+  std::set<E> seen{other};std::queue<E> q;q.push(other);bool valid=true;
+  while(!q.empty()&&valid){
+    if(seen.size()>maxNodes)return false;
+    E n=q.front();q.pop();
+    neighbors(n,[&](E edge,E from,E to){
+      if(!valid)return;
+      if(!isService(edge)){valid=false;return;}
+      E next=from==n?to:from;
+      if(approach.count(next))return;
+      if(!within(next)){valid=false;return;}
+      if(seen.insert(next).second)q.push(next);
+    });
+  }
+  return valid;
+}
+inline constexpr double maxOfficialChainageMeters=200000.;
 inline bool chainageAgrees(double expected,double actual){
-  return std::isfinite(expected)&&std::isfinite(actual)&&expected>=1000.&&expected<=130000.&&
+  return std::isfinite(expected)&&std::isfinite(actual)&&expected>=1000.&&expected<=maxOfficialChainageMeters&&
     actual>0.&&std::abs(expected-actual)<=std::max(1500.,expected*.03);
 }
 enum class Boundary{link,mainline,gate,terminal,reject};
 struct Access{
   bool closed=false;
-  std::set<E> links,mainlines,gates,terminalSpurs;
+  std::set<E> links,mainlines,gates,terminalSpurs,nodes;
   std::vector<std::pair<E,std::string>> blockers;
 };
 // Weak closure is deliberately LOCAL to the ramp system: stop at a
@@ -170,6 +196,7 @@ Access closeApproach(E seed,Neighbors neighbors,Classify classify,Within within,
       }
     });
   }
+  result.nodes=std::move(visited);
   result.closed=!rejected&&!result.mainlines.empty()&&!result.gates.empty();
   return result;
 }

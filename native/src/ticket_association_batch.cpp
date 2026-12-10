@@ -275,6 +275,17 @@ void selfTest(){
     check(terminalServiceSpur(1,2,serviceNeighbors,service,[](E){return true;}),"Dead-end service branch");
     check(!terminalServiceSpur(0,1,serviceNeighbors,service,[](E){return true;}),"Open service branch rejected");
     check(chainageAgrees(19320,19967)&&!chainageAgrees(19320,25000),"Official corridor distance consistency");
+    check(chainageAgrees(140240,141720)&&!chainageAgrees(140240,150000),"Long published corridor distance");
+    auto pocketNeighbors=[](E n,auto visit){
+      if(n==1){visit(0,0,1);visit(1,1,2);}
+      if(n==2){visit(1,1,2);visit(2,2,3);}
+      if(n==3){visit(2,2,3);visit(3,3,4);}
+    };
+    auto pocketService=[](E e){return e==1||e==2;};
+    check(closedServicePocket(1,2,std::set<E>{1,3},pocketNeighbors,pocketService,[](E){return true;}),"Service pocket returns to proven approach");
+    check(!closedServicePocket(1,2,std::set<E>{1},pocketNeighbors,pocketService,[](E){return true;}),"Service pocket open to exterior");
+    check(closedServicePocket(1,1,std::set<E>{1},pocketNeighbors,pocketService,[](E){return true;}),"Service self-loop cannot leave approach");
+    check(!closedServicePocket(1,2,std::set<E>{1,3},pocketNeighbors,pocketService,[](E){return false;}),"Service pocket outside extent");
 
   }
   std::cout<<"Native station identity, grouping, sequence alignment and national DDIE source audit self-tests passed\n";
@@ -929,6 +940,12 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
   for(const auto& [gateEdge,gate]:routeGates){
     using atlas::ticket_corridor::Boundary;
     const E seed=gate.role=="entry"?gate.to:gate.from;
+    auto service=[&](E id){
+      auto x=graph.edge(id);auto& info=roadInfo(x);
+      return ((x.attributes>>24)&0x7fU)==7&&info.flags==0&&info.refs.empty()&&
+        !unknown.count(id)&&!events.count(id)&&!covered.count(id)&&!intervals.count(id);
+    };
+    std::map<E,std::pair<E,E>> provisionalService;
     auto classify=[&](E e,E from,E to,E node)->std::pair<Boundary,std::string>{
       if(unknown.count(e))return {Boundary::reject,"unknown_collection_boundary"};
       if(events.count(e)){
@@ -948,16 +965,12 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
       // A tiny terminal service spur is not a way out of the paid
       // approach. Prove its weak topology separately; never certify
       // its own edges as paid mainline or access.
-      if(((v.attributes>>24)&0x7fU)==7&&road.flags==0&&road.refs.empty()&&!covered.count(e)){
-        auto service=[&](E id){
-          auto x=graph.edge(id);auto& info=roadInfo(x);
-          return ((x.attributes>>24)&0x7fU)==7&&info.flags==0&&info.refs.empty()&&
-            !unknown.count(id)&&!events.count(id)&&!covered.count(id)&&!intervals.count(id);
-        };
+      if(service(e)){
         E other=from==node?to:from;
-        if(atlas::ticket_corridor::terminalServiceSpur(node,other,neighbors,service,
-              [&](E n){return metres(graph.point(node),graph.point(n))<=500.;}))
-          return {Boundary::terminal,""};
+        // Defer until all ramp nodes are known; never traverse or certify
+        // the service road as a paid link.
+        provisionalService.emplace(e,std::make_pair(node,other));
+        return {Boundary::terminal,""};
       }
       if(((v.attributes>>24)&0x7fU)!=1||!(road.flags&2u)||
           (!road.refs.empty()&&road.refs!=Strings{gate.road}))
@@ -968,6 +981,14 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     auto proof=atlas::ticket_corridor::closeApproach(seed,neighbors,classify,
       [&](E node){return metres(graph.point(seed),graph.point(node))<=3500.;});
     if(!proof.gates.count(gateEdge))proof.closed=false;
+    for(const auto& [e,endpoints]:provisionalService){
+      const auto [attachment,other]=endpoints;
+      if(!atlas::ticket_corridor::closedServicePocket(attachment,other,proof.nodes,neighbors,service,
+            [&](E n){return metres(graph.point(attachment),graph.point(n))<=500.;})){
+        proof.closed=false;proof.terminalSpurs.erase(e);
+        proof.blockers.emplace_back(e,"service_pocket_has_unproven_external_connection_or_extent");
+      }
+    }
     if(proof.closed){++closedAccesses;closedAccessEdges.insert(proof.links.begin(),proof.links.end());terminalServiceEdges.insert(proof.terminalSpurs.begin(),proof.terminalSpurs.end());}
     J blocking=J::array();for(const auto& [e,why]:proof.blockers){
       J row={{"edge",e},{"reason",why}};
@@ -1044,7 +1065,7 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     std::optional<double> expectedChainage;
     if(entryKm&&exitKm)expectedChainage=std::abs(*entryKm-*exitKm);
     const bool chainageEligible=entryAccess.closed&&exitAccess.closed&&expectedChainage&&
-      *expectedChainage>=1000.&&*expectedChainage<=130000.;
+      *expectedChainage>=1000.&&*expectedChainage<=atlas::ticket_corridor::maxOfficialChainageMeters;
     auto flaglessCorridor=[&](E e){
       return sameCorridorMainline(e,p.entry.road)&&graph.roadFlags(graph.edge(e).road)==0;
     };
@@ -1061,9 +1082,30 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     bool chainageMode=false;
     if(!found.path&&chainageEligible){
       row["strictFailure"]=found.reason;
-      found=atlas::ticket_corridor::exactLanePath(graph,entry,exit,std::min(limit,*expectedChainage+std::max(1500.,*expectedChainage*.03)),120000,[&](E e,E,E){return eligibleEdge(e,true);});
+      // Official motorway chainage can exclude station approach roads.
+      // Bound the search extension by the measured closed approach edges
+      // (and 7 km absolute cap); do not change the chainage tolerance.
+      std::set<E> approachEdges=entryAccess.links;
+      approachEdges.insert(exitAccess.links.begin(),exitAccess.links.end());
+      approachEdges.insert(entry.edge);approachEdges.insert(exit.edge);
+      double approachBudget=0.;
+      for(auto e:approachEdges)approachBudget+=graph.edge(e).distanceDm/10.;
+      approachBudget=std::min(7000.,approachBudget);
+      found=atlas::ticket_corridor::exactLanePath(graph,entry,exit,std::min(limit,*expectedChainage+std::max(1500.,*expectedChainage*.03)+approachBudget),120000,[&](E e,E,E){return eligibleEdge(e,true);});
       if(found.path){
-        if(atlas::ticket_corridor::chainageAgrees(*expectedChainage,found.path->meters)){
+        double mainlineMeters=0.,accessMeters=0.;bool allNonMainlineProven=true;
+        for(const auto& step:found.path->steps){
+          auto length=graph.edge(step.edge).distanceDm/10.;
+          if(sameCorridorMainline(step.edge,p.entry.road))mainlineMeters+=length;
+          else if(step.edge==entry.edge||step.edge==exit.edge||approvedAccess(step.edge))accessMeters+=length;
+          else allNonMainlineProven=false;
+        }
+        row["chainageMainlineMeters"]=mainlineMeters;row["chainageProvenAccessMeters"]=accessMeters;
+        bool fullAgrees=atlas::ticket_corridor::chainageAgrees(*expectedChainage,found.path->meters);
+        bool mainlineAgrees=allNonMainlineProven&&accessMeters<=approachBudget+1e-6&&
+          atlas::ticket_corridor::chainageAgrees(*expectedChainage,mainlineMeters);
+        if(fullAgrees||mainlineAgrees){
+          row["chainageBasis"]=fullAgrees?"full_route":"mainline_excluding_proven_access";
           // Require at least one independently flagged main carriageway
           // on the witnessed route; do not infer an entirely free road
           // to be paid solely from station code proximity.
