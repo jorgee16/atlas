@@ -1006,10 +1006,13 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
   std::sort(pairs.begin(),pairs.end(),[](auto& a,auto& b){
     return std::tie(a.distance,a.entry.edge,a.exit.edge)<std::tie(b.distance,b.entry.edge,b.exit.edge);
   });
-  // Bound the CI and distribute the search over corridors and lane pairs.
-  // This is a coverage sample, not the exhaustive 4,220-pair price matrix.
+  // Audit every eligible directed lane pair in the pinned candidate set.
+  // The eligibility filters above and per-path search budgets still apply;
+  // this does not assert exhaustive national fare coverage.
   std::map<std::string,size_t> attemptedByRoad;
-  std::map<E,size_t> attemptedByLane;
+  std::set<std::pair<std::string,std::string>> attemptedStationPairs, exactStationPairs;
+  std::map<std::pair<E,std::string>,size_t> blockerFrequency;
+  std::map<E,J> blockerDetails;
   J routeProof=J::array();std::map<E,Interval> routeInterior;
   std::set<E> routeValidatedLanes;size_t routeAttempts=0,routeExact=0,routePriceChecks=0;
   std::map<std::string,size_t> routeRejections;
@@ -1024,9 +1027,8 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     return result.str();
   };
   for(auto& p:pairs){
-    if(routeAttempts>=96)break;
-    if(attemptedByRoad[p.entry.road]>=24||attemptedByLane[p.entry.edge]>=4||attemptedByLane[p.exit.edge]>=4)continue;
-    ++routeAttempts;++attemptedByRoad[p.entry.road];++attemptedByLane[p.entry.edge];++attemptedByLane[p.exit.edge];
+    ++routeAttempts;++attemptedByRoad[p.entry.road];
+    attemptedStationPairs.emplace(p.entry.code,p.exit.code);
     J row={{"entry",p.entry.code},{"exit",p.exit.code},{"road",p.entry.road},{"entryEdge",p.entry.edge},{"exitEdge",p.exit.edge}};
     auto reject=[&](const std::string& reason){row["status"]="rejected";row["reason"]=reason;++routeRejections[reason];routeProof.push_back(row);};
     using atlas::ticket_corridor::Lane;
@@ -1093,12 +1095,14 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     std::vector<std::string> expectedEvents={"entry:"+std::string(network)+":"+p.entry.code,"exit:"+std::string(network)+":"+p.exit.code};
     std::map<E,Interval> extra;std::string problem;
     J blockers=J::array();std::set<E> accessAdded,flaglessAdded;
+    std::set<std::pair<E,std::string>> pairBlockers;
     auto block=[&](const Leg& leg,const std::string& why){
       if(problem.empty())problem=why;
-      if(blockers.size()<40){
-        auto v=graph.edge(leg.edge);
-        blockers.push_back({{"edge",leg.edge},{"from",leg.from},{"to",leg.to},{"ref",leg.road.ref},{"name",leg.road.name},{"flags",graph.roadFlags(v.road)},{"roadClass",(v.attributes>>24)&0x7fU},{"reason",why}});
-      }
+      auto v=graph.edge(leg.edge);
+      J detail={{"edge",leg.edge},{"from",leg.from},{"to",leg.to},{"ref",leg.road.ref},{"name",leg.road.name},{"flags",graph.roadFlags(v.road)},{"roadClass",(v.attributes>>24)&0x7fU},{"reason",why}};
+      if(pairBlockers.emplace(leg.edge,why).second)++blockerFrequency[{leg.edge,why}];
+      if(!blockerDetails.count(leg.edge))blockerDetails.emplace(leg.edge,detail);
+      if(blockers.size()<40)blockers.push_back(std::move(detail));
     };
     for(size_t i=0;i<trip->legs.size();++i){
       const auto& leg=trip->legs[i];auto e=leg.edge;
@@ -1111,13 +1115,28 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
       }
       if(covered.count(e)){block(leg,"covered_without_ticket_interval");continue;}
       if(!samePaidMainline(e,p.entry.road)&&!approvedAccess(e)&&!(chainageMode&&flaglessCorridor(e))){
-        block(leg,"unproven_access_or_corridor_edge");continue;
+        // Keep the rejection conservative, but distinguish the evidence
+        // missing at this exact edge rather than a generic corridor error.
+        const auto v=graph.edge(e);const auto& info=roadInfo(v);
+        if(flaglessCorridor(e))
+          block(leg,!chainageEligible?"flagless_mainline_without_closed_approaches_or_chainage":"flagless_mainline_without_constrained_chainage_proof");
+        else if(((v.attributes>>24)&0x7fU)==1&&(info.flags&2u))
+          block(leg,(!info.refs.empty()&&info.refs!=Strings{p.entry.road})?"foreign_motorway_link":"motorway_link_without_closed_access_proof");
+        else if(sameCorridorMainline(e,p.entry.road))
+          block(leg,"same_corridor_mainline_with_unproven_flags");
+        else
+          block(leg,"unproven_access_or_corridor_edge");
+        continue;
       }
       if(approvedAccess(e)&&!sameCorridorMainline(e,p.entry.road))accessAdded.insert(e);
       if(chainageMode&&flaglessCorridor(e))flaglessAdded.insert(e);
       extra[e]={leg.from,leg.to,0.,graph.edge(e).distanceDm/10.,network};
     }
-    if(!problem.empty()){row["blockers"]=blockers;reject(problem);continue;}
+    if(!problem.empty()){
+      row["blockers"]=blockers;row["uniqueBlockerCount"]=pairBlockers.size();
+      row["entryAccessBlockers"]=entryAccess.blockers;row["exitAccessBlockers"]=exitAccess.blockers;
+      reject(problem);continue;
+    }
     auto trial=TollCrossingMatcher::parse(makeBinding(extra));trial.validateGraph(graph);
     std::vector<TollEdgeTraversal> traversals;
     for(const auto& leg:trip->legs)traversals.push_back({leg.edge,leg.from,leg.to,0.,graph.edge(leg.edge).distanceDm/10.,leg.road.ref,(leg.road.flags&4u)!=0});
@@ -1139,6 +1158,7 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     }
     if(!ok){reject("production_matcher_or_price_rejected");continue;}
     ++routeExact;routePriceChecks+=4;routeValidatedLanes.insert(p.entry.edge);routeValidatedLanes.insert(p.exit.edge);
+    exactStationPairs.emplace(p.entry.code,p.exit.code);
     for(auto& [e,v]:extra){
       auto [it,inserted]=routeInterior.emplace(e,v);
       check(inserted||(it->second.from==v.from&&it->second.to==v.to&&it->second.hi==v.hi&&it->second.network==v.network),"Conflicting route proof");
@@ -1149,7 +1169,25 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     row["status"]="experimental_complete_quote";row["prices"]=amounts;row["interiorEdges"]=extra.size();row["accessEdges"]=accessAdded;row["flaglessMainlineEdges"]=flaglessAdded;row["routeEdges"]=trip->edges;
     routeProof.push_back(row);
   }
+  check(routeAttempts==pairs.size()&&routeProof.size()==pairs.size(),"Eligible lane pair missing from exhaustive audit");
   writeJson(output/"directed-corridor-route-proof.json",routeProof);
+  J worklist=J::array();
+  std::vector<std::pair<std::pair<E,std::string>,size_t>> ranked(blockerFrequency.begin(),blockerFrequency.end());
+  std::sort(ranked.begin(),ranked.end(),[](const auto& a,const auto& b){
+    if(a.second!=b.second)return a.second>b.second;
+    return a.first<b.first;
+  });
+  for(const auto& [key,count]:ranked){
+    auto row=blockerDetails.at(key.first);
+    row["reason"]=key.second;row["affectedLanePairs"]=count;
+    worklist.push_back(std::move(row));
+  }
+  writeJson(output/"directed-corridor-blocker-worklist.json",worklist);
+  J coverageAudit={{"eligibleLanePairs",pairs.size()},{"attemptedLanePairs",routeAttempts},{"exactLanePairs",routeExact},
+    {"distinctAttemptedStationPairs",attemptedStationPairs.size()},{"distinctExactStationPairs",exactStationPairs.size()},
+    {"attemptedByRoad",attemptedByRoad},{"uniqueBlockingEdges",blockerDetails.size()},{"scope","eligible directed candidate lane pairs only"},{"productionPromotion",false}};
+  writeJson(output/"directed-corridor-coverage-audit.json",coverageAudit);
+  std::cout<<"DIRECTED_EXHAUSTIVE_AUDIT="<<coverageAudit.dump()<<'\n';
   // This separate candidate cannot change the shipped binding or the
   // earlier candidate used by the established regression matrix.
   if(!routeInterior.empty()){
