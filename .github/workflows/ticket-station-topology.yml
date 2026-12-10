@@ -111,6 +111,39 @@ jobs:
           cp ticket-topology/north-pilot/mainland.certified-release-candidate.csv "$binding"
           cp ticket-topology/north-pilot/Portugal.north-pilot-fares.csv "$fares"
           python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/north-pilot/matrix
+      - name: Expand A7 and certify independently anchored A6 station groups
+        run: |
+          binding=android/native-app/src/main/assets/toll-bindings/Portugal/mainland.csv
+          fares=android/native-app/src/main/assets/toll-fares/Portugal.csv
+          git show HEAD:"$binding" > "$binding"
+          git show HEAD:"$fares" > "$fares"
+          mkdir -p ticket-topology/extended-station-pilot
+          cp -a ticket-topology/official-ddie ticket-topology/extended-station-pilot/
+          ATLAS_NORTH_STATION_PILOT=1 ATLAS_EXTENDED_STATION_PILOT=1 /tmp/atlas-ticket-proof/atlas_ticket_topology --batch .native-gps-routing . /tmp/atlas-pinned-ticket-evidence ticket-topology/extended-station-pilot
+          test -f ticket-topology/extended-station-pilot/mainland.certified-release-candidate.csv
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          root = Path('ticket-topology')
+          old = root / 'north-pilot'
+          new = root / 'extended-station-pilot'
+          def rows(p):
+              return {r for r in p.read_text().splitlines() if r.startswith(('coverage;', 'crossing;', 'network;'))}
+          prior = rows(old / 'mainland.certified-release-candidate.csv')
+          expanded = rows(new / 'mainland.certified-release-candidate.csv')
+          if prior - expanded:
+              raise SystemExit(f'Expansion removed {len(prior - expanded)} previously certified binding rows')
+          a = json.loads((old / 'national-release-coverage.json').read_text())['candidate']
+          b = json.loads((new / 'national-release-coverage.json').read_text())['candidate']
+          for k in ('stationsWithAllPublishedRoles', 'mappedEntryIdentities', 'mappedExitIdentities', 'addressablePublishedFarePairs'):
+              if b[k] < a[k]:
+                  raise SystemExit(f'Coverage regression: {k}: {a[k]} -> {b[k]}')
+          print('STATION_EXPANSION_REGRESSION_GUARD=' + json.dumps({'retainedRows':len(prior), 'newRows':len(expanded-prior), 'previous':a, 'expanded':b}))
+          PY
+          cp ticket-topology/extended-station-pilot/mainland.certified-release-candidate.csv "$binding"
+          cp ticket-topology/extended-station-pilot/Portugal.north-pilot-fares.csv "$fares"
+          python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/extended-station-pilot/matrix
+          python3 tools/verify-national-toll-random.py --binary /tmp/atlas-ticket-proof/atlas_toll_quote --graph .native-gps-routing --output ticket-topology/extended-station-pilot/random --expanded
       - uses: actions/upload-artifact@v4
         if: always()
         with:

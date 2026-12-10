@@ -298,5 +298,174 @@
         }
       ]
     }
+  ],
+  "existingFareCorridors": [
+    {
+      "road": "A6",
+      "evidence": "Pinned Brisa DDIE device groups 0611–0615. Vendas Novas has an out-of-region coordinate; exact source exit label and bidirectional sequence witness required. Montemor west/east and Évora west/east are distinguished by independent DDIE coordinates, source exit references and official chainage.",
+      "stations": [
+        {
+          "code": "0611",
+          "expectedExitDestination": "Vendas Novas",
+          "expectedExteriorRef": "EN 4",
+          "lanes": [
+            {
+              "node": 2552537020,
+              "edge": 259543,
+              "way": 1383854256,
+              "role": "exit"
+            },
+            {
+              "node": 2552537334,
+              "edge": 2861034,
+              "way": 405193283,
+              "role": "entry"
+            },
+            {
+              "node": 9584142324,
+              "edge": 259542,
+              "way": 1040979072,
+              "role": "exit"
+            },
+            {
+              "node": 9584142328,
+              "edge": 2861033,
+              "way": 1040979073,
+              "role": "entry"
+            }
+          ]
+        },
+        {
+          "code": "0612",
+          "expectedExitDestination": "Montemor;Coruche",
+          "expectedExteriorRef": "EN 114",
+          "lanes": [
+            {
+              "node": 3590483480,
+              "edge": 4139287,
+              "way": 1383854135,
+              "role": "exit"
+            },
+            {
+              "node": 3590680853,
+              "edge": 4139288,
+              "way": 405150927,
+              "role": "entry"
+            },
+            {
+              "node": 7799409018,
+              "edge": 4139284,
+              "way": 835591558,
+              "role": "exit"
+            },
+            {
+              "node": 7799409019,
+              "edge": 4986971,
+              "way": 636897032,
+              "role": "entry"
+            },
+            {
+              "node": 7799409020,
+              "edge": 4139286,
+              "way": 636897033,
+              "role": "exit"
+            }
+          ]
+        },
+        {
+          "code": "0613",
+          "expectedExitDestination": "Montemor;Arraiolos",
+          "expectedExteriorRef": "EN 4",
+          "lanes": [
+            {
+              "node": 371473172,
+              "edge": 6998337,
+              "way": 1383850834,
+              "role": "entry"
+            },
+            {
+              "node": 1216678400,
+              "edge": 4138579,
+              "way": 405054490,
+              "role": "exit"
+            },
+            {
+              "node": 9584124009,
+              "edge": 4138581,
+              "way": 1040977258,
+              "role": "entry"
+            },
+            {
+              "node": 9584130118,
+              "edge": 4138578,
+              "way": 1040977259,
+              "role": "exit"
+            }
+          ]
+        },
+        {
+          "code": "0614",
+          "expectedExitDestination": "Évora",
+          "expectedExteriorRef": "EN 114",
+          "lanes": [
+            {
+              "node": 674454926,
+              "edge": 4138557,
+              "way": 405050904,
+              "role": "entry"
+            },
+            {
+              "node": 1014415021,
+              "edge": 440751,
+              "way": 405050903,
+              "role": "exit"
+            },
+            {
+              "node": 6104391585,
+              "edge": 5027625,
+              "way": 840292287,
+              "role": "entry"
+            },
+            {
+              "node": 6104391593,
+              "edge": 5027627,
+              "way": 840292285,
+              "role": "exit"
+            }
+          ]
+        },
+        {
+          "code": "0615",
+          "expectedExitDestination": "Évora",
+          "expectedExteriorRef": "EN 18",
+          "lanes": [
+            {
+              "node": 7792308834,
+              "edge": 5624179,
+              "way": 834766459,
+              "role": "exit"
+            },
+            {
+              "node": 7792308835,
+              "edge": 5624178,
+              "way": 834766458,
+              "role": "exit"
+            },
+            {
+              "node": 7792308836,
+              "edge": 5624180,
+              "way": 834766455,
+              "role": "entry"
+            },
+            {
+              "node": 7792308837,
+              "edge": 5624181,
+              "way": 834766456,
+              "role": "entry"
+            }
+          ]
+        }
+      ]
+    }
   ]
 }

@@ -345,6 +345,8 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
   // Never modify the shipped catalog in this host association program.
   const char* pilotEnv=std::getenv("ATLAS_NORTH_STATION_PILOT");
   const bool northPilot=pilotEnv&&std::string(pilotEnv)=="1";
+  const char* extensionEnv=std::getenv("ATLAS_EXTENDED_STATION_PILOT");
+  const bool extendedPilot=northPilot&&extensionEnv&&std::string(extensionEnv)=="1";
   const auto baseFareText=read(assets/"toll-fares/Portugal.csv");
   auto candidateFareText=baseFareText;
   J pilotConfig=J::object();
@@ -1030,18 +1032,26 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
   // independently extracted DDIE chainage. No distance-only gate match.
   if(northPilot){
     J pilotAudit=J::array();
-    for(const auto& corridor:pilotConfig.at("corridors")){
+    J stationCorridors=pilotConfig.at("corridors");
+    if(extendedPilot)for(const auto& corridor:pilotConfig.at("existingFareCorridors"))stationCorridors.push_back(corridor);
+    for(const auto& corridor:stationCorridors){
       auto road=corridor.at("road").get<std::string>();
       std::vector<std::vector<Lane>> stationLanes;
       std::vector<std::set<E>> anchors;
       std::vector<double> chainages;
       bool corridorProven=true;
+      const bool existingFareCorridor=!corridor.contains("sections");
+      std::vector<bool> validStations;
+      std::vector<bool> independentAnchors;
       for(const auto& station:corridor.at("stations")){
+        bool stationProven=true,independentAnchor=false;
         auto code=station.at("code").get<std::string>();
         std::vector<Lane> found;std::set<E> ns;Strings rolesFound;
         auto official=officialChainages.find(road);
         check(official!=officialChainages.end()&&official->second.count(code)&&
-          supplementalNamed.count({road,code}),"Missing independent named operator chainage");
+          (supplementalNamed.count({road,code})||(existingFareCorridor&&
+            hasOfficialRole(code,road,"entry")&&hasOfficialRole(code,road,"exit"))),
+          "Missing independent named operator chainage");
         const auto& kmValues=official->second.at(code);
         check(!kmValues.empty()&&*kmValues.rbegin()-*kmValues.begin()<=300.,"Ambiguous operator station chainage");
         chainages.push_back((*kmValues.begin()+*kmValues.rbegin())*.5);
@@ -1049,37 +1059,129 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
           const auto n=item.at("node").get<Id>();
           const auto e=item.at("edge").get<E>();auto role=item.at("role").get<std::string>();
           if(!points.count(n)||matches[n].size()!=1||!traces.count(n)||reservedFixedNodes.count(n)||
-             known.count(n)||covered.count(e)||events.count(e)||uncertain.count(e)||edgeNodes[e].size()!=1){corridorProven=false;continue;}
+             known.count(n)||covered.count(e)||events.count(e)||uncertain.count(e)||edgeNodes[e].size()!=1){stationProven=false;continue;}
           const auto& v=matches[n].front();const auto& t=traces.at(n);
-          if(v.at("edge").get<E>()!=e||v.at("sourceWay")!=item.at("way")||t.at("role")!=role){corridorProven=false;continue;}
+          if(v.at("edge").get<E>()!=e||v.at("sourceWay")!=item.at("way")||t.at("role")!=role){stationProven=false;continue;}
           const auto& paid=t.at(role=="entry"?"after":"before");
           const auto& tags=ways.at(v.at("sourceWay").get<Id>()).at("tags");
           if(paid.at("mainlines").get<Strings>()!=Strings{road}||
-             tags.value("oneway",std::string{})!="yes"||tags.value("highway",std::string{})!="motorway_link"){corridorProven=false;continue;}
+             tags.value("oneway",std::string{})!="yes"||tags.value("highway",std::string{})!="motorway_link"){stationProven=false;continue;}
+          if(existingFareCorridor){
+            const auto& outside=t.at(role=="entry"?"before":"after");
+            auto ext=station.at("expectedExteriorRef").get<std::string>();
+            if(!outside.at("outsideRefs").get<Strings>().count(ext)||
+              (role=="exit"&&(tags.value("destination",std::string{})!=station.at("expectedExitDestination").get<std::string>()||
+               tags.value("destination:ref",std::string{})!=ext))){stationProven=false;continue;}
+            // A unique official geographic identity OR an exact source
+            // exit name independently anchors this physical station.
+            // A bad coordinate cannot alone select a different code.
+            Strings nearCodes;
+            for(const auto& [otherCode,ds]:groups){
+              for(const auto& d:ds)if(d.role==role&&d.coord&&refs(d.road).count(road)&&metres(gatePoint(points.at(n)),*d.coord)<=1500.){
+                nearCodes.insert(otherCode);break;
+              }
+            }
+            auto evidence=directEvidence(registry.at(std::string(network)+":"+code).names,points.at(n),ways.at(v.at("sourceWay").get<Id>()),role);
+            if(nearCodes==Strings{code}||!evidence.empty())independentAnchor=true;
+            if(!nearCodes.empty()&&!nearCodes.count(code)){stationProven=false;continue;}
+          }else if(!directEvidence(registry.at(std::string(network)+":"+code).names,points.at(n),ways.at(v.at("sourceWay").get<Id>()),role).empty()){
+            independentAnchor=true;
+          }
           Lane l;l.node=n;l.edge=e;l.from=v.at("fromNode");l.to=v.at("toNode");l.offset=v.at("offsetMeters");l.length=v.at("lengthMeters");
           l.role=role;l.road=road;l.code=code;l.pos=gatePoint(points.at(n));l.name=points.at(n).at("tags").value("name",std::string{});
           l.match=v;l.trace=t;l.eligible=l.offset>=0&&l.offset<l.length;
           l.evidence="retained_named_access_and_operator_chainage_pilot";
           l.choices=J::array({J{{"stationId",code},{"evidence",l.evidence}}});
-          if(!l.eligible||!std::all_of(found.begin(),found.end(),[&](const Lane& a){return groupWitness(a,l);})){corridorProven=false;continue;}
+          if(!l.eligible||!std::all_of(found.begin(),found.end(),[&](const Lane& a){return groupWitness(a,l);})){stationProven=false;continue;}
           auto nodes=paid.at("mainlineNodes").get<std::set<E>>();ns.insert(nodes.begin(),nodes.end());
           rolesFound.insert(role);found.push_back(std::move(l));
         }
-        if(rolesFound!=Strings{"entry","exit"}||found.size()!=station.at("lanes").size()||ns.empty())corridorProven=false;
+        if(rolesFound!=Strings{"entry","exit"}||found.size()!=station.at("lanes").size()||ns.empty())stationProven=false;
+        if(existingFareCorridor&&!independentAnchor)stationProven=false;
+        corridorProven&=stationProven;
+        validStations.push_back(stationProven);independentAnchors.push_back(independentAnchor);
         stationLanes.push_back(std::move(found));anchors.push_back(std::move(ns));
       }
-      J spacingProof=J::array();
+      // Compare the actual clipped collection-to-collection distance
+      // when the minimum mainline anchor distance disagrees. Never
+      // widen the official tolerance. Use legal directed turns and
+      // exclude all intermediate observed or uncertain collections.
+      // These distances corroborate identity only; the later paid
+      // approach closure and actual price replay remain mandatory.
+      auto gateSpacing=[&](size_t a,size_t b,double gap,double tol){
+        J proof=J::array();std::optional<double> best;
+        for(const auto& entry:stationLanes[a])if(entry.role=="entry")
+          for(const auto& exit:stationLanes[b])if(exit.role=="exit"){
+            using atlas::ticket_corridor::Lane;
+            auto r=atlas::ticket_corridor::exactLanePath(graph,Lane{entry.edge,entry.from,entry.to},Lane{exit.edge,exit.from,exit.to},
+              gap+tol+entry.length+exit.length,120000,[&](E e,E from,E to){
+                if(e==entry.edge||e==exit.edge)return true;
+                if(cuts.count(e)||uncertain.count(e)||events.count(e))return false;
+                const auto v=graph.edge(e);const auto flags=graph.roadFlags(v.road);
+                const auto rr=refs(graph.road(v.road).ref);
+                if(((v.attributes>>24)&0x7fU)!=1)return false;
+                if(!(flags&2u))return rr==Strings{road};
+                if(!rr.empty()&&rr!=Strings{road})return false;
+                auto near=[&](Point p){return (metres(p,entry.pos)<=3000.||metres(p,exit.pos)<=3000.);};
+                return near(graph.point(from))&&near(graph.point(to));
+              });
+            if(!r.path){proof.push_back({{"entryEdge",entry.edge},{"exitEdge",exit.edge},{"rejected",r.reason}});continue;}
+            double clipped=r.path->meters-entry.offset-(exit.length-exit.offset);
+            double mainline=0.;
+            for(const auto& step:r.path->steps){
+              if(step.edge==entry.edge||step.edge==exit.edge)continue;
+              const auto v=graph.edge(step.edge);
+              if(!(graph.roadFlags(v.road)&2u))mainline+=v.distanceDm/10.;
+            }
+            if(clipped<=0.||mainline<=0.)continue;
+            proof.push_back({{"entryEdge",entry.edge},{"exitEdge",exit.edge},{"clippedMeters",clipped},
+              {"mainlineMeters",mainline},{"accessMeters",clipped-mainline},{"agrees",std::abs(clipped-gap)<=tol}});
+            // Select the shortest legal crossing distance, not the
+            // alternative whose length happens to fit the target.
+            if(!best||clipped<*best)best=clipped;
+          }
+        return std::make_pair(best,proof);
+      };
+      J spacingProof=J::array();std::vector<bool> validSections;
       for(size_t i=1;i<anchors.size();++i){
         double gap=std::abs(chainages[i]-chainages[i-1]),tol=std::max(650.,gap*.06);
         auto ab=corridorDistance(graph,anchors[i-1],anchors[i],road,gap+tol,true);
         auto ba=corridorDistance(graph,anchors[i],anchors[i-1],road,gap+tol,true);
         bool ok=ab&&ba&&std::abs(*ab-gap)<=tol&&std::abs(*ba-gap)<=tol;
-        corridorProven&=ok;
-        spacingProof.push_back({{"expectedMeters",gap},{"forwardMeters",ab?J(*ab):J(nullptr)},
-          {"reverseMeters",ba?J(*ba):J(nullptr)},{"agrees",ok}});
+        J row={{"from",corridor.at("stations")[i-1].at("code")},{"to",corridor.at("stations")[i].at("code")},
+          {"expectedMeters",gap},{"toleranceMeters",tol},{"forwardMeters",ab?J(*ab):J(nullptr)},
+          {"reverseMeters",ba?J(*ba):J(nullptr)},{"mainlineAgrees",ok}};
+        if(extendedPilot&&!ok&&validStations[i-1]&&validStations[i]){
+          auto [forward,forwardProof]=gateSpacing(i-1,i,gap,tol);
+          auto [reverse,reverseProof]=gateSpacing(i,i-1,gap,tol);
+          ok=forward&&reverse&&std::abs(*forward-gap)<=tol&&std::abs(*reverse-gap)<=tol;
+          row["gateForwardMeters"]=forward?J(*forward):J(nullptr);row["gateReverseMeters"]=reverse?J(*reverse):J(nullptr);
+          row["gateForwardPaths"]=forwardProof;row["gateReversePaths"]=reverseProof;
+        }
+        ok=ok&&validStations[i-1]&&validStations[i];
+        corridorProven&=ok;validSections.push_back(ok);row["agrees"]=ok;spacingProof.push_back(std::move(row));
+      }
+      // A broken adjacency must not invalidate an independently
+      // anchored contiguous subcorridor. Require >=3 groups and >=2
+      // independent identities for partial recovery; all route and
+      // matcher checks below still apply to every eligible lane pair.
+      std::vector<bool> acceptedStations(stationLanes.size(),corridorProven);
+      J components=J::array();
+      if(extendedPilot&&!corridorProven){
+        for(size_t first=0;first<stationLanes.size();){
+          size_t last=first;
+          while(last+1<stationLanes.size()&&validSections[last])++last;
+          size_t identities=0;bool valid=true;
+          for(size_t i=first;i<=last;++i){identities+=independentAnchors[i];valid&=validStations[i];}
+          bool accepted=valid&&last-first+1>=3&&identities>=2;
+          for(size_t i=first;i<=last;++i)acceptedStations[i]=accepted;
+          components.push_back({{"first",corridor.at("stations")[first].at("code")},{"last",corridor.at("stations")[last].at("code")},
+            {"independentAnchors",identities},{"accepted",accepted}});
+          first=last+1;
+        }
       }
       size_t inserted=0;
-      if(corridorProven)for(auto& station:stationLanes)for(auto& l:station){
+      for(size_t i=0;i<stationLanes.size();++i)if(acceptedStations[i])for(auto& l:stationLanes[i]){
         auto it=std::find_if(lanes.begin(),lanes.end(),[&](const Lane& a){return a.node==l.node;});
         if(it!=lanes.end()){
           // No overwrite of a reviewed or named contradictory event.
@@ -1089,7 +1191,8 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
         ++inserted;
       }
       pilotAudit.push_back({{"road",road},{"identityAndChainageProven",corridorProven},
-        {"insertedLanes",inserted},{"spacing",spacingProof}});
+        {"insertedLanes",inserted},{"spacing",spacingProof},{"stationValidity",validStations},
+        {"independentAnchors",independentAnchors},{"acceptedStations",acceptedStations},{"components",components}});
     }
     byStation.clear();for(size_t i=0;i<lanes.size();++i)byStation[lanes[i].code+":"+lanes[i].road].push_back(i);
     writeJson(output/"north-pilot-station-audit.json",pilotAudit);
