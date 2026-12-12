@@ -558,7 +558,24 @@
             }
           ]
         }
-      ]
+      ],
+      "independentSectionLengths": {
+        "source": "https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/",
+        "year": 2026,
+        "precisionMeters": 100,
+        "sections": [
+          {
+            "from": "1412",
+            "to": "1413",
+            "meters": 8000
+          },
+          {
+            "from": "1413",
+            "to": "1414",
+            "meters": 9600
+          }
+        ]
+      }
     }
   ]
 }

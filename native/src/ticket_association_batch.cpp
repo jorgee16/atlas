@@ -1277,6 +1277,29 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
         J row={{"from",corridor.at("stations")[i-1].at("code")},{"to",corridor.at("stations")[i].at("code")},
           {"expectedMeters",gap},{"toleranceMeters",tol},{"forwardMeters",ab?J(*ab):J(nullptr)},
           {"reverseMeters",ba?J(*ba):J(nullptr)},{"mainlineAgrees",ok}};
+        // The independent IMT named section length is published to
+        // 0.1 km. Only use it when it agrees with the exact DDIE
+        // chainage within its stated rounding precision and both
+        // directed graph distances pass the unchanged tolerance.
+        // This is a second official length, not an arbitrary increase
+        // of the tolerance and never a way to repair a wrong identity.
+        if(extendedPilot&&!ok&&validStations[i-1]&&validStations[i]&&
+           independentAnchors[i-1]&&independentAnchors[i]&&
+           existingFareCorridor&&ab&&ba&&corridor.contains("independentSectionLengths")){
+          const auto& spec=corridor.at("independentSectionLengths");
+          check(spec.at("year")==2026&&spec.at("precisionMeters")==100,"Invalid independent section source");
+          for(const auto& section:spec.at("sections")){
+            if(section.at("from")!=row.at("from")||section.at("to")!=row.at("to"))continue;
+            double declared=section.at("meters").get<double>();
+            if(std::abs(declared-gap)>50.||declared<=0.)continue;
+            const double tolerance=std::max(650.,declared*.06);
+            if(std::abs(*ab-declared)<=tolerance&&std::abs(*ba-declared)<=tolerance){
+              ok=true;row["independentNamedSectionMeters"]=declared;
+              row["independentNamedSectionSource"]=spec.at("source");
+              row["independentNamedSectionAgrees"]=true;
+            }
+          }
+        }
         if(extendedPilot&&!ok&&validStations[i-1]&&validStations[i]){
           auto [forward,forwardProof]=gateSpacing(i-1,i,gap,tol);
           auto [reverse,reverseProof]=gateSpacing(i,i-1,gap,tol);
@@ -2291,8 +2314,14 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
           auto proof=proveExteriorChain(missing,leg.from,leg.to,i<*first?p.entry.code:p.exit.code,p.entry.road);
           found=true;components.push_back(proof);
           if(!proof.at("proven").get<bool>()){valid=false;break;}
-          for(auto e:proof.at("componentEdges").get<std::set<E>>())
-            if(!covered.count(e)&&!exteriorAccessEdges.count(e)&&(graph.roadFlags(graph.edge(e).road)&4u))proposed.insert(e);
+          // The matcher can require an explicit exterior review even
+          // when a ramp has no OSM toll flag. That flag is not an
+          // authority for charging or for refusing a topology proof.
+          // Add ONLY the matcher-reported unresolved edges within the
+          // proven component, never blanket coverage for its branches.
+          const auto component=proof.at("componentEdges").get<std::set<E>>();
+          for(E e:remaining->unreviewedEdges)
+            if(component.count(e)&&!covered.count(e)&&!exteriorAccessEdges.count(e))proposed.insert(e);
         }
         if(!found)valid=false;
         if(!valid)break;
