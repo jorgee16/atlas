@@ -2187,6 +2187,61 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     }
     return result;
   };
+  // Exterior chains can have several graph edges after a verified exit
+  // (or before an entry). Prove the entire weakly connected access
+  // component, not merely the route that produced a missing price.
+  // Stop at independently certified collection boundaries and public
+  // non-tolled roads; refuse every paid mainline, unknown collection,
+  // conflicting station, or unbounded continuation. Nothing inside the
+  // paid network is classified free by this proof.
+  auto proveExteriorChain=[&](E seed,E start,E target,const std::string& code,const std::string& road){
+    J audit={{"proven",false},{"seed",seed},{"station",code},{"road",road}};
+    std::set<E> visited,component,gateBoundaries,publicBoundaries,blockers;
+    std::queue<E> pending;pending.push(start);pending.push(target);
+    double length=0.;bool truncated=false;
+    while(!pending.empty()){
+      E node=pending.front();pending.pop();
+      if(!visited.insert(node).second)continue;
+      if(visited.size()>256||length>3000.){truncated=true;break;}
+      auto inspect=[&](E edge,E from,E to,bool outbound){
+        const auto v=graph.edge(edge);if(!v.allows(Profile::drive))return;
+        if(cuts.count(edge)||events.count(edge)||unknown.count(edge)||uncertain.count(edge)){
+          if(unknown.count(edge)||uncertain.count(edge)||!certifiedGateRows.count(edge)||
+             !events.count(edge)||events.at(edge).size()!=1){blockers.insert(edge);return;}
+          const auto& g=routeGates.at(edge);
+          if(g.code!=code||g.road!=road||g.role!=(outbound?"entry":"exit")){
+            blockers.insert(edge);return;
+          }
+          gateBoundaries.insert(edge);return;
+        }
+        const auto cls=(v.attributes>>24)&0x7fU;
+        const auto flags=graph.roadFlags(v.road);
+        auto rr=refs(graph.road(v.road).ref);
+        if(intervals.count(edge)||routeInterior.count(edge)||(!rr.empty()&&rr!=Strings{road})){
+          blockers.insert(edge);return;
+        }
+        if(!(flags&2u)&&!(flags&4u)&&cls>=3&&cls<=6){
+          publicBoundaries.insert(edge);return;
+        }
+        if(!(flags&2u)||(cls!=1&&cls!=2)||v.distanceDm==0){
+          blockers.insert(edge);return;
+        }
+        if(component.insert(edge).second)length+=v.distanceDm/10.;
+        E next=outbound?to:from;
+        if(!visited.count(next))pending.push(next);
+      };
+      for(E e=graph.offset(node);e<graph.offset(node+1);++e)inspect(e,node,graph.edge(e).target,true);
+      for(auto i=reverseOffsets[node];i<reverseOffsets[size_t(node)+1];++i)
+        inspect(incoming[i].edge,incoming[i].from,node,false);
+    }
+    bool ok=!truncated&&length<=3000.&&blockers.empty()&&component.count(seed)&&
+      !gateBoundaries.empty()&&!publicBoundaries.empty();
+    audit["proven"]=ok;audit["componentEdges"]=component;audit["gateBoundaries"]=gateBoundaries;
+    audit["publicBoundaries"]=publicBoundaries;audit["blockers"]=blockers;
+    audit["componentMeters"]=length;audit["truncated"]=truncated;
+    return audit;
+  };
+  J chainAudit=J::array();
   for(const auto& p:pairs){
     J row={{"entry",p.entry.code},{"exit",p.exit.code},{"road",p.entry.road},{"entryEdge",p.entry.edge},{"exitEdge",p.exit.edge}};
     auto trip=ordinaryRoute(graph.point(p.entry.from),graph.point(p.exit.to),1);
@@ -2207,7 +2262,59 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     }
     row["status"]=ok?"ordinary_route_exact":"ordinary_route_incomplete";row["prices"]=amounts;
     ordinaryExact+=ok;ordinaryAudit.push_back(row);
-    if(ok||actual->unreviewedEdges.size()!=1)continue;
+    if(ok)continue;
+    if(actual->unreviewedEdges.size()>1){
+      // Some routes also contain a previously proven single-link
+      // exterior. Reuse only already certified rows, then prove all
+      // remaining missing links as closed station exterior components.
+      auto trialText=appendFree(mergedText,exteriorAccessEdges);
+      auto partial=TollCrossingMatcher::parse(trialText);partial.validateGraph(graph);
+      auto remaining=partial.match(digests,"Portugal",traversalsOf(*trip),nullptr,&graph);
+      if(!remaining||remaining->chargeIds!=expected||!remaining->ticketCoverageComplete)continue;
+      std::set<E> proposed;J components=J::array();
+      bool valid=true;
+      auto ts=traversalsOf(*trip);
+      std::optional<size_t> first,last;
+      for(size_t i=0;i<ts.size();++i){
+        auto one=mergedMatcher.match(digests,"Portugal",{ts[i]},nullptr,&graph);
+        if(!one||!one->complete)continue;
+        if(one->chargeIds==std::vector<std::string>{expected.front()})first=i;
+        if(one->chargeIds==std::vector<std::string>{expected.back()})last=i;
+      }
+      if(!first||!last||*first>=*last)continue;
+      for(E missing:remaining->unreviewedEdges){
+        if(proposed.count(missing))continue;
+        bool found=false;
+        for(size_t i=0;i<trip->legs.size();++i){
+          const auto& leg=trip->legs[i];if(leg.edge!=missing)continue;
+          if(i>=*first&&i<=*last){valid=false;break;}
+          auto proof=proveExteriorChain(missing,leg.from,leg.to,i<*first?p.entry.code:p.exit.code,p.entry.road);
+          found=true;components.push_back(proof);
+          if(!proof.at("proven").get<bool>()){valid=false;break;}
+          for(auto e:proof.at("componentEdges").get<std::set<E>>())
+            if(!covered.count(e)&&!exteriorAccessEdges.count(e)&&(graph.roadFlags(graph.edge(e).road)&4u))proposed.insert(e);
+        }
+        if(!found)valid=false;
+        if(!valid)break;
+      }
+      for(E e:remaining->unreviewedEdges)if(!proposed.count(e))valid=false;
+      if(valid&&!proposed.empty()){
+        auto trial=TollCrossingMatcher::parse(appendFree(trialText,proposed));trial.validateGraph(graph);
+        auto proof=trial.match(digests,"Portugal",traversalsOf(*trip),nullptr,&graph);
+        valid=proof&&proof->complete&&proof->ticketCoverageComplete&&proof->accessCrossingsComplete&&proof->chargeIds==expected;
+        for(int cls=1;valid&&cls<=4;++cls){
+          auto q=*trip;q.tollVehicleClass=cls;q.tollVehicleClasses={cls};
+          valid=applyTollCharges(graph,q,&fixedTariffs,&fareTariffs,trial,digests,true)&&q.tollPriceExact&&
+            std::abs(q.tollEuros-expectedAmounts[cls-1])<1e-6&&q.edges==trip->edges&&q.nodes==trip->nodes&&
+            q.meters==trip->meters&&q.seconds==trip->seconds;
+        }
+        if(valid)exteriorAccessEdges.insert(proposed.begin(),proposed.end());
+      }
+      chainAudit.push_back({{"entry",p.entry.code},{"exit",p.exit.code},{"entryEdge",p.entry.edge},{"exitEdge",p.exit.edge},
+        {"remainingEdges",remaining->unreviewedEdges},{"components",components},{"proposedEdges",proposed},{"exact",valid}});
+      continue;
+    }
+    if(actual->unreviewedEdges.size()!=1)continue;
     const auto missing=actual->unreviewedEdges.front();
     // Only the immediate exterior side of the actual directed gate.
     // Ordinary routing may choose another lane of the same station.
@@ -2266,6 +2373,8 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     }else audit["status"]="exterior_geometry_review_required";
     exteriorAccessAudit.push_back(std::move(audit));
   }
+  writeJson(output/"ordinary-exterior-chain-audit.json",chainAudit);
+  std::cout<<"ORDINARY_EXTERIOR_CHAIN_AUDIT="<<chainAudit.dump()<<'\n';
   writeJson(output/"ordinary-exterior-access-audit.json",exteriorAccessAudit);
   if(!exteriorAccessEdges.empty())write(output/"mainland.ordinary-access-candidate.csv",appendFree(mergedText,exteriorAccessEdges));
   std::cout<<"ORDINARY_EXTERIOR_ACCESS_AUDIT="<<J({{"attempted",exteriorAccessAudit.size()},{"exact",exteriorAccessExact},{"candidateFreeEdges",exteriorAccessEdges},{"productionPromotion",false}}).dump()<<'\n';
