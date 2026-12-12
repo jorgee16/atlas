@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "country": "Portugal",
+  "year": 2026,
+  "status": "candidate-only",
+  "retainedAuditRun": 48503195110,
+  "description": "Reviewed spelling/destination evidence, never global fuzzy aliases. Every row still requires the unique original source-way witness, independent official role and coordinate identity, identical exterior ref, opposite directed lane and full route-price replay.",
+  "aliases": [
+    {
+      "road": "A1",
+      "code": "0125",
+      "exteriorRef": "EN 366",
+      "destination": "Aveiras;Alcoentre;Azambuja",
+      "destinationRef": "EN 366",
+      "nodes": [
+        {
+          "node": 11483880174,
+          "way": 602726966
+        },
+        {
+          "node": 11483880176,
+          "way": 602726967
+        }
+      ],
+      "deferredReason": "Actual routes 0118->0125 leave and reenter 0117; 18 unreviewed directed edges. Retain the identity hypothesis, require independent full two-journey route and exterior/paid coverage proof before enabling.",
+      "deferredAuditRun": 48505310916
+    },
+    {
+      "road": "A3",
+      "code": "0313",
+      "exteriorRef": "EN 104",
+      "destination": "Vila das Aves;Santo Tirso;Trofa",
+      "destinationRef": "EN 104",
+      "nodes": [
+        {
+          "node": 319301886,
+          "way": 1383775345
+        },
+        {
+          "node": 12811746011,
+          "way": 1383775343
+        }
+      ]
+    },
+    {
+      "road": "A3",
+      "code": "0318",
+      "exteriorRef": "EN 201",
+      "destination": "Anais;Vila Verde",
+      "destinationRef": "EN 308",
+      "nodes": [
+        {
+          "node": 10817120003,
+          "way": 1163123057
+        }
+      ]
+    },
+    {
+      "road": "A17",
+      "code": "1720",
+      "exteriorRef": "EN 234",
+      "destination": "Cantanhede;Mira Sul",
+      "destinationRef": "EN 234",
+      "nodes": [
+        {
+          "node": 1702540484,
+          "way": 462170502
+        }
+      ]
+    },
+    {
+      "road": "A3",
+      "code": "0318",
+      "role": "exit",
+      "expectedName": "Anais - Vila Verde (A3)",
+      "exteriorRef": "EN 201",
+      "destination": "Anais;Vila Verde",
+      "destinationRef": "EN 308",
+      "nodes": [
+        {
+          "node": 1122388644,
+          "way": 1382870358,
+          "edge": 6544385,
+          "from": 2662898,
+          "to": 2662899
+        }
+      ]
+    },
+    {
+      "road": "A3",
+      "code": "0318",
+      "role": "entry",
+      "expectedName": "Anais - Vila Verde (A3)",
+      "exteriorRef": "EN 201",
+      "destination": "Valença;Porto",
+      "destinationRef": "A 3",
+      "nodes": [
+        {
+          "node": 1122388364,
+          "way": 1382870359,
+          "edge": 6544382,
+          "from": 2662896,
+          "to": 2662897
+        }
+      ]
+    }
+  ],
+  "extendedTrace": {
+    "maximumMeters": 6000,
+    "maximumNodes": 24000,
+    "identityPolicy": "Recover direction only, never infer a tariff identity from reachability. Candidate must have a unique official code with directed device role and independent coordinates or subsequently pass the existing named-group/chainage proof."
+  },
+  "retainedFailureRun": 48505310916
+}

@@ -439,12 +439,12 @@ static std::string localRole(const LocalSide& before,const LocalSide& after){
   return "";
 }
 static void localStations(const atlas::Graph& graph,std::istream& in,std::ostream& out){
-  std::set<EdgeId> cuts;struct Query{Id node;EdgeId edge;uint32_t from,to;};std::vector<Query> queries;
+  std::set<EdgeId> cuts;struct Query{Id node;EdgeId edge;uint32_t from,to;bool extended=false;};std::vector<Query> queries;
   char kind;
   while(in>>kind){
     if(kind=='B'){EdgeId e;require(bool(in>>e)&&e<graph.edgeCount(),"Invalid collection cut");cuts.insert(e);}
-    else if(kind=='S'){
-      Query q;require(bool(in>>q.node>>q.edge>>q.from>>q.to)&&q.edge<graph.edgeCount()&&
+    else if(kind=='S'||kind=='R'){
+      Query q;q.extended=kind=='R';require(bool(in>>q.node>>q.edge>>q.from>>q.to)&&q.edge<graph.edgeCount()&&
          q.from<graph.nodeCount()&&q.to<graph.nodeCount(),"Invalid station query");
       require(q.edge>=graph.offset(q.from)&&q.edge<graph.offset(q.from+1)&&
          graph.edge(q.edge).target==q.to,"Station query does not match graph");queries.push_back(q);cuts.insert(q.edge);
@@ -461,12 +461,14 @@ static void localStations(const atlas::Graph& graph,std::istream& in,std::ostrea
   for(uint32_t a=0;a<n;++a)for(auto i=graph.offset(a),end=graph.offset(a+1);i<end;++i){
     auto e=graph.edge(i);if(e.allows(atlas::Profile::drive))incoming.at(cursor[e.target]++)={i,a};
   }
-  auto trace=[&](uint32_t start,bool reverse){
+  auto trace=[&](uint32_t start,bool reverse,bool extended){
     LocalSide result;
     using Item=std::pair<double,uint32_t>;
     std::priority_queue<Item,std::vector<Item>,std::greater<Item>> queue;
     std::unordered_map<uint32_t,double> best{{start,0.}};queue.push({0,start});
-    constexpr double limit=3000.;constexpr size_t budget=12000;
+    // R is an isolated bounded retry, not a change to the original S
+    // classifier or its regression controls.
+    const double limit=extended?6000.:3000.;const size_t budget=extended?24000:12000;
     while(!queue.empty()){
       auto [dist,node]=queue.top();queue.pop();
       if(best.at(node)!=dist)continue;
@@ -512,7 +514,7 @@ static void localStations(const atlas::Graph& graph,std::istream& in,std::ostrea
   };
   for(auto q:queries){
     const auto e=graph.edge(q.edge);
-    auto before=trace(q.from,true),after=trace(q.to,false);
+    auto before=trace(q.from,true,q.extended),after=trace(q.to,false,q.extended);
     // A gate sitting on a main carriageway can be a terminal plaza, fixed
     // charge, or ticket boundary. Do not assign it a ramp role.
     const auto flags=graph.roadFlags(e.road);
