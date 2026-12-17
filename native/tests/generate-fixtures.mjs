@@ -82,6 +82,8 @@ const raw=`${root}/places.geojson`;
 await fs.writeFile(raw,JSON.stringify({type:'FeatureCollection',features:[
  {type:'Feature',id:'cafe',geometry:{type:'Point',coordinates:[-8,40]},properties:{name:'Café Central',amenity:'cafe'}},
  {type:'Feature',id:'city',geometry:{type:'Point',coordinates:[-8.001,40]},properties:{name:'Cidade Central',place:'city'}},
+ {type:'Feature',id:'coimbra-city',geometry:{type:'Point',coordinates:[-8.43,40.21]},properties:{name:'Coimbra',place:'city'}},
+ {type:'Feature',id:'coimbra-village',geometry:{type:'Point',coordinates:[-8.03,40]},properties:{name:'Coimbrão',place:'village'}},
  {type:'Feature',id:'museum',geometry:{type:'Point',coordinates:[-8.002,40]},properties:{name:'Museu do Centro',tourism:'museum'}}
 ]}));
 await normalizeRegion({rawGeoJson:raw,outputDir:`${root}/search`,config:{id:'test',name:'Test',country:'Portugal',bbox:[-9,39,-7,41],categories:{cafe:[{key:'amenity',values:['cafe']}],museum:[{key:'tourism',values:['museum']}]}}});

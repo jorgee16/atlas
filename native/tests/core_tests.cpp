@@ -235,9 +235,14 @@ int main(int argc, char **argv) {
           pureTicket.tollSource==ticketFixture.source&&pureTicket.tollVersion==ticketFixture.version,
           "a ticket-only trip reports the fare provider actually used, not the unrelated fixed catalog");
     auto combined=*tolled;combined.tollCountry="Testland";
+    check(!applyTollCharges(toll,combined,&fixedYen,nullptr,mixed,identity)&&
+          !combined.tollPriceComplete&&!combined.tollPriceExact&&combined.tollRoads.empty()&&
+          combined.confirmedFixedTollCharges.size()==1&&combined.confirmedFixedTollCharges.front().amount==40&&
+          combined.confirmedFixedTollCurrency=="JPY"&&combined.tollPricingReason=="missing_fare_provider",
+          "missing ticket provider must preserve a proven independent fixed charge only");
     check(applyTollCharges(toll,combined,&fixedYen,&ticketFixture,mixed,identity)&&combined.tollEuros==165,
           "one ordered proof composes fixed and ticket charges exactly once");
-    check(combined.tollRoads.size()==2&&combined.edges==tolled->edges&&combined.meters==tolled->meters&&combined.seconds==tolled->seconds,
+    check(combined.confirmedFixedTollCharges.empty()&&combined.tollRoads.size()==2&&combined.edges==tolled->edges&&combined.meters==tolled->meters&&combined.seconds==tolled->seconds,
           "mixed pricing is atomic and preserves the actual route");
     // A barrier-free interchange cannot settle a ticket on an internal start
     // or U-turn. The adjacent facility requirement belongs to the graph proof,
@@ -338,6 +343,9 @@ int main(int argc, char **argv) {
           "prefix search");
     check(search.nearestLocality({40,-8})=="Cidade Central",
           "offline geographic fallback identifies nearby named locality");
+    const auto suggestions=search.query("coim", {40,-8});
+    check(suggestions.size()>=2&&suggestions.front().name()=="Coimbra",
+          "city outranks a nearer village during prefix completion");
     auto near = search.nearby({40, -8}, 3000, "");
     check(near.size() == 2, "nearby excludes cities");
     check(search.nearby({40, -8}, 3000, "cafe").size() == 1, "category search");

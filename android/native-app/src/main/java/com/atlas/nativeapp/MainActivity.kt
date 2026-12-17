@@ -1163,6 +1163,9 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
                         },linear(7))
                     }
                     if(route.optBoolean("hasTolls") || !RouteChoices.verifiedFree(route)) {
+                        RouteChoices.fixedSubtotal(route)?.let { subtotal ->
+                            content.addView(ui.text("Confirmed crossings · $subtotal (partial)",13f,ui.ink,true),linear(8))
+                        }
                         content.addView(ui.text("Toll details",12f,ui.blue).apply {
                             setPadding(0,ui.dp(8),0,ui.dp(8))
                             setOnClickListener {
@@ -1203,7 +1206,8 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
             addView(ui.text(meta,12f,ui.muted),linear(8))
             val confirmedCrossings=RouteChoices.confirmedFixedDetails(route)
             if(confirmedCrossings.isNotEmpty()) {
-                addView(ui.text("Confirmed crossings",15f,bold=true),linear(16))
+                val heading=RouteChoices.fixedSubtotal(route)?.let { "Confirmed crossings · $it (partial)" } ?: "Confirmed crossings"
+                addView(ui.text(heading,15f,bold=true),linear(16))
                 confirmedCrossings.forEach { detail ->
                     val label=listOf(detail.road,detail.name).filter { it.isNotBlank() }.joinToString(" · ")
                     addView(ui.text(label,14f),linear(9))
@@ -1617,13 +1621,28 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         if(name=="search"){
             val field=ui.row().apply{background=ui.shape(ui.surface,18);gravity=Gravity.CENTER_VERTICAL;setPadding(ui.dp(12),0,ui.dp(6),0)}
             field.addView(ui.icon("search",ui.blue,22))
+            val clearButton=ui.iconButton("close","Clear search"){
+                searchInput?.let { input ->
+                    input.setText("")
+                    input.requestFocus()
+                    (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showSoftInput(input,InputMethodManager.SHOW_IMPLICIT)
+                }
+            }
             searchInput=EditText(this).apply{
                 hint=if(searchTarget=="origin")"Search starting point" else "Search places or addresses";textSize=16f;setTextColor(ui.ink);setHintTextColor(ui.muted);setSingleLine(true);background=null;setPadding(ui.dp(10),ui.dp(14),ui.dp(5),ui.dp(14));imeOptions=android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
                 setText(model.updates.value.searchQuery)
-                addTextChangedListener(object:TextWatcher{override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){};override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){model.search(s.toString())};override fun afterTextChanged(s:Editable?){} })
+                clearButton.visibility=if(text.isEmpty()) View.INVISIBLE else View.VISIBLE
+                addTextChangedListener(object:TextWatcher{
+                    override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
+                    override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){
+                        clearButton.visibility=if(s.isNullOrEmpty()) View.INVISIBLE else View.VISIBLE
+                        model.search(s.toString())
+                    }
+                    override fun afterTextChanged(s:Editable?){}
+                })
                 setOnEditorActionListener{_,_,_->hideKeyboard();true}
             };field.addView(searchInput,LinearLayout.LayoutParams(0,ui.dp(52),1f))
-            field.addView(ui.iconButton("close","Clear search"){searchInput?.setText("")},LinearLayout.LayoutParams(ui.dp(38),ui.dp(38)))
+            field.addView(clearButton,LinearLayout.LayoutParams(ui.dp(48),ui.dp(48)))
             pageLayer.addView(field,LinearLayout.LayoutParams(-1,-2).apply{leftMargin=ui.dp(20);rightMargin=ui.dp(20);bottomMargin=ui.dp(8)})
             if(searchTarget=="origin"){
                 val actions=ui.row()
@@ -1656,7 +1675,10 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         if(was=="trips"&&model.updates.value.tab=="Trip")model.tab("Explore");rebuildChrome()}
     private fun updatePage(s:AtlasState){
         val currentPage=page?:return
-        val key=listOf(currentPage,if(currentPage=="graphIntegrity")s.route else null,model.diagnosticsEnabled,s.results,s.exploreResults,s.searching,s.searchQuery,s.searchError,s.revision,s.downloading,s.downloadPercent,s.downloadError,s.journeys,s.journey,s.journeyLeg,s.journeyPhase,model.voice,model.vehicleClass,model.mapSourceMode,model.mapVisualStyle)
+        // The input owns its text. Rebuild the results only when their visible state changes.
+        val key=if(currentPage=="search") listOf(currentPage,s.results,s.searching,
+            s.searchQuery.trim().length>=2,s.searchError,s.revision)
+        else listOf(currentPage,if(currentPage=="graphIntegrity")s.route else null,model.diagnosticsEnabled,s.results,s.exploreResults,s.searching,s.searchQuery,s.searchError,s.revision,s.downloading,s.downloadPercent,s.downloadError,s.journeys,s.journey,s.journeyLeg,s.journeyPhase,model.voice,model.vehicleClass,model.mapSourceMode,model.mapVisualStyle)
         if(key==pageKey)return;pageKey=key
         val content=when(currentPage){"diagnostics"->pages.diagnostics(s);"search"->pages.search(s);"nearby"->pages.nearby(s);"regions"->pages.regions(s);"bookmarks"->pages.bookmarks();"trips"->pages.trips();"journeys"->pages.journeys(s);"journey"->pages.journey(s);"appearance"->pages.appearance();"vehicle"->pages.vehicle();"tollcharges"->pages.tollCharges();"graphIntegrity"->pages.graphIntegrity(s);"settingsNavigation","settingsMap","settingsTolls","settingsPlaces","settingsBackup"->pages.settingsSection(currentPage);else->pages.settings()}
         val oldScroll=if(currentPage!="search")pageBody.getChildAt(0)?.scrollY?:0 else 0

@@ -84,7 +84,7 @@ class AtlasPages(
                 body.addView(placeRow(place).apply { alpha=.5f; isEnabled=false; isClickable=false },lp(6))
             }
         } else if(state.searchError!=null) body.addView(empty("download","Your places, even offline","Download a region to search places and addresses without a connection.","Browse offline regions"){open("regions")})
-        else if(state.searchQuery.length>=2) {
+        else if(state.searchQuery.trim().length>=2) {
             if(state.results.isNotEmpty())body.addView(ui.text("${state.results.size} results",12f,ui.muted),lp(4))
             if(state.results.isEmpty())body.addView(empty("search","No places found","Try another name, address or postcode."))
             state.results.forEach{body.addView(placeRow(it),lp(6))}

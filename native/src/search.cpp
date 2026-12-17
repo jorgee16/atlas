@@ -415,18 +415,20 @@ std::optional<double> matchScore(const Place &p, const std::string &query,
     }
     score += best;
   }
-  auto name = foldSearch(p.fields[0]);
+  const auto &name = fields[0];
   score -= name == query                               ? 40
            : name.compare(0, query.size(), query) == 0 ? 20
            : name.find(query) != std::string::npos     ? 8
                                                        : 0;
   // City centres should not be hidden beneath same-name localities closer to GPS.
   // Never apply prominence to an unrelated address or a business containing the name.
-  if (!postcodeQuery && name == query) {
+  const bool exactName = name == query;
+  const bool prefix = query.size() >= 3 && name.compare(0, query.size(), query) == 0;
+  if (!postcodeQuery && (exactName || prefix)) {
     auto kind = normalize(p.fields[3].empty() ? p.fields[1] : p.fields[3]);
-    if (kind=="city") score -= 12;
-    else if (kind=="municipality"||kind=="district"||kind=="region") score -= 9;
-    else if (kind=="town") score -= 6;
+    if (kind=="city") score -= exactName ? 12 : 5;
+    else if (kind=="municipality"||kind=="district"||kind=="region") score -= exactName ? 9 : 4;
+    else if (kind=="town") score -= exactName ? 6 : 2;
   }
   score -= exactPost ? 120 : prefixPost ? 70 : 0;
   score -= exactAddress ? 140 : prefixAddress ? 110 : partialAddress ? 80 : 0;

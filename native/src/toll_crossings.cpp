@@ -306,22 +306,8 @@ bool applyTollCharges(const Graph &graph,Route &route,const TollTariffs *fixed,
   route.tollUnreviewedEdges=uint32_t(proof->unreviewedEdges.size());
   route.tollAutomaticLocalEdges=uint32_t(proof->automaticLocalEdges.size());
   route.firstUnreviewedTollEdge=proof->unreviewedEdges.empty()?-1:int64_t(proof->unreviewedEdges.front());
-  if(!proof->complete){
-    bool flagged=false,allFlaggedFree=true;
-    for(const auto &leg:traversal)if(leg.tolled){
-      flagged=true;auto local=matcher.match(actualGraph,route.tollCountry,{leg});
-      allFlaggedFree=allFlaggedFree&&local&&local->complete&&local->chargeIds.empty()&&local->networks.empty();
-    }
-    // A reviewed free interval can disprove a stale paid flag without
-    // certifying the unreviewed rest of the trip as free or zero-priced.
-    route.tollFlagsDisproved=flagged&&allFlaggedFree;
-    if(route.tollFlagsDisproved&&!route.tollCrossingsVerified&&!route.tollNetworkTraversal){
-      route.tollPriceComplete=false;route.tollPriceExact=false;return false;
-    }
-    if(wasExact)fail("unreviewed_edge");
-    if(route.tolledMeters<=0&&(route.tollCrossingsVerified||route.tollNetworkTraversal)){
-      route.tollPriceComplete=false;route.tollPriceExact=false;
-    }
+  // Only collect standalone evidence after graph and catalogue validation.
+  const auto retainFixed=[&] {
     // A verified directed fixed crossing remains useful evidence even if
     // another edge is uncovered. Ticket journeys are deliberately excluded:
     // an uncovered interval could contain a missing entry or exit.
@@ -343,32 +329,55 @@ bool applyTollCharges(const Graph &graph,Route &route,const TollTariffs *fixed,
         route.confirmedFixedTollVersion=fixed->version;
       }
     }
+  };
+  if(!proof->complete){
+    bool flagged=false,allFlaggedFree=true;
+    for(const auto &leg:traversal)if(leg.tolled){
+      flagged=true;auto local=matcher.match(actualGraph,route.tollCountry,{leg});
+      allFlaggedFree=allFlaggedFree&&local&&local->complete&&local->chargeIds.empty()&&local->networks.empty();
+    }
+    // A reviewed free interval can disprove a stale paid flag without
+    // certifying the unreviewed rest of the trip as free or zero-priced.
+    route.tollFlagsDisproved=flagged&&allFlaggedFree;
+    if(route.tollFlagsDisproved&&!route.tollCrossingsVerified&&!route.tollNetworkTraversal){
+      route.tollPriceComplete=false;route.tollPriceExact=false;return false;
+    }
+    if(wasExact)fail("unreviewed_edge");
+    if(route.tolledMeters<=0&&(route.tollCrossingsVerified||route.tollNetworkTraversal)){
+      route.tollPriceComplete=false;route.tollPriceExact=false;
+    }
+    retainFixed();
     return false;
   }
+  const auto incompleteQuote=[&](const char *reason) {
+    fail(reason);
+    retainFixed();
+    return false;
+  };
   std::vector<std::string> tickets,fixedIds;
   for(const auto &id:proof->chargeIds)
     (id.rfind("entry:",0)==0||id.rfind("exit:",0)==0?tickets:fixedIds).push_back(id);
   const bool needsTickets=!tickets.empty()||route.tollNetworkTraversal;
-  if(needsTickets&&!fares)return fail("missing_fare_provider");
-  if(!fixedIds.empty()&&!fixed)return fail("missing_fare_provider");
+  if(needsTickets&&!fares)return incompleteQuote("missing_fare_provider");
+  if(!fixedIds.empty()&&!fixed)return incompleteQuote("missing_fare_provider");
   const auto hasClass=[&](const TollTariffs *p){return p&&std::find(p->classes.begin(),p->classes.end(),route.tollVehicleClass)!=p->classes.end();};
-  if((!fixedIds.empty()&&!hasClass(fixed))||(needsTickets&&!hasClass(fares)))return fail("class");
+  if((!fixedIds.empty()&&!hasClass(fixed))||(needsTickets&&!hasClass(fares)))return incompleteQuote("class");
   std::vector<TollJourney> journeys;
-  if(needsTickets){if(!proof->ticketCoverageComplete)return fail("missing_mapping");auto parsed=entryExitJourneys(tickets);if(!parsed)return fail("missing_mapping");journeys=*parsed;
-    if(!proof->accessCrossingsComplete)return fail("missing_access_crossing");
+  if(needsTickets){if(!proof->ticketCoverageComplete)return incompleteQuote("missing_mapping");auto parsed=entryExitJourneys(tickets);if(!parsed)return incompleteQuote("missing_mapping");journeys=*parsed;
+    if(!proof->accessCrossingsComplete)return incompleteQuote("missing_access_crossing");
     std::unordered_set<std::string> observed;for(const auto &j:journeys)observed.insert(j.network);
-    for(const auto &n:proof->networks)if(!observed.count(n))return fail("missing_mapping");
+    for(const auto &n:proof->networks)if(!observed.count(n))return incompleteQuote("missing_mapping");
   }
   const auto scale=std::pow(10.,identity->fractionDigits);int64_t units=0;
   std::vector<TollRoadCharge> breakdown;
   for(const auto &id:fixedIds){
     auto value=fixed->fixedCharge(id,route.tollVehicleClass);auto info=fixed->fixedChargeInfo(id);
-    if(!value||!info)return fail("missing_fare");
+    if(!value||!info)return incompleteQuote("missing_fare");
     units+=std::llround(*value*scale);
     TollRoadCharge charge;charge.road=info->road;charge.name=info->name;charge.chargeId=id;charge.amount=*value;charge.exact=true;
     breakdown.push_back(std::move(charge));
   }
-  for(const auto &j:journeys){auto value=fares->entryExitFare(j,route.tollVehicleClass);if(!value)return fail("missing_fare");
+  for(const auto &j:journeys){auto value=fares->entryExitFare(j,route.tollVehicleClass);if(!value)return incompleteQuote("missing_fare");
     units+=std::llround(*value*scale);
     TollRoadCharge charge;charge.road=fares->networkName(j.network);
     charge.entryName=fares->stationName(j.network,j.entry);

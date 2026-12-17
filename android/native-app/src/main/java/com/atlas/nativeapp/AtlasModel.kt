@@ -347,11 +347,11 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
         state.update { it.copy(searchQuery = text, nearby = nearby || it.nearby, category = if (nearby) category else it.category, searching = text.trim().length >= 2 || nearby, searchError = null) }
         if (text.trim().length < 2 && !nearby) { state.update { it.copy(results = emptyList()) }; return }
         searchJob = viewModelScope.launch {
-            delay(if (nearby) 0 else 180)
+            if (!nearby) delay(if (text.trim().length == 2) 180L else 110L)
             try {
                 val results = nativeTask("search",dispatcher=searchWorker) {
                     core.search(regions.search(anchor).path)
-                    JSONArray(core.find(text, anchor, nearby, category)).objects().onEach { place ->
+                    JSONArray(core.find(text.trim(), anchor, nearby, category)).objects().onEach { place ->
                         // Country comes from the downloaded region covering
                         // EACH result, not from the current GPS position.
                         val region=regions.regions.firstOrNull {

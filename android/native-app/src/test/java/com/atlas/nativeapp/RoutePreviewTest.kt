@@ -32,6 +32,7 @@ class RoutePreviewTest {
                 .put(JSONObject().put("road","A5").put("name","Carcavelos PV")
                     .put("pricing","exact").put("amount",1.60))
                 .put(JSONObject().put("road","A9").put("pricing","estimate").put("amount",2.0)))
+        assertEquals("€ 1,60",RouteChoices.fixedSubtotal(input))
         val crossing=RouteChoices.confirmedFixedDetails(input).single()
         assertEquals("Carcavelos PV",crossing.name)
         assertEquals("€ 1,60",crossing.price.value)
@@ -40,6 +41,19 @@ class RoutePreviewTest {
         assertEquals("estimated",RouteChoices.previewPrice(input).status)
         assertFalse(RouteChoices.verifiedFree(input))
         assertTrue(RouteChoices.tollDetails(input).isEmpty())
+    }
+
+    @Test fun partialChargesNeverReplaceAnUnavailableTotal() {
+        val route=JSONObject().put("hasTolls",true).put("tollPricing","unavailable")
+            .put("confirmedFixedTollCurrency","EUR")
+            .put("confirmedFixedTollCharges",JSONArray().apply {
+                for (value in listOf(1.60,0.30,-1.0))
+                    put(JSONObject().put("road","A5").put("pricing","exact").put("amount",value))
+            })
+        assertEquals("€ 1,90",RouteChoices.fixedSubtotal(route))
+        assertEquals("—",RouteChoices.previewPrice(route).value)
+        route.put("tollPricing","exact").put("tollAmount",1.90)
+        assertNull(RouteChoices.fixedSubtotal(route))
     }
 
     @Test fun comparisonsNeverClaimSavingsFromEstimatedOrMissingPrices() {

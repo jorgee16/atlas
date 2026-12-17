@@ -124,7 +124,7 @@ internal object RouteChoices {
              else "\nSection-average estimates exclude special discounts and exemptions.")
     }
     data class TollDetail(val road:String,val name:String,val entry:String?,val exit:String?,
-        val price:PreviewPrice)
+        val price:PreviewPrice, val fixedAmount:Double?=null)
     fun confirmedFixedDetails(route:JSONObject):List<TollDetail> {
         val entries=route.optJSONArray("confirmedFixedTollCharges") ?: return emptyList()
         val currency=route.optString("confirmedFixedTollCurrency")
@@ -137,8 +137,18 @@ internal object RouteChoices {
             val amount=item.optDouble("amount",Double.NaN)
             if(ref.isBlank() || item.optString("pricing")!="exact" || !amount.isFinite() || amount<0)
                 return@mapNotNull null
-            TollDetail(ref,item.optString("name"),null,null,PreviewPrice(money(amount,metadata),"Confirmed"))
+            TollDetail(ref,item.optString("name"),null,null,PreviewPrice(money(amount,metadata),"Confirmed"),amount)
         }
+    }
+
+    fun fixedSubtotal(route:JSONObject):String? {
+        if (verifiedFree(route) || route.optString("tollPricing")=="exact") return null
+        val amounts=confirmedFixedDetails(route).mapNotNull { it.fixedAmount }
+        if (amounts.isEmpty()) return null
+        val total=amounts.sum()
+        if (!total.isFinite() || total<=0) return null
+        return money(total,JSONObject().put("tollCurrency",route.optString("confirmedFixedTollCurrency"))
+            .put("tollFractionDigits",route.optInt("confirmedFixedTollFractionDigits",2)))
     }
 
     fun tollDetails(route:JSONObject):List<TollDetail> {
