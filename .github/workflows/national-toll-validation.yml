@@ -11,6 +11,7 @@ on:
       - 'android/native-app/src/main/assets/toll-bindings/**'
       - 'android/native-app/src/main/assets/toll-charges/**'
       - 'android/native-app/src/main/assets/toll-fares/**'
+      - 'android/native-app/src/main/assets/toll-stations/**'
       - 'tools/toll-binding-config/**'
       - 'tools/audit-national-toll-identity.py'
       - 'tools/verify-national-toll-random.py'
@@ -43,6 +44,17 @@ jobs:
         run: |
           python3 tools/audit-national-toll-identity.py --graph .native-gps-routing --output national-toll/identity.json
           python3 tools/build-fixed-toll-corridors.py --graph .native-gps-routing --check --report national-toll/geometry-proof.json
+      - name: Validate the exact station tables selected by Android
+        run: |
+          set -euo pipefail
+          cd android/native-app/src/main/assets
+          for base in toll-bindings/Portugal/mainland.csv toll-fares/Portugal.csv; do
+            file="toll-stations/Portugal/$(sha256sum "$base" | cut -d' ' -f1).csv"
+            test -s "$file"
+            cp "$file" "$base"
+          done
+          cd "$GITHUB_WORKSPACE"
+          python3 tools/audit-national-toll-identity.py --graph .native-gps-routing --output national-toll/android-identity.json
       - name: Run existing independent published fare matrix
         run: python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-national-toll/atlas_toll_quote --graph .native-gps-routing --output national-toll/matrix
       - name: Compare national random routes with strict manual policy

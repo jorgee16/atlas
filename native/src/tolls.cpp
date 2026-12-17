@@ -259,6 +259,16 @@ std::optional<double> TollTariffs::sumFixedCharges(const std::vector<std::string
 std::optional<double> TollTariffs::entryExitFare(const TollJourney &journey,int vehicleClass) const {
   return sumEntryExitFares({journey},vehicleClass);
 }
+// A published ticket network can span several operators. The directed
+// pair owns its source and display label when a specific cell is supplied.
+std::string TollTariffs::journeyName(const TollJourney &j) const {
+  auto it=networkNames_.find(j.network+"."+j.entry+"."+j.exit);
+  return it==networkNames_.end()?networkName(j.network):it->second;
+}
+std::string TollTariffs::journeySource(const TollJourney &j) const {
+  auto it=networkSources_.find(j.network+"."+j.entry+"."+j.exit);
+  return it==networkSources_.end()?networkSource(j.network):it->second;
+}
 std::string TollTariffs::networkName(const std::string &network) const {
   const auto label=networkNames_.find(network);return label==networkNames_.end()?network:label->second;
 }

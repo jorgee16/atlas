@@ -379,7 +379,7 @@ bool applyTollCharges(const Graph &graph,Route &route,const TollTariffs *fixed,
   }
   for(const auto &j:journeys){auto value=fares->entryExitFare(j,route.tollVehicleClass);if(!value)return incompleteQuote("missing_fare");
     units+=std::llround(*value*scale);
-    TollRoadCharge charge;charge.road=fares->networkName(j.network);
+    TollRoadCharge charge;charge.road=fares->journeyName(j);
     charge.entryName=fares->stationName(j.network,j.entry);
     charge.exitName=fares->stationName(j.network,j.exit);
     charge.name=charge.entryName+" → "+charge.exitName;
@@ -407,7 +407,7 @@ bool applyTollCharges(const Graph &graph,Route &route,const TollTariffs *fixed,
   if(needsTickets) {
     route.tollSource=fixedIds.empty()?std::string():fixed->source;
     for(const auto &j:journeys) {
-      const auto source=fares->networkSource(j.network);
+      const auto source=fares->journeySource(j);
       if(route.tollSource.find(source)==std::string::npos) {
         if(!route.tollSource.empty())route.tollSource+='\n';
         route.tollSource+=source;

@@ -31,6 +31,7 @@ internal object TollBindingAssets {
             val bytes=context.assets.open("toll-bindings/$country/${directory.name}.csv").use { input ->
                 input.readBytes().also { require(it.size in 1..2*1024*1024) }
             }
+            val expanded=TollTableAssets.stationAsset(context,country,bytes)
             val hashes=files.map { file ->
                 val digest=MessageDigest.getInstance("SHA-256")
                 file.inputStream().use { input ->
@@ -39,7 +40,7 @@ internal object TollBindingAssets {
                 }
                 digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
             }.toTypedArray()
-            TollBindingInput(bytes,hashes).also {
+            TollBindingInput(expanded,hashes).also {
                 if(cache.size>=8)cache.remove(cache.keys.first())
                 cache[key]=Cached(signature,it)
             }

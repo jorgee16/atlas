@@ -21,6 +21,17 @@ internal object TollTableAssets {
     fun safeCountry(country: String): Boolean =
         country.matches(Regex("[A-Za-z][A-Za-z -]{1,64}"))
 
+    // A verified station expansion is valid only for the exact seed bundled
+    // with this build. A new base table or graph cannot inherit stale rows.
+    internal fun stationAsset(context:Context,country:String,seed:ByteArray):ByteArray {
+        val path="toll-stations/$country/"+TollCatalog.digest(seed)+".csv"
+        return try {
+            context.assets.open(path).use { it.readBytes() }.also {
+                require(it.size in 1..TollCatalog.MAX_BYTES)
+            }
+        } catch (_:FileNotFoundException) { seed }
+    }
+
     private val instances=java.util.EnumMap<TollCatalogKind,TollCatalogRepository>(TollCatalogKind::class.java)
     @Synchronized fun repository(context:Context,kind:TollCatalogKind=TollCatalogKind.ROAD_AVERAGE):TollCatalogRepository {
         instances[kind]?.let { return it }
@@ -29,7 +40,7 @@ internal object TollTableAssets {
             try { app.assets.open("${kind.assetDirectory}/$country.csv").use { input ->
                 val bytes=input.readBytes()
                 require(bytes.size in 1..TollCatalog.MAX_BYTES)
-                bytes
+                if(kind==TollCatalogKind.ENTRY_EXIT) stationAsset(app,country,bytes) else bytes
             } } catch(_:FileNotFoundException) { null }
         }, { country,bytes -> NativeCore().use { it.tariffs(country,bytes) } },kind.scheme).also { instances[kind]=it }
     }

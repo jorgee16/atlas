@@ -94,6 +94,8 @@ public:
   // Explicit published directed pairs; never infer symmetry or missing-cell zero.
   std::optional<double> entryExitFare(const TollJourney &journey,int vehicleClass) const;
   std::optional<double> sumEntryExitFares(const std::vector<TollJourney> &journeys,int vehicleClass) const;
+  std::string journeyName(const TollJourney &journey) const;
+  std::string journeySource(const TollJourney &journey) const;
   std::string networkName(const std::string &network) const;
   std::string stationName(const std::string &network,const std::string &station) const;
   std::string networkSource(const std::string &network) const;
