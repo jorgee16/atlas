@@ -1158,16 +1158,13 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
     }
     private fun showMapLayersOptions() {
         val choices=listOf(
-            Triple("Streets · Match app theme",MapVisualStyle.STREETS,"map"),
-            Triple("Streets Light",MapVisualStyle.STREETS_LIGHT,"map"),
-            Triple("Streets Dark",MapVisualStyle.STREETS_DARK,"map"),
-            Triple("Outdoor · Paths and nature",MapVisualStyle.OUTDOOR,"trail"),
-            Triple("Satellite · aerial imagery (online)",MapVisualStyle.SATELLITE,"layers"),
-            Triple("Hybrid · aerial imagery with labels (online)",MapVisualStyle.HYBRID,"layers")
+            Triple("Streets",MapVisualStyle.STREETS,"map"),
+            Triple("Satellite",MapVisualStyle.SATELLITE,"layers"),
+            Triple("Hybrid · satellite with labels",MapVisualStyle.HYBRID,"layers")
         )
         showChoices("Map appearance",choices.map{(label,style,icon)->
             (if(model.mapVisualStyle==style)"✓  " else "")+label to icon
-        }, "What the map looks like. Satellite and Hybrid need internet; Streets can work offline.") { selected ->
+        }, "Streets follows the app theme and works with downloaded maps. Satellite and Hybrid need internet.") { selected ->
             val chosen=choices[selected].second
             if(MapVisualStyle.isImagery(chosen) && model.mapSourceMode==MapSourcePolicy.OFFLINE) {
                 model.status("Satellite needs internet. Switch the map source to Auto or Online.")
@@ -1282,31 +1279,57 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         if(currentPage=="trips"){navigation.bringToFront();snackbar.bringToFront()}
     }
     private fun showMenu(){showChoices("Atlas",listOf("Saved places" to "bookmark","Offline regions" to "download","Your trips" to "trip","Diagnostics" to "compass","Settings" to "sun")){index->openPage(listOf("bookmarks","regions","trips","diagnostics","settings")[index])}}
+    private var choicesDialog: android.app.Dialog? = null
     private fun showChoices(title:String,options:List<Pair<String,String>>,
                             description:String?=null,select:(Int)->Unit){
-        val card=ui.card(22)
-        card.addView(ui.text(title,23f,bold=true))
-        description?.let {
-            card.addView(ui.text(it,13f,ui.muted),linear(9))
-        }
-        card.addView(ui.space(16))
-        val dialog=AlertDialog.Builder(this).setView(card).create()
-        options.forEachIndexed{index,(label,icon)->
-            card.addView(ui.action(label,icon,false){dialog.dismiss();select(index)},linear(9))
-        }
-        // The decor is invisible until Android applies the intended width.
-        // Otherwise a standard-width dialog visibly jumps on its first frame.
-        dialog.window?.decorView?.alpha=0f
-        dialog.setOnShowListener {
-            dialog.window?.apply {
-                setBackgroundDrawableResource(android.R.color.transparent)
-                setGravity(Gravity.CENTER)
-                setLayout((resources.displayMetrics.widthPixels-ui.dp(40))
-                    .coerceAtMost(ui.dp(400)),-2)
-                decorView.alpha=1f
+        if (isFinishing || isDestroyed || choicesDialog?.isShowing==true) return
+        val dialog=android.app.Dialog(this)
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        val card=ui.card(18)
+        card.addView(ui.text(title,21f,bold=true))
+        description?.let { card.addView(ui.text(it,13f,ui.muted),linear(8)) }
+        card.addView(ui.space(12))
+        options.forEachIndexed { index,(label,icon) ->
+            val selected=label.startsWith("✓")
+            val row=ui.row().apply {
+                minimumHeight=ui.dp(52)
+                setPadding(ui.dp(12),ui.dp(10),ui.dp(12),ui.dp(10))
+                ui.ripple(this,if(selected)ui.soft else ui.surface,14)
+                addView(ui.icon(icon,ui.blue,21))
+                addView(ui.text(label.removePrefix("✓").trimStart(),15f,
+                    if(selected)ui.blue else ui.ink,selected),
+                    LinearLayout.LayoutParams(0,-2,1f).apply{leftMargin=ui.dp(12);rightMargin=ui.dp(8)})
+                if(selected) addView(ui.icon("check",ui.blue,18))
+                isSelected=selected
+                setOnClickListener {
+                    if(dialog.isShowing) {
+                        dialog.dismiss()
+                        select(index)
+                    }
+                }
             }
+            card.addView(row,linear(2))
         }
+        val viewport=ScrollView(this).apply {
+            isVerticalScrollBarEnabled=false
+            addView(card,FrameLayout.LayoutParams(-1,-2))
+        }
+        dialog.setContentView(viewport)
+        dialog.setCanceledOnTouchOutside(true)
+        dialog.setOnDismissListener { if(choicesDialog===dialog) choicesDialog=null }
+        // Size the actual window before attaching it. Never resize a visible dialog.
+        val available=(root.width.takeIf { it>0 } ?: resources.displayMetrics.widthPixels)-leftInset-rightInset
+        dialog.window?.apply {
+            setBackgroundDrawableResource(android.R.color.transparent)
+            setGravity(Gravity.CENTER)
+            setWindowAnimations(0)
+            setLayout((available-ui.dp(32)).coerceIn(1,ui.dp(380)),-2)
+        }
+        choicesDialog=dialog
+        viewport.alpha=0f
         dialog.show()
+        viewport.animate().alpha(1f).setDuration(140L)
+            .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
     }
     private fun confirm(message:String,action:()->Unit){
         val card=ui.card(23);card.addView(ui.text(message,21f,bold=true));card.addView(ui.space(18))
@@ -1407,6 +1430,8 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
     override fun onLowMemory(){super.onLowMemory();atlasMap.onLowMemory()}
     override fun onSaveInstanceState(outState:Bundle){super.onSaveInstanceState(outState);val map=Bundle();atlasMap.onSaveInstanceState(map);outState.putBundle("map",map);outState.putString("page",page);outState.putString("peek",selectedPlace?.toString());outState.putString("searchTarget",searchTarget);outState.putBoolean("pickingOrigin",pickingOrigin)}
     override fun onDestroy(){
+        choicesDialog?.dismiss()
+        choicesDialog=null
         handler.removeCallbacksAndMessages(null)
         atlasMap.onDestroy()
         super.onDestroy()
