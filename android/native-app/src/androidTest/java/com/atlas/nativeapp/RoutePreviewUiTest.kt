@@ -42,6 +42,52 @@ class RoutePreviewUiTest {
         else -> emptyList()
     }
 
+    @Test fun destinationFirstKeepsOriginOnlyInRouteReview() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val type=MainActivity::class.java
+                val renderTop=type.getDeclaredMethod("renderTop",AtlasState::class.java)
+                    .apply { isAccessible=true }
+                val renderBottom=type.getDeclaredMethod("renderBottom",AtlasState::class.java)
+                    .apply { isAccessible=true }
+                val top=type.getDeclaredField("top").apply { isAccessible=true }.get(activity) as ViewGroup
+                val bottom=type.getDeclaredField("bottom").apply { isAccessible=true }.get(activity) as ViewGroup
+                fun present(state:AtlasState) {
+                    renderTop.invoke(activity,state)
+                    renderBottom.invoke(activity,state)
+                }
+                fun topLabels()=texts(top).map { it.text.toString() }
+                val empty=AtlasState(tab="Navigation")
+                present(empty)
+                assertTrue(topLabels().contains("Where to?"))
+                assertFalse(topLabels().contains("From"))
+                assertEquals(View.GONE,bottom.visibility)
+                val waiting=empty.copy(destination=JSONObject().put("name","IKEA Loures"),busy=true)
+                present(waiting)
+                assertFalse(topLabels().contains("From"))
+                val paid=route(0,true,2940,73000,"A8",5.65)
+                val preview=waiting.copy(route=paid,routeOptions=listOf(paid),busy=false)
+                present(preview)
+                assertTrue(topLabels().containsAll(listOf("From","My location","To","IKEA Loures")))
+                assertFalse(texts(bottom).any { it.text.toString()=="From" })
+                assertTrue(texts(bottom).any { it.text.toString() in listOf("Start","Start navigation") })
+                val manual=preview.copy(origin=Coordinate(39.3,-9.1),originLabel="Map pin")
+                present(manual)
+                assertTrue(topLabels().contains("Map pin"))
+                assertTrue(texts(bottom).any { it.text.toString()=="View route" })
+                // Recalculating after an endpoint edit must retain the editor.
+                present(manual.copy(route=null,routeOptions=emptyList(),busy=true))
+                assertTrue(topLabels().containsAll(listOf("From","Map pin","To","IKEA Loures")))
+                present(empty)
+                assertFalse(topLabels().contains("From"))
+                assertEquals(View.GONE,bottom.visibility)
+                // No GPS / calculation failure must leave a recovery path.
+                present(waiting.copy(busy=false))
+                assertTrue(topLabels().contains("My location"))
+            }
+        }
+    }
+
     @Test fun lightPreviewShowsTwoPaidAndOneFreeWithoutTariffJargon() = preview(false)
     @Test fun darkPreviewShowsTwoPaidAndOneFreeWithoutTariffJargon() = preview(true)
 

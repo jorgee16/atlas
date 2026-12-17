@@ -186,6 +186,10 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
     private var downloadJob: Job? = null
     init { observeRegionWork() }
     private var routeJob: Job? = null
+    // The preview is selected immediately, while activation is serialized on
+    // the native routing worker. Starting guidance must wait for that exact key.
+    private var activatingRouteGeneration: Long? = null
+    private var startAfterRouteActivation = false
     // Conflated channel retains the newest GPS fix instead of discarding it
     // when JNI processing temporarily falls behind the Android location rate.
     private val locationFixes = Channel<Fix>(Channel.CONFLATED)
@@ -368,6 +372,8 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
         val destination = snapshot.destination ?: return status("Choose a destination first")
         val from = snapshot.origin ?: snapshot.fix?.point ?: return status("Use your location or choose a starting point on the map")
         core.cancel(); routeJob?.cancel()
+        activatingRouteGeneration=null
+        startAfterRouteActivation=false
         val generation = ++routeGeneration
         ++navigationRevision
         routeJob = viewModelScope.launch {
@@ -525,26 +531,43 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
         }
     }
     fun chooseRoute(choice: JSONObject) {
-        if (state.value.navigating || state.value.busy ||
-            state.value.routeOptions.none { it === choice }) return
+        val snapshot=state.value
+        if (snapshot.navigating || snapshot.busy || snapshot.route===choice ||
+            snapshot.routeOptions.none { it === choice }) return
         core.cancel()
         routeJob?.cancel()
         val generation = ++routeGeneration
         ++navigationRevision
-        viewModelScope.launch {
+        activatingRouteGeneration=generation
+        startAfterRouteActivation=false
+        // Map line, highlighted alternative and summary must all switch on
+        // this tap; they must not wait behind native worker tasks.
+        lastSpoken = -1
+        state.update { it.copy(route=choice,guidance=null,
+            avoidTolls=choice.optBoolean("avoidTolls",false)) }
+        routeJob=viewModelScope.launch {
             try {
                 nativeTask("activate-route") {
                     if (generation == routeGeneration) core.activate(choice.getInt("key"))
                 }
                 if (generation == routeGeneration) {
-                    lastSpoken = -1
-                    state.update {
-                        it.copy(route = choice, guidance = null,
-                            avoidTolls = choice.optBoolean("avoidTolls",false))
-                    }
+                    activatingRouteGeneration=null
+                    val shouldStart=startAfterRouteActivation
+                    startAfterRouteActivation=false
+                    if(shouldStart) start()
                 }
             } catch (e: Throwable) {
-                if (generation == routeGeneration) failure(e)
+                if (generation == routeGeneration) {
+                    activatingRouteGeneration=null
+                    startAfterRouteActivation=false
+                    // Native active key is not proven after a failed activation.
+                    // Do not leave a selectable preview that can start the wrong route.
+                    preparedLiveRouteOrigin=null
+                    preparedLiveRouteHeading=null
+                    state.update { it.copy(route=null,routeOptions=emptyList(),
+                        guidance=null,avoidTolls=snapshot.avoidTolls) }
+                    failure(e)
+                }
             }
         }
     }
@@ -553,6 +576,10 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
         if (snapshot.origin != null) return status("This is a fixed preview. Choose My location for live navigation.")
         if (snapshot.navigating) return
         if (snapshot.busy) return status("Still calculating the route. Please wait.")
+        if (activatingRouteGeneration==routeGeneration) {
+            startAfterRouteActivation=true
+            return
+        }
         val fix = snapshot.fix
         val now = android.os.SystemClock.elapsedRealtimeNanos() / 1e9
         if (fix == null || !NavigationStartPolicy.freshFix(now,fix.time,fix.accuracy)) {
@@ -575,6 +602,8 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
         recordNavigation()
     }
     private fun cancelCurrentRouteWork() {
+        activatingRouteGeneration=null
+        startAfterRouteActivation=false
         ++routeGeneration
         ++navigationRevision
         core.cancel()

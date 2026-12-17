@@ -108,6 +108,7 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
     private var selectedPlace: JSONObject? = null
     private var pickingOrigin = false
     private var previewCollapsed = false
+    private var previewEndpointsShown = false
     private var fullMap = false
     private var topInset = 0
     private var bottomInset = 0
@@ -479,12 +480,16 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
                 OverviewGuidanceInsets.top(
                     topInset,model.updates.value.navigating,
                     if(guidance.visibility==View.VISIBLE)guidance.bottom else null,
-                    ui.dp(1)),
+                    ui.dp(1)).let { reserved ->
+                    if(!model.updates.value.navigating && top.visibility==View.VISIBLE)
+                        maxOf(reserved,top.bottom+ui.dp(12)) else reserved
+                },
                 rightInset+ui.dp(80),
                 maxOf(bottomInset+ui.dp(40),if(bottom.visibility==View.VISIBLE)root.height-bottom.top+ui.dp(24) else 0))
         }
         guidance.addOnLayoutChangeListener { _,_,_,_,_,_,_,_,_ -> atlasMap.onChromeLayout() }
         bottom.addOnLayoutChangeListener { _,_,_,_,_,_,_,_,_ -> atlasMap.onChromeLayout() }
+        top.addOnLayoutChangeListener { _,_,_,_,_,_,_,_,_ -> atlasMap.onChromeLayout() }
         // Invoked after a map gesture ends, not while the finger is dragging:
         // changing the bottom panel mid-gesture shifts the map projection
         // and makes a stationary GPS cursor look as though it wobbles.
@@ -709,6 +714,15 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
     private val hideNotice=Runnable{snackbar.visibility=View.GONE}
     private fun renderTop(s: AtlasState) {
         top.removeAllViews();topSourceBadge=null;top.visibility=if(s.navigating||fullMap||page!=null||pickingOrigin)View.GONE else View.VISIBLE
+        // Destination-first: keep the map/search chrome minimal until there is
+        // a route to review. After a failed calculation, retain the endpoint
+        // editor so a missing GPS fix can be replaced by a manual origin.
+        if(s.destination==null)previewEndpointsShown=false
+        else if(s.route!=null || s.journeys.isNotEmpty() || !s.busy)previewEndpointsShown=true
+        if(s.tab=="Navigation" && s.destination!=null && !s.arrived && previewEndpointsShown) {
+            top.addView(routeEndpoints(s))
+            return
+        }
         val header=ui.row()
         val brand=ui.row().apply {
             background=ui.shape(ui.surface,16)
@@ -821,7 +835,13 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
             return
         }
         selectedPlace?.let{place->bottom.addView(placePeek(place));return}
-        if(s.tab=="Navigation"){bottom.addView(planner(s));return}
+        if(s.tab=="Navigation"){
+            // Search already lives at the top. Do not cover the map with a
+            // duplicate destination prompt or an origin field before selection.
+            if(s.destination==null)bottom.visibility=View.GONE
+            else bottom.addView(planner(s))
+            return
+        }
         if(s.tab=="Trail"){bottom.addView(trailPanel());return}
         if(s.tab=="Explore"&&s.exploreResults.isNotEmpty()){
             val card=ui.card(14,true)
@@ -1066,32 +1086,19 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
             else null
         val card=bounded ?: ui.card(if(landscape)14 else 18,true)
         val content=bounded?.body ?: card
-        if(s.destination==null){
-            card.setPadding(ui.dp(13),ui.dp(13),ui.dp(13),ui.dp(13))
-            card.addView(ui.row().apply {
-                addView(ui.tileIcon("pin"),LinearLayout.LayoutParams(ui.dp(38),ui.dp(38)))
-                addView(ui.column().apply {
-                    addView(ui.text("Where are you heading?",16f,bold=true))
-                    addView(ui.space(4))
-                    addView(ui.text("Search a destination",12f,ui.muted))
-                },LinearLayout.LayoutParams(0,-2,1f).apply{leftMargin=ui.dp(11)})
-                addView(ui.iconButton("search","Choose destination"){openSearch()},
-                    LinearLayout.LayoutParams(ui.dp(44),ui.dp(44)))
-            })
-            card.addView(routeOriginRow(s),linear(8))
-            return card
-        }
+        if(s.destination==null)return View(this)
         val title=ui.row().apply{
             addView(ui.tileIcon(if(s.arrived)"check" else "pin",if(s.arrived)ui.green else ui.blue),LinearLayout.LayoutParams(ui.dp(38),ui.dp(38)))
             addView(ui.column().apply{
-                addView(ui.text(if(s.arrived)"You have arrived" else s.destination.optString("name"),if(compact)16f else 18f,bold=true).apply{maxLines=1;ellipsize=android.text.TextUtils.TruncateAt.END})
-                if(compact){
-                    addView(ui.space(5))
-                    addView(ui.text("From: "+s.startingPointLabel(),12f,ui.blue).apply{
-                        maxLines=1;ellipsize=android.text.TextUtils.TruncateAt.END
-                        contentDescription="Change starting point";setOnClickListener{openOriginSearch()}
-                    })
+                val heading=when {
+                    s.arrived -> "You have arrived"
+                    s.busy && s.route==null -> s.destination.optString("name")
+                    compact -> "Route preview"
+                    s.mode=="transit" -> "Journey options"
+                    s.walking -> "Walking route"
+                    else -> "Route options"
                 }
+                addView(ui.text(heading,if(compact)16f else 18f,bold=true).apply{maxLines=1;ellipsize=android.text.TextUtils.TruncateAt.END})
             },LinearLayout.LayoutParams(0,-2,1f).apply{leftMargin=ui.dp(11)})
             if(compact && !landscape) addView(ui.iconButton("plus","Expand route"){previewCollapsed=false;rebuildChrome()},LinearLayout.LayoutParams(ui.dp(38),ui.dp(38)))
             addView(ui.iconButton("close","Cancel route"){endNavigation()},LinearLayout.LayoutParams(ui.dp(44),ui.dp(44)))
@@ -1105,7 +1112,6 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
             val modes=ui.row();listOf(Triple("drive","Drive","car"),Triple("walk","Walk","walk"),Triple("transit","Transit","transit")).forEach{(mode,label,icon)->
                 modes.addView(ui.chip(label,icon,s.mode==mode){model.mode(mode);model.calculate()},LinearLayout.LayoutParams(0,ui.dp(39),1f).apply{rightMargin=ui.dp(5)})
             };content.addView(modes,linear(15))
-            content.addView(routeOriginRow(s),linear(5))
         }
         if(s.busy){
             card.addView(ui.row().apply{addView(ProgressBar(this@MainActivity),LinearLayout.LayoutParams(ui.dp(22),ui.dp(22)));addView(ui.text("Finding your route…",13f,ui.muted),LinearLayout.LayoutParams(-2,-2).apply{leftMargin=ui.dp(12)})},linear(17));return card
@@ -1418,6 +1424,7 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         searchTarget = "destination"
         selectedPlace = null
         previewCollapsed = false
+        previewEndpointsShown = false
         fullMap = false
         model.endNavigation()
         // Restore normal exploration framing and prevent stale navigation
@@ -1433,22 +1440,31 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         if(page=="search" && searchTarget=="origin"){
             setStartingPoint(place.coordinate(),place.optString("name","Selected location"));return
         }
-        selectedPlace=null;previewCollapsed=false;model.select(place);closePage();atlasMap.center(place.coordinate())
+        selectedPlace=null;previewCollapsed=false;model.select(place)
         if(model.updates.value.fix!=null||model.updates.value.origin!=null)model.calculate()
+        closePage();atlasMap.center(place.coordinate())
     }
-    private fun routeOriginRow(s:AtlasState): View = ui.row().apply {
-        ui.ripple(this,ui.soft,12); setPadding(ui.dp(12),ui.dp(8),ui.dp(10),ui.dp(8))
-        minimumHeight=ui.dp(44); gravity=Gravity.CENTER_VERTICAL
-        contentDescription="Change starting point"
-        addView(ui.icon("locate",ui.blue,20))
+    private fun routeEndpoints(s:AtlasState): View = ui.card(8,true).apply {
+        tag="route-endpoints"
+        addView(routeEndpointRow("From",s.startingPointLabel(),"locate","Change starting point"){openOriginSearch()})
+        addView(ui.rule(),LinearLayout.LayoutParams(-1,ui.dp(1)).apply {
+            leftMargin=ui.dp(42);rightMargin=ui.dp(10)
+        })
+        addView(routeEndpointRow("To",s.destination?.optString("name").orEmpty(),"pin","Change destination"){openSearch()})
+    }
+    private fun routeEndpointRow(label:String,value:String,icon:String,description:String,edit:()->Unit):View = ui.row().apply {
+        ui.ripple(this,ui.surface,12);setPadding(ui.dp(10),ui.dp(6),ui.dp(8),ui.dp(6))
+        minimumHeight=ui.dp(48);gravity=Gravity.CENTER_VERTICAL
+        contentDescription=description
+        addView(ui.icon(icon,ui.blue,20))
         addView(ui.column().apply {
-            addView(ui.text("From",11f,ui.muted))
-            addView(ui.text(s.startingPointLabel(),14f,ui.ink,true).apply {
+            addView(ui.text(label,11f,ui.muted))
+            addView(ui.text(value,15f,ui.ink,true).apply{
                 maxLines=1;ellipsize=android.text.TextUtils.TruncateAt.END
             })
-        },LinearLayout.LayoutParams(0,-2,1f).apply{leftMargin=ui.dp(10)})
+        },LinearLayout.LayoutParams(0,-2,1f).apply{leftMargin=ui.dp(12)})
         addView(ui.icon("chevron",ui.muted,18))
-        setOnClickListener{openOriginSearch()}
+        setOnClickListener{edit()}
     }
     private fun setStartingPoint(point:Coordinate?,label:String=""){
         pickingOrigin=false;selectedPlace=null;previewCollapsed=false
