@@ -1372,6 +1372,34 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
           }
         return std::make_pair(best,proof);
       };
+      // Published interchange distances refer to the junction, not the
+      // shortest merge-to-diverge gap. Measure like-for-like distances on
+      // both carriageways. Require both ramp roles and keep the original
+      // section tolerance; never extrapolate from a single direction.
+      auto junctionSpacing=[&](size_t a,size_t b,double gap)->std::optional<double>{
+        auto nodes=[&](size_t index,const std::string& role){
+          std::set<E> out;
+          for(const auto& lane:stationLanes[index])if(lane.role==role){
+            auto ns=lane.trace.at(role=="entry"?"after":"before").at("mainlineNodes").get<std::set<E>>();
+            out.insert(ns.begin(),ns.end());
+          }
+          return out;
+        };
+        auto merge=corridorDistance(graph,nodes(a,"entry"),nodes(b,"entry"),road,gap+2000.,true);
+        auto diverge=corridorDistance(graph,nodes(a,"exit"),nodes(b,"exit"),road,gap+2000.,true);
+        if(!merge||!diverge||std::abs(*merge-*diverge)>1300.)return {};
+        return (*merge+*diverge)*.5;
+      };
+      auto exactExitName=[&](size_t i){
+        const auto& station=corridor.at("stations")[i];
+        auto name=station.at("officialName").get<std::string>();
+        for(const auto& lane:station.at("lanes"))if(lane.at("role")=="exit"){
+          if(normalized(lane.at("gateName").get<std::string>())==name)return true;
+          for(const auto& s:split(lane.at("destination").get<std::string>(),';'))
+            if(normalized(s)==name)return true;
+        }
+        return false;
+      };
       J spacingProof=J::array();std::vector<bool> validSections;
       for(size_t i=1;i<anchors.size();++i){
         double gap=std::abs(chainages[i]-chainages[i-1]),tol=std::max(650.,gap*.06);
@@ -1411,6 +1439,15 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
           row["gateForwardMeters"]=forward?J(*forward):J(nullptr);row["gateReverseMeters"]=reverse?J(*reverse):J(nullptr);
           row["gateForwardPaths"]=forwardProof;row["gateReversePaths"]=reverseProof;
         }
+        if(!ok&&westernCorridor&&corridor.contains("fares")&&validStations[i-1]&&validStations[i]&&
+           independentAnchors[i-1]&&independentAnchors[i]&&ab&&ba){
+          auto forward=junctionSpacing(i-1,i,gap),reverse=junctionSpacing(i,i-1,gap);
+          row["junctionForwardMeters"]=forward?J(*forward):J(nullptr);
+          row["junctionReverseMeters"]=reverse?J(*reverse):J(nullptr);
+          ok=forward&&reverse&&*forward>=*ab&&*reverse>=*ba&&
+             std::abs(*forward-gap)<=tol&&std::abs(*reverse-gap)<=tol;
+          row["junctionAgrees"]=ok;
+        }
         ok=ok&&validStations[i-1]&&validStations[i];
         corridorProven&=ok;validSections.push_back(ok);row["agrees"]=ok;spacingProof.push_back(std::move(row));
       }
@@ -1427,10 +1464,16 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
           while(last+1<stationLanes.size()&&validSections[last])++last;
           size_t identities=0;bool valid=true;
           for(size_t i=first;i<=last;++i){identities+=independentAnchors[i];valid&=validStations[i];}
-          bool accepted=valid&&last-first+1>=3&&identities>=2;
+          // A two-station component cannot rely on inferred sequence identity.
+          // Require literal source matches at BOTH ends, both published fare
+          // cells, and the original bidirectional mainline spacing check.
+          const bool namedPair=westernCorridor&&corridor.contains("fares")&&last==first+1&&
+            identities==2&&valid&&spacingProof.at(first).at("mainlineAgrees").get<bool>()&&
+            exactExitName(first)&&exactExitName(last);
+          bool accepted=valid&&identities>=2&&(last-first+1>=3||namedPair);
           for(size_t i=first;i<=last;++i)acceptedStations[i]=accepted;
           components.push_back({{"first",corridor.at("stations")[first].at("code")},{"last",corridor.at("stations")[last].at("code")},
-            {"independentAnchors",identities},{"accepted",accepted}});
+            {"independentAnchors",identities},{"exactNamedPair",namedPair},{"accepted",accepted}});
           first=last+1;
         }
       }
