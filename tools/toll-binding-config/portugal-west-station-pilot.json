@@ -1,0 +1,1429 @@
+{
+  "schemaVersion": 1,
+  "country": "Portugal",
+  "year": 2026,
+  "status": "candidate-only",
+  "source": "https://www.aeatlantico.pt/wp-content/uploads/2025/12/Taxas-20260101_Site.pdf",
+  "sectionSource": "https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/",
+  "corridors": [
+    {
+      "road": "A8",
+      "westPilot": true,
+      "sectionMeters": [
+        10300,
+        9500,
+        5900,
+        2200,
+        9500
+      ],
+      "stations": [
+        {
+          "code": "0812",
+          "officialName": "lousa",
+          "independentName": true,
+          "lanes": [
+            {
+              "node": 429354004,
+              "edge": 163967,
+              "way": 36919251,
+              "role": "entry",
+              "gateName": "Lousa (A8)",
+              "destination": "Lisboa;Leiria",
+              "destinationRef": "",
+              "outsideRefs": [
+                "EN 374-2"
+              ]
+            },
+            {
+              "node": 13176703798,
+              "edge": 4412086,
+              "way": 1433748429,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Lisboa;Leiria",
+              "destinationRef": "",
+              "outsideRefs": [
+                "EN 374-2"
+              ]
+            },
+            {
+              "node": 340317695,
+              "edge": 5259848,
+              "way": 1383879423,
+              "role": "exit",
+              "gateName": "Lousa (A8)",
+              "destination": "Lousa;Montachique",
+              "destinationRef": "EN 374-2",
+              "outsideRefs": [
+                "EN 374-2"
+              ]
+            },
+            {
+              "node": 13176703797,
+              "edge": 5259847,
+              "way": 1433748428,
+              "role": "exit",
+              "gateName": "",
+              "destination": "",
+              "destinationRef": "",
+              "outsideRefs": [
+                "EN 374-2"
+              ]
+            }
+          ]
+        },
+        {
+          "code": "0814",
+          "officialName": "enxara",
+          "independentName": true,
+          "lanes": [
+            {
+              "node": 410203140,
+              "edge": 3895592,
+              "way": 373033560,
+              "role": "entry",
+              "gateName": "Enxara (A8)",
+              "destination": "Lisboa;Leiria",
+              "destinationRef": "",
+              "outsideRefs": [
+                "EN 9-2"
+              ]
+            },
+            {
+              "node": 9645859299,
+              "edge": 3033311,
+              "way": 1049624698,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Lisboa;Leiria",
+              "destinationRef": "",
+              "outsideRefs": [
+                "EN 9-2"
+              ]
+            },
+            {
+              "node": 506454147,
+              "edge": 3895748,
+              "way": 373033595,
+              "role": "exit",
+              "gateName": "Enxara (A8)",
+              "destination": "Sobral de Monte Agraço;Enxara",
+              "destinationRef": "EN 9-2;EN 248-1",
+              "outsideRefs": [
+                "EN 9-2"
+              ]
+            },
+            {
+              "node": 9645859296,
+              "edge": 5256736,
+              "way": 1049624697,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Sobral de Monte Agraço;Enxara",
+              "destinationRef": "EN 9-2;EN 248-1",
+              "outsideRefs": [
+                "EN 9-2"
+              ]
+            }
+          ]
+        },
+        {
+          "code": "0815",
+          "officialName": "torresvedrassul",
+          "independentName": true,
+          "lanes": [
+            {
+              "node": 5445951226,
+              "edge": 4809211,
+              "way": 565483021,
+              "role": "entry",
+              "gateName": "Torres Vedras S (A8)",
+              "destination": "Lisboa;Leiria",
+              "destinationRef": "",
+              "outsideRefs": []
+            },
+            {
+              "node": 9645875465,
+              "edge": 5256448,
+              "way": 1049622403,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Lisboa;Leiria",
+              "destinationRef": "",
+              "outsideRefs": []
+            },
+            {
+              "node": 1181564161,
+              "edge": 4809210,
+              "way": 565483017,
+              "role": "exit",
+              "gateName": "Torres Vedras S (A8)",
+              "destination": "Torres Vedras sul",
+              "destinationRef": "",
+              "outsideRefs": []
+            },
+            {
+              "node": 9645875469,
+              "edge": 79399,
+              "way": 1049622404,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Torres Vedras sul",
+              "destinationRef": "",
+              "outsideRefs": []
+            }
+          ]
+        },
+        {
+          "code": "0816",
+          "officialName": "torresvedrasnorte",
+          "independentName": true,
+          "lanes": [
+            {
+              "node": 287292234,
+              "edge": 5252793,
+              "way": 733635588,
+              "role": "entry",
+              "gateName": "Torres Vedras N (A8)",
+              "destination": "Leiria;Bombarral;Lisboa;Loures",
+              "destinationRef": "",
+              "outsideRefs": []
+            },
+            {
+              "node": 9646021352,
+              "edge": 727977,
+              "way": 1049641622,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Leiria;Bombarral;Lisboa;Loures",
+              "destinationRef": "",
+              "outsideRefs": []
+            },
+            {
+              "node": 287292412,
+              "edge": 5252787,
+              "way": 733621842,
+              "role": "exit",
+              "gateName": "Torres Vedras N (A8)",
+              "destination": "Torres Vedras;Alenquer",
+              "destinationRef": "",
+              "outsideRefs": []
+            },
+            {
+              "node": 9646021357,
+              "edge": 5252790,
+              "way": 1049641623,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Torres Vedras;Alenquer",
+              "destinationRef": "",
+              "outsideRefs": []
+            }
+          ]
+        },
+        {
+          "code": "0817",
+          "officialName": "ramalhal",
+          "independentName": true,
+          "lanes": [
+            {
+              "node": 287239889,
+              "edge": 5250688,
+              "way": 1383852111,
+              "role": "entry",
+              "gateName": "Ramalhal (A8)",
+              "destination": "Lisboa;Torres Vedras;Leiria;Caldas da Rainha",
+              "destinationRef": "A 8",
+              "outsideRefs": [
+                "EN 8-2"
+              ]
+            },
+            {
+              "node": 9646036726,
+              "edge": 5250690,
+              "way": 1049642698,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Lisboa;Torres Vedras;Leiria;Caldas da Rainha",
+              "destinationRef": "A 8",
+              "outsideRefs": [
+                "EN 8-2"
+              ]
+            },
+            {
+              "node": 287239857,
+              "edge": 5250680,
+              "way": 733006149,
+              "role": "exit",
+              "gateName": "Ramalhal (A8)",
+              "destination": "Vimeiro;Ramalhal;Lourinhã",
+              "destinationRef": "EN 8-2",
+              "outsideRefs": [
+                "EN 8-2"
+              ]
+            },
+            {
+              "node": 9646036722,
+              "edge": 5250683,
+              "way": 1049642697,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Vimeiro;Ramalhal;Lourinhã",
+              "destinationRef": "EN 8-2",
+              "outsideRefs": [
+                "EN 8-2"
+              ]
+            }
+          ]
+        },
+        {
+          "code": "0818",
+          "officialName": "campelos",
+          "independentName": true,
+          "lanes": [
+            {
+              "node": 506364817,
+              "edge": 5250091,
+              "way": 732682232,
+              "role": "entry",
+              "gateName": "Campelos (A8)",
+              "destination": "Lisboa;Torres Vedras;Leiria;Caldas da Rainha",
+              "destinationRef": "A8",
+              "outsideRefs": [
+                "EN 361-1"
+              ]
+            },
+            {
+              "node": 9652929731,
+              "edge": 5250090,
+              "way": 1050422102,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Lisboa;Torres Vedras;Leiria;Caldas da Rainha",
+              "destinationRef": "A8",
+              "outsideRefs": [
+                "EN 361-1"
+              ]
+            },
+            {
+              "node": 506364518,
+              "edge": 5249923,
+              "way": 732653093,
+              "role": "exit",
+              "gateName": "Campelos (A8)",
+              "destination": "Lourinhã;Campelos;Outeiro da Cabeça",
+              "destinationRef": "EN 8-2",
+              "outsideRefs": [
+                "EN 361-1"
+              ]
+            },
+            {
+              "node": 9652929729,
+              "edge": 6237648,
+              "way": 1050422101,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Lourinhã;Campelos;Outeiro da Cabeça",
+              "destinationRef": "EN 8-2",
+              "outsideRefs": [
+                "EN 361-1"
+              ]
+            }
+          ]
+        }
+      ],
+      "fares": [
+        {
+          "entry": "0812",
+          "exit": "0814",
+          "cents": [
+            105,
+            185,
+            240,
+            265
+          ]
+        },
+        {
+          "entry": "0812",
+          "exit": "0815",
+          "cents": [
+            210,
+            365,
+            475,
+            525
+          ]
+        },
+        {
+          "entry": "0812",
+          "exit": "0816",
+          "cents": [
+            275,
+            475,
+            615,
+            685
+          ]
+        },
+        {
+          "entry": "0812",
+          "exit": "0817",
+          "cents": [
+            300,
+            515,
+            670,
+            745
+          ]
+        },
+        {
+          "entry": "0812",
+          "exit": "0818",
+          "cents": [
+            405,
+            695,
+            900,
+            1005
+          ]
+        },
+        {
+          "entry": "0814",
+          "exit": "0812",
+          "cents": [
+            105,
+            185,
+            240,
+            265
+          ]
+        },
+        {
+          "entry": "0814",
+          "exit": "0815",
+          "cents": [
+            105,
+            180,
+            235,
+            260
+          ]
+        },
+        {
+          "entry": "0814",
+          "exit": "0816",
+          "cents": [
+            170,
+            290,
+            375,
+            420
+          ]
+        },
+        {
+          "entry": "0814",
+          "exit": "0817",
+          "cents": [
+            195,
+            330,
+            430,
+            480
+          ]
+        },
+        {
+          "entry": "0814",
+          "exit": "0818",
+          "cents": [
+            300,
+            510,
+            660,
+            740
+          ]
+        },
+        {
+          "entry": "0815",
+          "exit": "0812",
+          "cents": [
+            210,
+            365,
+            475,
+            525
+          ]
+        },
+        {
+          "entry": "0815",
+          "exit": "0814",
+          "cents": [
+            105,
+            180,
+            235,
+            260
+          ]
+        },
+        {
+          "entry": "0815",
+          "exit": "0816",
+          "cents": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "entry": "0815",
+          "exit": "0817",
+          "cents": [
+            90,
+            150,
+            195,
+            220
+          ]
+        },
+        {
+          "entry": "0815",
+          "exit": "0818",
+          "cents": [
+            195,
+            330,
+            425,
+            480
+          ]
+        },
+        {
+          "entry": "0816",
+          "exit": "0812",
+          "cents": [
+            275,
+            475,
+            615,
+            685
+          ]
+        },
+        {
+          "entry": "0816",
+          "exit": "0814",
+          "cents": [
+            170,
+            290,
+            375,
+            420
+          ]
+        },
+        {
+          "entry": "0816",
+          "exit": "0815",
+          "cents": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "entry": "0816",
+          "exit": "0817",
+          "cents": [
+            25,
+            40,
+            55,
+            60
+          ]
+        },
+        {
+          "entry": "0816",
+          "exit": "0818",
+          "cents": [
+            130,
+            220,
+            285,
+            320
+          ]
+        },
+        {
+          "entry": "0817",
+          "exit": "0812",
+          "cents": [
+            300,
+            515,
+            670,
+            745
+          ]
+        },
+        {
+          "entry": "0817",
+          "exit": "0814",
+          "cents": [
+            195,
+            330,
+            430,
+            480
+          ]
+        },
+        {
+          "entry": "0817",
+          "exit": "0815",
+          "cents": [
+            90,
+            150,
+            195,
+            220
+          ]
+        },
+        {
+          "entry": "0817",
+          "exit": "0816",
+          "cents": [
+            25,
+            40,
+            55,
+            60
+          ]
+        },
+        {
+          "entry": "0817",
+          "exit": "0818",
+          "cents": [
+            105,
+            180,
+            230,
+            260
+          ]
+        },
+        {
+          "entry": "0818",
+          "exit": "0812",
+          "cents": [
+            405,
+            695,
+            900,
+            1005
+          ]
+        },
+        {
+          "entry": "0818",
+          "exit": "0814",
+          "cents": [
+            300,
+            510,
+            660,
+            740
+          ]
+        },
+        {
+          "entry": "0818",
+          "exit": "0815",
+          "cents": [
+            195,
+            330,
+            425,
+            480
+          ]
+        },
+        {
+          "entry": "0818",
+          "exit": "0816",
+          "cents": [
+            130,
+            220,
+            285,
+            320
+          ]
+        },
+        {
+          "entry": "0818",
+          "exit": "0817",
+          "cents": [
+            105,
+            180,
+            230,
+            260
+          ]
+        }
+      ],
+      "operatorPage": 1
+    },
+    {
+      "road": "A8",
+      "westPilot": true,
+      "sectionMeters": [
+        12100,
+        7000,
+        9500,
+        5200
+      ],
+      "stations": [
+        {
+          "code": "0832",
+          "officialName": "alfeizerao",
+          "independentName": true,
+          "lanes": [
+            {
+              "node": 1704597501,
+              "edge": 4591702,
+              "way": 501220937,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Lisboa;Porto;Figueira da Foz",
+              "destinationRef": "A 8",
+              "outsideRefs": [
+                "EN 242"
+              ]
+            },
+            {
+              "node": 1704597499,
+              "edge": 4591703,
+              "way": 501220933,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Alfeizerão;São Martinho do Porto",
+              "destinationRef": "EN 242",
+              "outsideRefs": [
+                "EN 242"
+              ]
+            }
+          ]
+        },
+        {
+          "code": "0833",
+          "officialName": "valadodosfrades",
+          "independentName": true,
+          "lanes": [
+            {
+              "node": 149683613,
+              "edge": 6043939,
+              "way": 965104544,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Lisboa;Caldas da Rainha;Leiria;Marinha Grande",
+              "destinationRef": "A 8",
+              "outsideRefs": [
+                "EN 8-5"
+              ]
+            },
+            {
+              "node": 1364313707,
+              "edge": 6043944,
+              "way": 965104549,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Nazaré;Alcobaça;Valado dos Frades",
+              "destinationRef": "EN 8-5",
+              "outsideRefs": [
+                "EN 8-5"
+              ]
+            }
+          ]
+        },
+        {
+          "code": "0834",
+          "officialName": "pataias",
+          "independentName": true,
+          "lanes": [
+            {
+              "node": 101601754,
+              "edge": 3895590,
+              "way": 373033558,
+              "role": "entry",
+              "gateName": "Pataias (A8)",
+              "destination": "Leiria;Marinha Grande;Lisboa;Caldas da Rainha",
+              "destinationRef": "A 8",
+              "outsideRefs": [
+                "EN 242-4"
+              ]
+            },
+            {
+              "node": 208831241,
+              "edge": 3895686,
+              "way": 373033583,
+              "role": "exit",
+              "gateName": "Pataias (A8)",
+              "destination": "Pataias;Porto de Mós",
+              "destinationRef": "EN 242-4",
+              "outsideRefs": [
+                "EN 242-4"
+              ]
+            }
+          ]
+        },
+        {
+          "code": "0835",
+          "officialName": "marinhagrandesul",
+          "independentName": false,
+          "lanes": [
+            {
+              "node": 1107528441,
+              "edge": 3895632,
+              "way": 373033576,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Leiria;Figueira da Foz;Lisboa;Nazaré",
+              "destinationRef": "A 8",
+              "outsideRefs": [
+                "EN 242"
+              ]
+            },
+            {
+              "node": 12833952717,
+              "edge": 7002334,
+              "way": 1386155505,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Leiria;Figueira da Foz;Lisboa;Nazaré",
+              "destinationRef": "A 8",
+              "outsideRefs": [
+                "EN 242"
+              ]
+            },
+            {
+              "node": 12833952726,
+              "edge": 7002335,
+              "way": 1386155506,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Marinha Grande;Maceira;Zona Industrial",
+              "destinationRef": "EN 242",
+              "outsideRefs": [
+                "EN 242"
+              ]
+            },
+            {
+              "node": 12833952727,
+              "edge": 7002333,
+              "way": 1386155502,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Marinha Grande;Maceira;Zona Industrial",
+              "destinationRef": "EN 242",
+              "outsideRefs": [
+                "EN 242"
+              ]
+            }
+          ]
+        },
+        {
+          "code": "0836",
+          "officialName": "marinhagrandeeste",
+          "independentName": true,
+          "lanes": [
+            {
+              "node": 255591465,
+              "edge": 3895694,
+              "way": 373033585,
+              "role": "entry",
+              "gateName": "Marinha Grande Este (A8)",
+              "destination": "Lisboa;Nazaré;Leiria;Figueira da Foz",
+              "destinationRef": "A 8",
+              "outsideRefs": [
+                "EN 242"
+              ]
+            },
+            {
+              "node": 255591304,
+              "edge": 3895757,
+              "way": 373033600,
+              "role": "exit",
+              "gateName": "Marinha Grande Este (A8)",
+              "destination": "Marinha Grande;Barosa",
+              "destinationRef": "EN 242",
+              "outsideRefs": [
+                "EN 242"
+              ]
+            }
+          ]
+        }
+      ],
+      "fares": [
+        {
+          "entry": "0832",
+          "exit": "0833",
+          "cents": [
+            130,
+            230,
+            295,
+            325
+          ]
+        },
+        {
+          "entry": "0832",
+          "exit": "0834",
+          "cents": [
+            205,
+            365,
+            465,
+            515
+          ]
+        },
+        {
+          "entry": "0832",
+          "exit": "0835",
+          "cents": [
+            310,
+            545,
+            695,
+            770
+          ]
+        },
+        {
+          "entry": "0832",
+          "exit": "0836",
+          "cents": [
+            365,
+            645,
+            820,
+            910
+          ]
+        },
+        {
+          "entry": "0833",
+          "exit": "0832",
+          "cents": [
+            130,
+            230,
+            295,
+            325
+          ]
+        },
+        {
+          "entry": "0833",
+          "exit": "0834",
+          "cents": [
+            75,
+            135,
+            170,
+            190
+          ]
+        },
+        {
+          "entry": "0833",
+          "exit": "0835",
+          "cents": [
+            180,
+            315,
+            400,
+            445
+          ]
+        },
+        {
+          "entry": "0833",
+          "exit": "0836",
+          "cents": [
+            235,
+            415,
+            525,
+            585
+          ]
+        },
+        {
+          "entry": "0834",
+          "exit": "0832",
+          "cents": [
+            205,
+            365,
+            465,
+            515
+          ]
+        },
+        {
+          "entry": "0834",
+          "exit": "0833",
+          "cents": [
+            75,
+            135,
+            170,
+            190
+          ]
+        },
+        {
+          "entry": "0834",
+          "exit": "0835",
+          "cents": [
+            105,
+            180,
+            230,
+            255
+          ]
+        },
+        {
+          "entry": "0834",
+          "exit": "0836",
+          "cents": [
+            160,
+            280,
+            355,
+            395
+          ]
+        },
+        {
+          "entry": "0835",
+          "exit": "0832",
+          "cents": [
+            310,
+            545,
+            695,
+            770
+          ]
+        },
+        {
+          "entry": "0835",
+          "exit": "0833",
+          "cents": [
+            180,
+            315,
+            400,
+            445
+          ]
+        },
+        {
+          "entry": "0835",
+          "exit": "0834",
+          "cents": [
+            105,
+            180,
+            230,
+            255
+          ]
+        },
+        {
+          "entry": "0835",
+          "exit": "0836",
+          "cents": [
+            55,
+            100,
+            125,
+            140
+          ]
+        },
+        {
+          "entry": "0836",
+          "exit": "0832",
+          "cents": [
+            365,
+            645,
+            820,
+            910
+          ]
+        },
+        {
+          "entry": "0836",
+          "exit": "0833",
+          "cents": [
+            235,
+            415,
+            525,
+            585
+          ]
+        },
+        {
+          "entry": "0836",
+          "exit": "0834",
+          "cents": [
+            160,
+            280,
+            355,
+            395
+          ]
+        },
+        {
+          "entry": "0836",
+          "exit": "0835",
+          "cents": [
+            55,
+            100,
+            125,
+            140
+          ]
+        }
+      ],
+      "operatorPage": 2
+    },
+    {
+      "road": "A15",
+      "westPilot": true,
+      "sectionMeters": [
+        9000,
+        7500
+      ],
+      "stations": [
+        {
+          "code": "1513",
+          "officialName": "adosfrancos",
+          "independentName": true,
+          "lanes": [
+            {
+              "node": 1106123610,
+              "edge": 548990,
+              "way": 95388300,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Caldas da Rainha;Santarém",
+              "destinationRef": "A 15",
+              "outsideRefs": []
+            },
+            {
+              "node": 9880869544,
+              "edge": 548989,
+              "way": 1077668307,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Caldas da Rainha;Santarém",
+              "destinationRef": "A 15",
+              "outsideRefs": []
+            },
+            {
+              "node": 9733662172,
+              "edge": 6267627,
+              "way": 1090618042,
+              "role": "exit",
+              "gateName": "",
+              "destination": "A-dos-Francos;Vidais",
+              "destinationRef": "EN 361;EN 114",
+              "outsideRefs": []
+            },
+            {
+              "node": 9880869539,
+              "edge": 6303427,
+              "way": 1090618043,
+              "role": "exit",
+              "gateName": "",
+              "destination": "A-dos-Francos;Vidais",
+              "destinationRef": "EN 361;EN 114",
+              "outsideRefs": []
+            }
+          ]
+        },
+        {
+          "code": "1515",
+          "officialName": "riomaioreste",
+          "independentName": true,
+          "lanes": [
+            {
+              "node": 688751435,
+              "edge": 310019,
+              "way": 54699359,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Caldas da Rainha;Santarém",
+              "destinationRef": "A 15",
+              "outsideRefs": [
+                "EN 114"
+              ]
+            },
+            {
+              "node": 9964827457,
+              "edge": 310018,
+              "way": 1087598186,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Caldas da Rainha;Santarém",
+              "destinationRef": "A 15",
+              "outsideRefs": [
+                "EN 114"
+              ]
+            },
+            {
+              "node": 688751433,
+              "edge": 310016,
+              "way": 1090618040,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Rio Maior (este)",
+              "destinationRef": "EN 114",
+              "outsideRefs": [
+                "EN 114"
+              ]
+            },
+            {
+              "node": 9964827455,
+              "edge": 6328679,
+              "way": 1090618041,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Rio Maior (este)",
+              "destinationRef": "EN 114",
+              "outsideRefs": [
+                "EN 114"
+              ]
+            }
+          ]
+        },
+        {
+          "code": "1516",
+          "officialName": "malaqueijo",
+          "independentName": true,
+          "lanes": [
+            {
+              "node": 3055039273,
+              "edge": 6335858,
+              "way": 1090619664,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Caldas da Rainha;Santarém",
+              "destinationRef": "A 15",
+              "outsideRefs": []
+            },
+            {
+              "node": 9989450674,
+              "edge": 6335856,
+              "way": 1090619665,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Caldas da Rainha;Santarém",
+              "destinationRef": "A 15",
+              "outsideRefs": []
+            },
+            {
+              "node": 3055039287,
+              "edge": 6335862,
+              "way": 1090619666,
+              "role": "exit",
+              "gateName": "",
+              "destination": "São João da Ribeira;Malaqueijo",
+              "destinationRef": "EN 114",
+              "outsideRefs": []
+            },
+            {
+              "node": 9989450678,
+              "edge": 6335865,
+              "way": 1090619669,
+              "role": "exit",
+              "gateName": "",
+              "destination": "São João da Ribeira;Malaqueijo",
+              "destinationRef": "EN 114",
+              "outsideRefs": []
+            }
+          ]
+        }
+      ],
+      "fares": [
+        {
+          "entry": "1513",
+          "exit": "1515",
+          "cents": [
+            95,
+            175,
+            220,
+            245
+          ]
+        },
+        {
+          "entry": "1513",
+          "exit": "1516",
+          "cents": [
+            175,
+            315,
+            400,
+            445
+          ]
+        },
+        {
+          "entry": "1515",
+          "exit": "1513",
+          "cents": [
+            95,
+            175,
+            220,
+            245
+          ]
+        },
+        {
+          "entry": "1515",
+          "exit": "1516",
+          "cents": [
+            80,
+            140,
+            180,
+            200
+          ]
+        },
+        {
+          "entry": "1516",
+          "exit": "1513",
+          "cents": [
+            175,
+            315,
+            400,
+            445
+          ]
+        },
+        {
+          "entry": "1516",
+          "exit": "1515",
+          "cents": [
+            80,
+            140,
+            180,
+            200
+          ]
+        }
+      ],
+      "operatorPage": 3
+    },
+    {
+      "road": "A21",
+      "westPilot": true,
+      "sectionMeters": [
+        6800,
+        5300
+      ],
+      "stations": [
+        {
+          "code": "2102",
+          "officialName": "mafraoeste",
+          "independentName": true,
+          "lanes": [
+            {
+              "node": 1413572300,
+              "edge": 198808,
+              "way": 1383875244,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Lisboa;Malveira;Ericeira",
+              "destinationRef": "",
+              "outsideRefs": []
+            },
+            {
+              "node": 12812886926,
+              "edge": 198807,
+              "way": 1383875242,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Lisboa;Malveira;Ericeira",
+              "destinationRef": "",
+              "outsideRefs": []
+            },
+            {
+              "node": 1413572322,
+              "edge": 6998369,
+              "way": 1383875239,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Mafra (Oeste)",
+              "destinationRef": "",
+              "outsideRefs": []
+            },
+            {
+              "node": 12812886924,
+              "edge": 6998370,
+              "way": 1383875240,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Mafra (Oeste)",
+              "destinationRef": "",
+              "outsideRefs": []
+            }
+          ]
+        },
+        {
+          "code": "2103",
+          "officialName": "mafraeste",
+          "independentName": true,
+          "lanes": [
+            {
+              "node": 146065768,
+              "edge": 6740410,
+              "way": 1274544536,
+              "role": "entry",
+              "gateName": "Mafra Nascente",
+              "destination": "Lisboa;Malveira;Ericeira",
+              "destinationRef": "A 21",
+              "outsideRefs": [
+                "EN 116"
+              ]
+            },
+            {
+              "node": 9654274446,
+              "edge": 15013,
+              "way": 1050581476,
+              "role": "entry",
+              "gateName": "Pórtico Via Verde",
+              "destination": "Lisboa;Malveira;Ericeira",
+              "destinationRef": "A 21",
+              "outsideRefs": [
+                "EN 116"
+              ]
+            },
+            {
+              "node": 146065467,
+              "edge": 6740411,
+              "way": 1274544538,
+              "role": "exit",
+              "gateName": "Mafra Nascente",
+              "destination": "Mafra (este);Sintra",
+              "destinationRef": "EN 9",
+              "outsideRefs": [
+                "EN 116"
+              ]
+            },
+            {
+              "node": 9654274445,
+              "edge": 6237921,
+              "way": 1050581475,
+              "role": "exit",
+              "gateName": "Pórtico Via Verde",
+              "destination": "Mafra (este);Sintra",
+              "destinationRef": "EN 9",
+              "outsideRefs": [
+                "EN 116"
+              ]
+            }
+          ]
+        },
+        {
+          "code": "2104",
+          "officialName": "malveira",
+          "independentName": true,
+          "lanes": [
+            {
+              "node": 7843711618,
+              "edge": 80223,
+              "way": 1383875816,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Lisboa;Leiria;Mafra;Ericeira",
+              "destinationRef": "",
+              "outsideRefs": []
+            },
+            {
+              "node": 12812875434,
+              "edge": 80222,
+              "way": 1383875814,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Lisboa;Leiria;Mafra;Ericeira",
+              "destinationRef": "",
+              "outsideRefs": []
+            },
+            {
+              "node": 7843711617,
+              "edge": 6998373,
+              "way": 1383875817,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Torres Vedras;Malveira",
+              "destinationRef": "EN 8",
+              "outsideRefs": []
+            },
+            {
+              "node": 12812875433,
+              "edge": 6998372,
+              "way": 1383875813,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Torres Vedras;Malveira",
+              "destinationRef": "EN 8",
+              "outsideRefs": []
+            }
+          ]
+        }
+      ],
+      "sectionCents": [
+        [
+          75,
+          130,
+          165,
+          185
+        ],
+        [
+          55,
+          100,
+          130,
+          145
+        ]
+      ]
+    }
+  ]
+}
