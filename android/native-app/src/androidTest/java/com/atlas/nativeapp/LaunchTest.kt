@@ -99,7 +99,7 @@ class LaunchTest {
         }
     }
 
-    @Test fun startingPointCanBeSearchedBeforeDestinationAndChangedOnMap() {
+    @Test fun startingPointCanBeSearchedAfterDestinationAndChangedOnMap() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             val start=Coordinate(39.1,-9.1)
             val pin=Coordinate(39.2,-9.2)
@@ -113,6 +113,14 @@ class LaunchTest {
                 model.endNavigation()
             }
             onView(withContentDescription("Navigate tab")).perform(click())
+            onView(withContentDescription("Change starting point"))
+                .check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist())
+            onView(withContentDescription("Search places")).check(matches(isDisplayed()))
+            scenario.onActivity { activity ->
+                val model=(activity.application as AtlasApplication).model
+                model.select(JSONObject().put("id","destination-regression").put("name","Destination regression place")
+                    .put("lat",39.3).put("lon",-9.3))
+            }
             onView(withContentDescription("Change starting point")).perform(click())
             onView(withText("Starting point")).check(matches(isDisplayed()))
             onView(withText("Origin regression place")).perform(click())
@@ -121,7 +129,7 @@ class LaunchTest {
                 assertEquals(start,state.origin)
                 assertEquals("Origin regression place",state.startingPointLabel())
                 assertEquals("Navigation",state.tab)
-                org.junit.Assert.assertNull(state.destination)
+                assertEquals("destination-regression",state.destination?.optString("id"))
             }
             onView(withContentDescription("Change starting point")).perform(click())
             onView(withText("Choose on the map")).perform(click())
@@ -138,11 +146,11 @@ class LaunchTest {
                 org.junit.Assert.assertFalse(map.selectingOrigin)
             }
             onView(withContentDescription("Change starting point")).perform(click())
-            onView(withText("My location")).perform(click())
+            onView(allOf(withText("My location"),isDisplayed())).perform(click())
             scenario.onActivity { activity ->
                 val model=(activity.application as AtlasApplication).model
                 org.junit.Assert.assertNull(model.updates.value.origin)
-                org.junit.Assert.assertNull(model.updates.value.destination)
+                assertEquals("destination-regression",model.updates.value.destination?.optString("id"))
                 model.endNavigation()
             }
         }
@@ -241,7 +249,7 @@ class LaunchTest {
             onView(withContentDescription("Back")).perform(click())
             SystemClock.sleep(450)
             onView(withContentDescription("Navigate tab")).perform(click())
-            onView(withText("Where are you heading?")).check(matches(isDisplayed()))
+            onView(withText("Where to?")).check(matches(isDisplayed()))
             capture("05-navigation")
             scenario.onActivity { activity ->
                 (activity.getSystemService(Context.LOCATION_SERVICE) as LocationManager).removeUpdates(activity)
