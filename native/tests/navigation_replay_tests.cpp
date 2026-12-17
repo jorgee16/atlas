@@ -129,6 +129,30 @@ int main() {
     check(!drift.offRouteConfirmed && drift.state!=Guidance::State::reroute,
           "stationary GNSS wander must not become a verified departure");
   }
+  GuidanceSession drift100;
+  drift100.update(lotPoint(20,0),5,0,600,straight);
+  for(int i=1;i<=12;++i) {
+    auto g=drift100.update(lotPoint(20,100),5,0,600+i,straight);
+    check(!g.offRouteConfirmed && g.state!=Guidance::State::reroute,
+          "100m stationary offset cannot initiate a reroute");
+  }
+  GuidanceSession turn;
+  for(int i=0;i<=5;++i){
+    auto g=turn.update(lotPoint(20,10*i),5,10,700+i,straight);
+    check((g.state==Guidance::State::reroute)==(i==5),
+          "clear divergence requires three observations over two seconds");
+  }
+  check(turn.update(lotPoint(20,55),5,5,706,straight).offRouteConfirmed,
+        "do not snap to old road while replacement is pending");
+  check(turn.update(lotPoint(20,26),5,10,709,straight).offRouteConfirmed,
+        "small threshold crossing keeps the confirmed departure");
+  check(!turn.update(lotPoint(20,5),5,10,711,straight).offRouteConfirmed,
+        "rejoining the road clears departure");
+  GuidanceSession departureGap;
+  for(int i=0;i<5;++i) departureGap.update(lotPoint(20,10*i),5,10,800+i,straight);
+  auto afterGap=departureGap.update(lotPoint(20,95),5,10,823,straight);
+  check(!afterGap.offRouteConfirmed && afterGap.state!=Guidance::State::reroute,
+        "never combine deviation evidence across GPS gaps");
   std::cout<<"Navigation loop ambiguity, recovery and poor GPS passed\n";
  } catch(const std::exception& e) { std::cerr<<e.what()<<'\n'; return 1; }
 }

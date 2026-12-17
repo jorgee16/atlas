@@ -251,6 +251,13 @@ Guidance GuidanceSession::update(Point p, double accuracy, double speed,
   }
   out.observedOffRoute = out.position.offRoute;
   lastTime_ = t;
+  // A signal gap or an unreliable observation breaks consecutive evidence.
+  if (elapsed > 6. || accuracy > 50) {
+    offSince_ = -1;
+    offFixes_ = 0;
+    deviationMotionPoint_.reset();
+    deviationMotionAt_ = deviationVerifiedAt_ = -1;
+  }
   if (accuracy > 50) {
     // Ignore unreliable projections while retaining the last reliable
     // along-route position. Never infer new travel from a poor GPS fix.
@@ -289,15 +296,20 @@ Guidance GuidanceSession::update(Point p, double accuracy, double speed,
       deviationVerifiedAt_ >= 0 && t - deviationVerifiedAt_ <= 18 &&
       deviationMotionPoint_ &&
       distance(*deviationMotionPoint_, p) <= std::max(30., accuracy * 2.5);
+  // Hysteresis only after a verified departure. Small fluctuations around
+  // the entry threshold must not repeatedly snap the cursor to the old road.
+  const bool holdingDeparture = verifiedDeparture && offFixes_ >= 3;
   const double deviationThreshold = verifiedDeparture
-      ? std::max(28., accuracy * 2.5) : std::max(80., accuracy * 2.);
+      ? (holdingDeparture ? std::max(20., accuracy * 2.) : std::max(28., accuracy * 2.5))
+      : std::max(80., accuracy * 2.);
   const bool deviationCandidate = observedOffRoute > deviationThreshold;
   // Without independent movement, stationary off-road wander must not
   // silently replace the last reliable map-matched reference.
-  if (!verifiedDeparture && lastGoodPosition_ && speed < .35 &&
-      observedOffRoute > std::max(30., accuracy * 2.) &&
-      !deviationCandidate) {
-    out.position = *lastGoodPosition_;
+  if (!verifiedDeparture && speed < .35 &&
+      observedOffRoute > std::max(30., accuracy * 2.)) {
+    offSince_ = -1;
+    offFixes_ = 0;
+    if (lastGoodPosition_) out.position = *lastGoodPosition_;
     lastPosition_ = out.position;
     out.state = Guidance::State::reduced;
     return out;
@@ -386,8 +398,10 @@ Guidance GuidanceSession::update(Point p, double accuracy, double speed,
     if (lastGoodPosition_)
       out.position = *lastGoodPosition_;
     lastPosition_ = out.position;
-    if (offSince_ < 0)
+    if (offSince_ < 0) {
       offSince_ = t;
+      firstOffDistance_ = observedOffRoute;
+    }
     ++offFixes_;
     out.state = Guidance::State::checking;
     // Tell Android that genuine off-road fixes should be drawn unsnapped.
@@ -396,14 +410,16 @@ Guidance GuidanceSession::update(Point p, double accuracy, double speed,
     // Several accurate fixes proving continued movement away from a missed
     // turn allow a quicker reroute. Keep the old conservative delay for
     // stationary drift, marginal precision and unverified departures.
-    const double rerouteDelay =
+    const bool diverging = verifiedDeparture && accuracy <= 10. && speed >= 4. &&
+        observedOffRoute >= 40. && observedOffRoute - firstOffDistance_ >= std::max(12.,accuracy * 2.);
+    const double rerouteDelay = diverging ? 2. :
         verifiedDeparture && accuracy <= 20. && speed >= 1.2 ? 3. : 5.;
     if (offFixes_ >= 3 && t - offSince_ >= rerouteDelay &&
         (lastReroute_ < 0 || t - lastReroute_ >= 15)) {
       out.state = Guidance::State::reroute;
+      // Keep the confirmed position until the new route is installed, or
+      // until the GPS actually rejoins this one. Cooldown limits requests.
       lastReroute_ = t;
-      offSince_ = -1;
-      offFixes_ = 0;
     }
   } else {
     offSince_ = -1;

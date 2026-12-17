@@ -204,6 +204,10 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
     @Volatile private var navigationRevision = 0L
     private data class GuidanceWork(val revision:Long,val route:JSONObject,val fixTime:Double)
     private val guidanceFixes=Channel<GuidanceWork>(Channel.CONFLATED)
+    // A native reroute request may arrive just before a trustworthy course.
+    // Retry only on the same itinerary while deviation evidence persists.
+    private var pendingRerouteRevision = -1L
+    private var pendingRerouteUntil = Double.NEGATIVE_INFINITY
     private var lastGuidanceRoute:JSONObject?=null // routing worker only
     private var lastGuidanceTime=Double.NEGATIVE_INFINITY
     private val fixPump = viewModelScope.launch {
@@ -407,13 +411,14 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
                 // for the native worker: sample the latest FILTERED GPS fix
                 // INSIDE the worker before launching graph routing.
                 val (choices,liveOrigin,routingHeading) = nativeTask("route-options") {
-                    val routingFix=if(snapshot.origin==null)state.value.fix else null
+                    val routingState=state.value
+                    val routingFix=if(snapshot.origin==null)routingState.fix else null
                     val liveOrigin=if(snapshot.origin==null)routingFix?.point ?: from else from
                     val enforceDirection = directionalReroute && snapshot.origin == null &&
                         !snapshot.walking
                     val routingHeading=when {
                         enforceDirection -> NavigationStartPolicy.rerouteHeading(
-                            routingFix, state.value.previousFix,
+                            routingFix, routingState.previousFix,
                             android.os.SystemClock.elapsedRealtimeNanos() / 1e9)
                         snapshot.origin==null && !snapshot.walking ->
                             NavigationStartPolicy.movingHeading(routingFix)
@@ -527,7 +532,19 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
                     if (startAfter && snapshot.origin == null) recordNavigation()
                 }
             } catch (e: Throwable) { if (generation == routeGeneration) failure(e) }
-            finally { if (generation == routeGeneration) state.update { it.copy(busy = false) } }
+            finally {
+                if (generation == routeGeneration) {
+                    state.update { it.copy(busy = false) }
+                    val ready=state.value
+                    val latest=ready.fix
+                    val active=ready.route
+                    if (startAfter && ready.navigating && active!=null && active!==snapshot.route &&
+                        latest!=null && NavigationStartPolicy.freshFix(
+                            android.os.SystemClock.elapsedRealtimeNanos()/1e9,latest.time,latest.accuracy)) {
+                        guidanceFixes.trySend(GuidanceWork(navigationRevision,active,latest.time))
+                    }
+                }
+            }
         }
     }
     fun chooseRoute(choice: JSONObject) {
@@ -692,21 +709,36 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
         val route=request.route
         val current = state.value
         if (request.revision != navigationRevision || !current.navigating ||
-            current.busy || current.route !== route || current.fix?.time!=trusted.time) return
+            current.busy || current.route !== route) return
+        val phase=result.getString("state")
+        if (phase=="reroute") {
+            pendingRerouteRevision=request.revision
+            pendingRerouteUntil=trusted.time+10.0
+        } else if (phase!="checking" || !result.optBoolean("offRouteConfirmed",false)) {
+            pendingRerouteRevision=-1L
+        }
+        if (current.fix?.time!=trusted.time) return
         // Pair this projection with the GPS fix that produced it. JNI
         // runs asynchronously; otherwise the UI can receive a fresh fix
         // with the previous guidance and skip the actual new projection.
         result.put("gpsFixTime",trusted.time)
         state.update { it.copy(guidance = result) }
         val maneuver = result.getInt("maneuver")
-        if (voice && maneuver != lastSpoken && result.getString("state") != "checking") {
+        if (voice && maneuver != lastSpoken && phase=="normal") {
             route.optJSONArray("maneuvers")?.optJSONObject(maneuver)?.let {
                 speak?.invoke(it.optString("instruction"))
             }
             lastSpoken = maneuver
         }
-        when (result.getString("state")) {
-            "reroute" -> calculate(true, directionalReroute = true)
+        when (phase) {
+            "reroute", "checking" -> {
+                if (pendingRerouteRevision!=request.revision || trusted.time>pendingRerouteUntil) return
+                val now=android.os.SystemClock.elapsedRealtimeNanos()/1e9
+                if (!current.walking && NavigationStartPolicy.rerouteHeading(
+                        trusted,current.previousFix,now)==null) return
+                pendingRerouteRevision=-1L
+                calculate(true, directionalReroute = true)
+            }
             "arrived" -> {
                 current.destination?.optString("id")?.takeIf { it.startsWith("trip:") }
                     ?.let { visited(it, true) }

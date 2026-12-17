@@ -268,6 +268,7 @@ public:
                   double timestampSeconds, const Route &route);
 
 private:
+  double firstOffDistance_ = 0;
   double offSince_ = -1, lastReroute_ = -1, lastTime_ = -1;
   double lastGoodTime_ = -1, lastGoodSpeed_ = 0;
   uint32_t offFixes_ = 0, implausibleFixes_ = 0;
