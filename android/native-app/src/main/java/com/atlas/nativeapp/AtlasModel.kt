@@ -653,13 +653,16 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
             val fix = s.fix ?: return@update s
             val guidance = s.guidance ?: return@update s
             val route = s.route ?: return@update s
-            if (!s.navigating || s.busy || s.walking) return@update s
-            val predicted = RouteGapPrediction.predict(route, guidance, fix, now) ?: return@update s
+            if (!s.navigating || s.busy) return@update s
+            val predicted = RouteGapPrediction.update(route, guidance, fix, now, s.walking) ?: return@update s
             s.copy(guidance = predicted)
         }
     }
     fun fix(fix: Fix) {
         if (!fix.time.isFinite() || fix.time <= lastQueuedFixTime) return
+        val active=state.value
+        if (active.navigating && !active.walking && active.fix!=null && active.guidance!=null &&
+            RouteGapPrediction.protectGpsAnchor(active.fix,active.guidance,fix)) return
         lastQueuedFixTime = fix.time
         newestReceivedFix = fix
         locationFixes.trySend(fix)

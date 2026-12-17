@@ -6,6 +6,29 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class RoutePreviewTest {
+    @Test fun gpsLossFollowsRouteWithoutCreatingRealMovementOrArrival() {
+        val route=JSONObject("""{"distanceMeters":3000,"points":[[-8,40],[-8,40.01],[-7.98,40.01]]}""")
+        val g=JSONObject("""{"gpsFixTime":100,"along":50,"state":"normal","offRoute":3,"toManeuver":500,"seconds":180}""")
+        val fix=Fix(Coordinate(40.0,-8.0),5.0,20.0,0.0,100.0,motionConfirmed=true,provider="gps")
+        val gap=RouteGapPrediction.update(route,g,fix,110.0,false)!!
+        assertEquals(250.0,gap.getDouble("along"),0.01)
+        assertEquals(100.0,gap.getDouble("gpsFixTime"),0.0)
+        assertTrue(gap.getBoolean("gpsLost"))
+        assertTrue(RouteGapPrediction.protectGpsAnchor(fix,gap,fix.copy(provider="network",time=111.0)))
+        assertFalse(RouteGapPrediction.protectGpsAnchor(fix,gap,fix.copy(time=111.0)))
+        val later=RouteGapPrediction.update(route,gap,fix,159.0,false)!!
+        assertEquals(1230.0,later.getDouble("along"),0.01)
+        assertEquals(1,later.getInt("segment"))
+        assertTrue(RouteGapPrediction.update(route,later,fix,161.0,false)!!.getBoolean("gpsHolding"))
+        assertTrue(RouteGapPrediction.update(route,g,fix.copy(motionConfirmed=false),110.0,false)!!.getBoolean("gpsHolding"))
+        assertTrue(RouteGapPrediction.update(route,g,fix,110.0,true)!!.getBoolean("gpsHolding"))
+        assertEquals(50.0,g.getDouble("along"),0.0)
+        val near=JSONObject(g.toString()).put("along",2950)
+        assertEquals(2970.0,RouteGapPrediction.update(route,near,fix,110.0,false)!!.getDouble("along"),0.0)
+        assertNull(RouteGapPrediction.predict(route,g.put("state","checking"),fix,110.0))
+        assertNull(RouteGapPrediction.predict(route,g.put("state","reroute"),fix,110.0))
+    }
+
     private fun route(paid: Boolean, seconds: Double, meters: Double, vararg edges: Int) =
         JSONObject().put("hasTolls",paid).put("durationSeconds",seconds)
             .put("distanceMeters",meters).put("edgeIndexes",JSONArray(edges.toList()))

@@ -891,6 +891,9 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
     private fun renderGuidance(s: AtlasState) {
         guidance.removeAllViews();guidance.visibility=if(s.navigating&&page==null)View.VISIBLE else View.GONE
         if(!s.navigating)return
+        val signalLost=s.guidance?.optBoolean("gpsLost",false)==true
+        val holding=s.guidance?.optBoolean("gpsHolding",false)==true
+        val rerouting=s.busy && s.guidance?.optString("state") in listOf("checking","reroute")
         val guidanceContent=if(landscape)ui.column() else guidance
         val index=s.guidance?.optInt("maneuver")?:0
         val maneuver=s.route?.optJSONArray("maneuvers")?.optJSONObject(index)
@@ -990,17 +993,35 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
                     },linear(4))
                 },LinearLayout.LayoutParams(ui.dp(116),-2).apply{leftMargin=ui.dp(6)})
             }
-        };guidanceContent.addView(banner)
+        }
+        // Never tell the driver to turn "Now" using a simulated position.
+        val suppressTurn=rerouting || (signalLost && (holding || distance<=20.0))
+        if(suppressTurn) {
+            val label=when {
+                rerouting -> "Recalculating route…"
+                holding -> "GPS lost · Position held"
+                else -> "GPS lost · Estimated position"
+            }
+            guidanceContent.addView(ui.text(label,17f,Color.WHITE,true).apply {
+                background=ui.shape(Color.rgb(24,42,66),20)
+                setPadding(ui.dp(18),ui.dp(16),ui.dp(18),ui.dp(16))
+            })
+        } else guidanceContent.addView(banner)
         val accessGap=s.route?.optDouble("destinationAccessMeters",0.0)?:0.0
         val remaining=s.guidance?.optDouble("remaining",Double.POSITIVE_INFINITY)
             ?:Double.POSITIVE_INFINITY
-        if(remaining<=350.0)RoadsideArrivalNotice.text(accessGap)?.let { notice ->
+        if(!signalLost && !rerouting && remaining<=350.0)RoadsideArrivalNotice.text(accessGap)?.let { notice ->
             guidanceContent.addView(ui.text(notice,12f,ui.ink,true).apply{
                 background=ui.shape(ui.surface,14)
                 setPadding(ui.dp(12),ui.dp(9),ui.dp(12),ui.dp(9))
             },linear(9))
         }
-        val guidanceStatus = GuidanceConfidencePresentation.text(
+        val guidanceStatus = if(rerouting || holding) null
+        else if(signalLost) {
+            val speed=((s.guidance?.optDouble("estimatedSpeed",0.0) ?: 0.0)*3.6+0.5).toInt()
+            if(suppressTurn) "Following route at ≈ $speed km/h"
+            else "GPS lost · Estimated position · ≈ $speed km/h"
+        } else GuidanceConfidencePresentation.text(
             s.guidance?.optString("state"),
             s.fix?.accuracy,
             s.guidance?.optBoolean("offRouteConfirmed",false)==true)
