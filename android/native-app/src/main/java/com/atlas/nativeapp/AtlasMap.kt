@@ -26,8 +26,6 @@ import org.maplibre.android.gestures.StandardScaleGestureDetector
 import org.maplibre.android.annotations.IconFactory
 import org.maplibre.android.annotations.Marker
 import org.maplibre.android.annotations.MarkerOptions
-import org.maplibre.android.annotations.Polyline
-import org.maplibre.android.annotations.PolylineOptions
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -112,6 +110,9 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
     private var options: List<JSONObject>? = null
     private var destination: JSONObject? = null
     private var displayedOrigin: Coordinate? = null
+    private var pickedPlace: JSONObject? = null
+    private var shownPick: JSONObject? = null
+    private var shownFinish: LatLng? = null
     private var markerTab: String? = null
     private var nearby: List<JSONObject>? = null
     // A screen-space Android view avoids the legacy annotation texture path,
@@ -164,9 +165,6 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
     private var activeRouteLayer: RouteLineRenderer? = null
     private val visualRoutes = java.util.IdentityHashMap<JSONObject, Pair<Boolean, RouteVisualSmoothing.Prepared>>()
     private var geometry = emptyList<LatLng>()
-    private var trailOverlay: Polyline? = null
-    private var trailPath: List<LatLng> = emptyList()
-    private var trailId: String? = null
     private var lastSegment = -1
     private var lastFixTime = -1.0
     private var lastCameraMoveMs = 0L
@@ -576,13 +574,18 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
             ready.uiSettings.isCompassEnabled = false
             ready.uiSettings.isLogoEnabled = false
             ready.uiSettings.isAttributionEnabled = false
-            ready.addOnMapLongClickListener { p -> onPoint?.invoke(Coordinate(p.latitude, p.longitude)); true }
+            ready.addOnMapLongClickListener { p ->
+                if(current?.navigating==true) return@addOnMapLongClickListener false
+                onPoint?.invoke(Coordinate(p.latitude,p.longitude))
+                true
+            }
             ready.addOnMapClickListener { p ->
                 if(selectingOrigin){
                     onPoint?.invoke(Coordinate(p.latitude,p.longitude))
                     return@addOnMapClickListener true
                 }
                 val state = current
+                if (state?.navigating == true) return@addOnMapClickListener false
                 if ((state?.routeOptions?.size ?: 0) > 1) {
                     val projection = ready.projection
                     val touch = projection.toScreenLocation(p)
@@ -606,11 +609,19 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
                             previous=pixel
                         }
                     }
-                    nearest?.let { onRoute?.invoke(it) }
+                    nearest?.let { onRoute?.invoke(it); return@addOnMapClickListener true }
                 }
-                false
+                // A tap on an active route preview must not replace its itinerary.
+                if (state?.destination != null) return@addOnMapClickListener false
+                onPoint?.invoke(Coordinate(p.latitude,p.longitude))
+                true
             }
-            ready.setOnMarkerClickListener { marker: Marker -> places[marker.id]?.let { onPlace?.invoke(it) }; true }
+            ready.setOnMarkerClickListener { marker: Marker ->
+                places[marker.id]?.let {
+                    if(current?.navigating!=true && (selectingOrigin || it !== destination)) onPlace?.invoke(it)
+                }
+                true
+            }
             ready.addOnCameraIdleListener {
                 updatePositionPlacement()
                 gpsAccuracyOverlay.invalidate()
@@ -700,7 +711,6 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
         // Remove them from the map, not just from our Kotlin references.
         clearRouteLayers()
         map?.clear()
-        trailOverlay=null
         clearRouteLayers(); markers.clear(); places.clear()
         clearPosition()
         lastMarkerAngle = Double.NaN
@@ -729,7 +739,6 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
             // A render may have happened while style loading; purge any
             // transient annotations before restoring exactly one live cursor.
             map?.clear()
-            trailOverlay=null
             clearRouteLayers(); markers.clear(); places.clear()
             activeRouteLayer = null; geometry = emptyList()
             lastSegment = -1; clearPosition()
@@ -739,32 +748,11 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
             loadedSource = selection
             current?.let { render(it) }
             applyCameraMode()
-            addTrailOverlay()
             onMapSourceChanged?.invoke()
         }
         return true
     }
 
-    /** Trails are visual overlays, never inputs to the route planner. */
-    fun previewTrail(trail: Trail?) {
-        if(trailId==trail?.id && (trail==null || trailOverlay!=null))return
-        trailOverlay?.let{map?.removePolyline(it)}
-        trailOverlay=null
-        trailId=trail?.id
-        trailPath=trail?.polyline?.map{LatLng(it.lat,it.lon)}.orEmpty()
-        addTrailOverlay()
-        if(trail!=null && trailPath.size>=2 && map!=null && current?.navigating!=true) {
-            follow=false
-            val bounds=LatLngBounds.Builder().includes(trailPath).build()
-            map?.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds,
-                (view.resources.displayMetrics.density*44).toInt()),450)
-        }
-    }
-    private fun addTrailOverlay() {
-        if(trailOverlay!=null || trailPath.size<2 || styleLoading || map?.style==null)return
-        trailOverlay=map?.addPolyline(PolylineOptions().addAll(trailPath)
-            .color(Color.rgb(49,94,251)).width(7f))
-    }
     fun center(point: Coordinate, zoom: Double = 15.0) {
         requestCamera(NavigationCameraState.Mode.FREE)
         map?.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(point.lat,point.lon),zoom))
@@ -858,7 +846,8 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
         applyCameraMode()
     }
     fun overview() = requestCamera(NavigationCameraState.Mode.OVERVIEW)
-    fun render(s: AtlasState) {
+    fun render(s: AtlasState, pick: JSONObject? = pickedPlace) {
+        pickedPlace = pick.takeUnless { s.navigating }
         current = s
         if(diagnosticsEnabled)gpsAccuracyOverlay.invalidate()
         if (!s.navigating) {
@@ -955,13 +944,18 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
                 else if(cameraState.mode==NavigationCameraState.Mode.OVERVIEW)cameraState.viewportChanged()
             }
         }
-        if (s.destination !== destination || s.exploreResults !== nearby ||
+        val finish=geometry.lastOrNull()?.takeIf { geometry.size >= 2 && s.destination != null }
+        if (pickedPlace !== shownPick || finish != shownFinish ||
+            s.destination !== destination || s.exploreResults !== nearby ||
             s.origin != displayedOrigin || s.tab != markerTab) {
             markers.forEach { ready.removeMarker(it) }; markers.clear(); places.clear()
             destination = s.destination; nearby = s.exploreResults; displayedOrigin=s.origin; markerTab=s.tab
             val list = if (s.tab == "Explore") s.exploreResults.take(40) else emptyList()
-            for (place in list) addPlace(place, false)
-            s.destination?.let { addPlace(it, true) }
+            shownPick=pickedPlace
+            shownFinish=finish
+            for (place in list) if(place !== pickedPlace && place !== s.destination) addPlace(place, false)
+            s.destination?.let { addPlace(it, true,finish) }
+            pickedPlace?.takeUnless { it === s.destination }?.let { addPlace(it,true) }
             s.origin?.let { point ->
                 markers.add(ready.addMarker(MarkerOptions().position(LatLng(point.lat,point.lon))
                     .title(s.startingPointLabel()).icon(pinIcon(true,true))))
@@ -1376,10 +1370,63 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
     }
 
     private fun points(array: JSONArray): List<LatLng> = (0 until array.length()).map { array.getJSONArray(it).let { p -> LatLng(p.getDouble(1), p.getDouble(0)) } }
-    private fun addPlace(place: JSONObject, selected: Boolean) {
+    private fun addPlace(place: JSONObject, selected: Boolean, finish: LatLng? = null) {
         val p = place.coordinate()
-        val marker = map!!.addMarker(MarkerOptions().position(LatLng(p.lat,p.lon)).title(place.optString("name")).icon(pinIcon(selected)))
+        val icon=when {
+            finish!=null -> finishIcon
+            selected -> pickedIcon
+            else -> pinIcon(false)
+        }
+        val marker = map!!.addMarker(MarkerOptions().position(finish ?: LatLng(p.lat,p.lon))
+            .title(place.optString("name")).icon(icon))
         markers.add(marker); places[marker.id] = place
+    }
+    private val pickedIcon by lazy { endpointIcon(false) }
+    private val finishIcon by lazy { endpointIcon(true) }
+
+    // MapLibre centres bitmap annotations. Keep the tip or pole foot at the
+    // bitmap centre so the geographic anchor stays fixed at every zoom.
+    private fun endpointIcon(finish:Boolean): org.maplibre.android.annotations.Icon {
+        val size=(84 * context.resources.displayMetrics.density).toInt()
+        val bitmap=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888)
+        val canvas=Canvas(bitmap)
+        canvas.scale(size/84f,size/84f)
+        canvas.translate(42f,42f)
+        val brush=Paint(Paint.ANTI_ALIAS_FLAG)
+        val ink=Color.rgb(21,35,57)
+        brush.color=Color.argb(65,0,0,0)
+        canvas.drawOval(-7f,-2f,7f,3f,brush)
+        if(finish) {
+            brush.color=Color.WHITE
+            canvas.drawRoundRect(-3f,-38f,3f,2f,3f,3f,brush)
+            canvas.drawRoundRect(-2f,-37f,28f,-17f,2f,2f,brush)
+            brush.color=ink
+            canvas.drawRoundRect(-1.5f,-37f,1.5f,1f,1.5f,1.5f,brush)
+            for(row in 0..2) for(col in 0..3) if((row+col)%2==0) {
+                val x=2f+col*6f
+                val y=-35f+row*5.5f
+                canvas.drawRect(x,y,x+6f,y+5.5f,brush)
+            }
+        } else {
+            val shape=Path().apply {
+                moveTo(0f,0f)
+                cubicTo(-4f,-6f,-15f,-15f,-15f,-23f)
+                cubicTo(-15f,-43f,15f,-43f,15f,-23f)
+                cubicTo(15f,-15f,4f,-6f,0f,0f)
+                close()
+            }
+            brush.color=Color.WHITE
+            brush.style=Paint.Style.STROKE
+            brush.strokeWidth=4f
+            brush.strokeJoin=Paint.Join.ROUND
+            canvas.drawPath(shape,brush)
+            brush.style=Paint.Style.FILL
+            brush.color=Color.rgb(226,57,72)
+            canvas.drawPath(shape,brush)
+            brush.color=Color.WHITE
+            canvas.drawCircle(0f,-23f,5.5f,brush)
+        }
+        return IconFactory.getInstance(context).fromBitmap(bitmap)
     }
     private fun pinIcon(selected: Boolean,origin:Boolean=false): org.maplibre.android.annotations.Icon {
         val density = context.resources.displayMetrics.density

@@ -5,10 +5,7 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.content.res.Configuration
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.util.LruCache
 import android.graphics.Color
-import android.widget.ImageView
 import android.text.TextUtils
 import android.graphics.Typeface
 import android.location.Location
@@ -48,10 +45,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -68,19 +62,6 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
     private lateinit var atlasMap: AtlasMap
     private lateinit var pages: AtlasPages
     private val trails by lazy { TrailStore(this) }
-    private var trailList: List<TrailSummary> = emptyList()
-    private var selectedTrail: Trail? = null
-    private var trailLibraryJob: Job? = null
-    private var trailSelectionJob: Job? = null
-    private val trailThumbnailPermits=Semaphore(2)
-    private val trailCoverVersions=mutableMapOf<String,Int>()
-    private val trailThumbnailCache=object:LruCache<String,Bitmap>(4*1024*1024) {
-        override fun sizeOf(key:String,value:Bitmap)=value.allocationByteCount
-    }
-    private var selectedTrailId: String? = null
-    private var trailExpanded = false
-    private var trailCoverTargetId: String? = null
-    private var pendingTrail: Trail? = null
     private lateinit var root: FrameLayout
     private lateinit var top: LinearLayout
     private lateinit var bottom: LinearLayout
@@ -206,170 +187,6 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         }
     }
     private var resumeDialogShown=false
-    private fun chooseTrailFile() {
-        // Providers label KMZ and GPX with inconsistent MIME types. Validate
-        // the extension and contents ourselves rather than hiding usable files.
-        importTrail.launch(arrayOf("*/*"))
-    }
-
-    /** Native light/dark bottom sheet, matching the announced import design. */
-    private fun openTrailImportSheet() {
-        val sheet = trailSheet("Import a trail",
-            "Import routes from your device and explore them on the map.")
-        val zone = ui.column().apply {
-            gravity = Gravity.CENTER
-            val stroke = android.graphics.drawable.GradientDrawable().apply {
-                setColor(ui.canvas)
-                cornerRadius = ui.dp(20).toFloat()
-                setStroke(ui.dp(1), ui.line, ui.dp(7).toFloat(), ui.dp(5).toFloat())
-            }
-            background = stroke
-            minimumHeight = ui.dp(148)
-            setPadding(ui.dp(16), ui.dp(22), ui.dp(16), ui.dp(22))
-            addView(ui.icon("upload", ui.blue, 30))
-            addView(ui.space(13))
-            addView(ui.text("Choose a route file", 17f, ui.ink, true).apply {
-                gravity = Gravity.CENTER
-            })
-            addView(ui.space(9))
-            addView(ui.text("GPX  ·  KML  ·  KMZ  ·  GeoJSON", 12f, ui.muted).apply {
-                gravity = Gravity.CENTER
-            })
-            contentDescription = "Choose a route file"
-            isFocusable = true
-        }
-        sheet.addView(zone, linear(3))
-        sheet.addView(ui.row().apply {
-            addView(ui.icon("check", ui.muted, 18))
-            addView(ui.text("Files are imported and stored locally on your device.",
-                12f, ui.muted), LinearLayout.LayoutParams(0, -2, 1f).apply {
-                leftMargin = ui.dp(11)
-            })
-            setPadding(0, ui.dp(16), 0, ui.dp(4))
-        })
-        val dialog = showTrailSheet(sheet)
-        zone.setOnClickListener {
-            dialog.dismiss()
-            chooseTrailFile()
-        }
-    }
-
-    private val importTrail = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) lifecycleScope.launch {
-            try {
-                val name = contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-                    val column = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
-                    if (column >= 0 && cursor.moveToFirst()) cursor.getString(column) else null
-                } ?: uri.lastPathSegment?.substringAfterLast('/') ?: "Imported trail"
-                val trail = withContext(Dispatchers.IO) {
-                    contentResolver.openInputStream(uri)!!.use { trails.preview(it, name) }
-                }
-                showTrailImportPreview(trail)
-            } catch (e: Exception) {
-                model.status(e.message ?: "Could not read trail file")
-            }
-        }
-    }
-
-    private fun trailSheet(title: String, subtitle: String): LinearLayout =
-        ui.column().apply {
-            setPadding(ui.dp(22), ui.dp(12), ui.dp(22), ui.dp(24))
-            background = ui.shape(ui.surface, 26)
-            addView(ui.text("━━━━", 18f, ui.muted).apply {
-                gravity = Gravity.CENTER
-            })
-            addView(ui.space(12))
-            addView(ui.text(title, 22f, ui.ink, true))
-            addView(ui.space(7))
-            addView(ui.text(subtitle, 13f, ui.muted))
-            addView(ui.space(18))
-        }
-
-    private fun showTrailSheet(content: View): AlertDialog =
-        AlertDialog.Builder(this).setView(content).create().apply {
-            show()
-            window?.setBackgroundDrawableResource(android.R.color.transparent)
-            window?.setGravity(Gravity.BOTTOM)
-            window?.setLayout(resources.displayMetrics.widthPixels - ui.dp(20), -2)
-        }
-
-    private fun showTrailImportPreview(trail: Trail) {
-        pendingTrail = trail
-        model.tab("Trail")
-        rebuildChrome()
-        atlasMap.previewTrail(trail)
-        var saved = false
-        val panel = trailSheet("Import this trail?",
-            "Review the route on the map before adding it to your library.")
-        panel.addView(ui.row().apply {
-            addView(ui.text(trail.name, 17f, ui.ink, true),
-                LinearLayout.LayoutParams(0, -2, 1f))
-            addView(ui.badge(trail.format))
-        })
-        panel.addView(ui.space(18))
-        panel.addView(ui.row().apply {
-            val duration = trail.durationMillis?.let {
-                AtlasPages.formatTime(it / 1000.0)
-            } ?: "—"
-            for ((value, label) in listOf(
-                AtlasPages.formatDistance(trail.distanceMeters) to "Distance",
-                "+${trail.ascentMeters.toInt()} m" to "Ascent",
-                duration to "Duration"
-            )) {
-                addView(ui.stat(value, label), LinearLayout.LayoutParams(0, -2, 1f))
-            }
-        })
-        panel.addView(ui.space(20))
-        val actions = ui.row()
-        val cancel = ui.action("Cancel", null, false) { }
-        val confirm = ui.action("Save trail", "check") { }
-        actions.addView(cancel, LinearLayout.LayoutParams(0, -2, 1f).apply {
-            rightMargin = ui.dp(8)
-        })
-        actions.addView(confirm, LinearLayout.LayoutParams(0, -2, 1.35f))
-        panel.addView(actions)
-        val dialog = showTrailSheet(panel)
-        cancel.setOnClickListener { dialog.dismiss() }
-        confirm.setOnClickListener {
-            confirm.isEnabled = false
-            lifecycleScope.launch {
-                try {
-                    withContext(Dispatchers.IO) { trails.save(trail) }
-                    saved = true
-                    pendingTrail = null
-                    selectedTrail = trail
-                    selectedTrailId = trail.id
-                    reloadTrailLibrary()
-                    trailExpanded = false
-                    dialog.dismiss()
-                    model.status("Imported ${trail.name}")
-                    rebuildChrome()
-                } catch (e: Exception) {
-                    confirm.isEnabled = true
-                    model.status(e.message ?: "Could not save trail")
-                }
-            }
-        }
-        dialog.setOnDismissListener {
-            if (!saved) {
-                pendingTrail = null
-                atlasMap.previewTrail(selectedTrail)
-                rebuildChrome()
-            }
-        }
-    }
-
-    private val pickTrailCover = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        val id=trailCoverTargetId
-        trailCoverTargetId=null
-        if(uri!=null && id!=null)lifecycleScope.launch{
-            try {
-                withContext(Dispatchers.IO){contentResolver.openInputStream(uri)!!.use{trails.setCover(id,it)}}
-                trailCoverVersions[id]=(trailCoverVersions[id]?:0)+1
-                rebuildChrome()
-            }catch(e:Exception){model.status(e.message?:"Could not save cover")}
-        }
-    }
     private val importTrip = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) lifecycleScope.launch {
             try {
@@ -503,15 +320,14 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         }
         atlasMap.onPoint = { point ->
             if(pickingOrigin){setStartingPoint(point,"Map pin")}
-            else { selectedPlace=JSONObject().put("id","pin:${point.lat},${point.lon}").put("name","Selected location").put("type","Map pin").put("lat",point.lat).put("lon",point.lon);rebuildChrome() }
+            else { fullMap=false;selectedPlace=JSONObject().put("id","pin:${point.lat},${point.lon}").put("name","Selected location").put("type","Map pin").put("lat",point.lat).put("lon",point.lon);rebuildChrome() }
         }
         atlasMap.onPlace = { place ->
             if(pickingOrigin) setStartingPoint(place.coordinate(),place.optString("name","Map pin"))
-            else { selectedPlace=place;rebuildChrome() }
+            else { fullMap=false;selectedPlace=place;rebuildChrome() }
         }
         atlasMap.onRoute = { model.chooseRoute(it) }
         setContentView(root)
-        reloadTrailLibrary()
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
             val system=insets.getInsets(WindowInsetsCompat.Type.systemBars());topInset=system.top;bottomInset=system.bottom;leftInset=system.left;rightInset=system.right
             layoutChrome();insets
@@ -610,15 +426,11 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         (controls.layoutParams as FrameLayout.LayoutParams).apply {
             val state=model.updates.value
             val planning=state.tab=="Navigation"&&!state.navigating&&!fullMap
-            // Trail is a bottom sheet, not a surface for map controls.
-            // Anchor the map toolbar beside the exposed map, never the sheet.
-            val trailMap=state.tab=="Trail"&&!state.navigating&&!landscape&&!fullMap
-            val fromTop=(planning||trailMap)&&!landscape
+            val fromTop=planning&&!landscape
             gravity=Gravity.END or if(landscape||fromTop)Gravity.TOP else Gravity.BOTTOM
             rightMargin=right
             topMargin=when {
                 landscape -> topInset+ui.dp(38)
-                trailMap -> topInset+ui.dp(85)
                 planning -> topInset+ui.dp(165)
                 else -> 0
             }
@@ -662,12 +474,11 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         atlasMap.visualStyle = model.mapVisualStyle
         atlasMap.diagnosticsEnabled = model.diagnosticsEnabled
         atlasMap.selectingOrigin=pickingOrigin
-        atlasMap.render(state)
+        atlasMap.render(state,selectedPlace)
         updateDiagnostics(state)
-        atlasMap.previewTrail(if(state.tab=="Trail") pendingTrail ?: selectedTrail else null)
         mapSourceBadge.visibility=if(page==null&&(state.navigating||fullMap))View.VISIBLE else View.GONE
         updateMapSourceIndicators()
-        val chrome=listOf(state.tab,state.destination,state.origin,state.originLabel,pickingOrigin,state.route,state.guidance,state.mode,state.arrived,state.busy,state.navigating,state.routeOptions,state.journeys,state.journeyLeg,state.revision,state.downloading,state.downloadPercent,state.exploreResults,state.searching,state.searchError,selectedPlace,previewCollapsed,trailExpanded,selectedTrailId,pendingTrail?.id,model.mapVisualStyle,fullMap,hasLocation(),atlasMap.follow,atlasMap.headingUp)
+        val chrome=listOf(state.tab,state.destination,state.origin,state.originLabel,pickingOrigin,state.route,state.guidance,state.mode,state.arrived,state.busy,state.navigating,state.routeOptions,state.journeys,state.journeyLeg,state.revision,state.downloading,state.downloadPercent,state.exploreResults,state.searching,state.searchError,selectedPlace,previewCollapsed,model.mapVisualStyle,fullMap,hasLocation(),atlasMap.follow,atlasMap.headingUp)
         if(chrome!=lastChrome) {
             if(navigationTouch)deferredChrome=true
             else {
@@ -678,7 +489,7 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
                 // replace unrelated HUD text. An Android DOWN/UP gesture
                 // needs to finish on the same clickable View.
                 val controlsChrome=listOf(
-                    state.navigating,state.tab,page,fullMap,trailExpanded,
+                    state.navigating,state.tab,page,fullMap,
                     atlasMap.follow,atlasMap.headingUp,model.diagnosticsEnabled,
                     model.mapVisualStyle,hasLocation())
                 if (controlsChrome!=lastControlsChrome) {
@@ -753,7 +564,7 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
             addView(ui.icon("search",ui.blue,23));addView(ui.text(if(s.tab=="Navigation")"Where to?" else "Search places or addresses",15f,ui.muted),LinearLayout.LayoutParams(0,-2,1f).apply{leftMargin=ui.dp(12)})
             addView(ui.icon("chevron",ui.muted,18));setOnClickListener{openSearch()}
         }
-        if(s.tab!="Trail")top.addView(search,linear(12))
+        top.addView(search,linear(12))
         if(s.tab=="Explore"&&!landscape){
             val categories=HorizontalScrollView(this).apply{isHorizontalScrollBarEnabled=false;clipToPadding=false}
             val row=ui.row()
@@ -780,12 +591,10 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         val expandedRoute=s.tab=="Navigation" && !s.navigating &&
             s.destination!=null && (s.route==null || !previewCollapsed) &&
             !landscape && !fullMap && !pickingOrigin
-        return page==null && !expandedRoute && !(s.tab=="Trail" && trailExpanded && !landscape)
+        return page==null && !expandedRoute
     }
     private fun renderControls(s: AtlasState) {
         controls.removeAllViews()
-        // Expanding Trail prioritises the library: map controls remain available
-        // again on collapse and cannot overlap the expanded sheet.
         // Map actions return when the route sheet collapses; the expanded
         // options must leave their prices readable and tappable.
         controls.visibility=if(mapControlsVisible(s))View.VISIBLE else View.GONE
@@ -813,7 +622,7 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
     private fun renderTabs(s: AtlasState) {
         navigation.removeAllViews();navigation.visibility=if(s.navigating||fullMap||(page!=null&&page!="trips"))View.GONE else View.VISIBLE
         navigation.background=ui.shape(ui.surface,25);navigation.elevation=ui.dp(if(page=="trips")20 else 8).toFloat();navigation.setPadding(ui.dp(7),ui.dp(6),ui.dp(7),ui.dp(6))
-        listOf(Triple("Explore","explore","Explore"),Triple("Trail","trail","Trail"),Triple("Navigation","navigate","Navigate")).forEach{(tab,icon,label)->
+        listOf(Triple("Explore","explore","Explore"),Triple("Navigation","navigate","Navigate")).forEach{(tab,icon,label)->
             val active=s.tab==tab;val item=ui.column().apply{
                 gravity=Gravity.CENTER;ui.ripple(this,if(active)ui.soft else ui.surface,19);contentDescription="$label tab"
                 addView(ui.icon(icon,if(active)ui.blue else ui.muted,22));addView(ui.space(4));addView(ui.text(label,11f,if(active)ui.blue else ui.muted,active).apply{gravity=Gravity.CENTER},LinearLayout.LayoutParams(-1,-2))
@@ -857,7 +666,6 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
             else bottom.addView(planner(s))
             return
         }
-        if(s.tab=="Trail"){bottom.addView(trailPanel());return}
         if(s.tab=="Explore"&&s.exploreResults.isNotEmpty()){
             val card=ui.card(14,true)
             card.addView(ui.row().apply{addView(ui.text("Nearby ${s.category.ifBlank{"places"}}",16f,bold=true),LinearLayout.LayoutParams(0,-2,1f));addView(ui.text("See all",12f,ui.blue,true).apply{setPadding(ui.dp(12),ui.dp(8),0,ui.dp(8));setOnClickListener{openPage("nearby")}})})
@@ -867,220 +675,6 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         else if(s.tab=="Explore"&&s.searching){bottom.addView(ui.card(15,true).apply{addView(ui.row().apply{addView(ProgressBar(this@MainActivity),LinearLayout.LayoutParams(ui.dp(22),ui.dp(22)));addView(ui.text("Finding nearby places…",13f,ui.muted),LinearLayout.LayoutParams(-2,-2).apply{leftMargin=ui.dp(13)})})})}
         else if(s.tab=="Explore"&&s.searchError!=null&&s.nearby){bottom.addView(ui.card(16,true).apply{addView(ui.text("Explore offline",17f,bold=true));addView(ui.space(7));addView(ui.text("Download a region to discover nearby places.",13f,ui.muted));addView(ui.action("Browse regions","download",false){openPage("regions")},linear(12))})}
     }
-    private fun trailPanel(): View {
-        val panel = ui.card(18, true)
-        val grip = ui.text("━━━━", 18f, ui.muted, true).apply {
-            gravity = Gravity.CENTER
-            contentDescription = if (trailExpanded) "Collapse trails" else "Expand trails"
-            setPadding(0, 0, 0, ui.dp(12))
-            setOnClickListener { trailExpanded = !trailExpanded; rebuildChrome() }
-            var touchY = 0f
-            setOnTouchListener { _, event ->
-                when (event.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> { touchY = event.rawY; true }
-                    MotionEvent.ACTION_UP -> {
-                        trailExpanded = if (kotlin.math.abs(event.rawY - touchY) > ui.dp(26))
-                            event.rawY < touchY else !trailExpanded
-                        rebuildChrome()
-                        true
-                    }
-                    else -> true
-                }
-            }
-        }
-        panel.addView(grip)
-        panel.addView(ui.row().apply {
-            addView(ui.column().apply {
-                addView(ui.text("Your Trails", 20f, ui.ink, true))
-                addView(ui.space(5))
-                addView(ui.text("${trailList.size} saved · On this device", 12f, ui.muted))
-            }, LinearLayout.LayoutParams(0, -2, 1f))
-            addView(ui.iconButton("plus", "Import GPX KML KMZ or GeoJSON") {
-                openTrailImportSheet()
-            }, LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)))
-        })
-        if (trailList.isEmpty()) {
-            panel.addView(ui.text("GPX · KML · KMZ · GeoJSON", 12f, ui.muted), linear(13))
-            panel.addView(ui.action("Import a trail", "upload") {
-                openTrailImportSheet()
-            }, linear(12))
-        } else {
-            val scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false }
-            val list = ui.column()
-            trailList.take(if (trailExpanded) 40 else 2).forEach { trail ->
-                list.addView(trailCard(trail), linear(8))
-            }
-            if (!trailExpanded && trailList.size > 2) {
-                list.addView(ui.action("Show all ${trailList.size} trails", "down", false) {
-                    trailExpanded = true
-                    rebuildChrome()
-                }, linear(10))
-            }
-            scroll.addView(list)
-            panel.addView(scroll, LinearLayout.LayoutParams(-1,
-                if (trailExpanded) (resources.displayMetrics.heightPixels * .53).toInt() else -2
-            ).apply { topMargin = ui.dp(12) })
-            trailList.firstOrNull { it.id == selectedTrailId }?.let { trail ->
-                panel.addView(ui.rule().apply {
-                    layoutParams = linear(12)
-                })
-                panel.addView(ui.row().apply {
-                    addView(ui.text("${AtlasPages.formatDistance(trail.distanceMeters)} · +${trail.ascentMeters.toInt()} m",
-                        13f, ui.muted, true), LinearLayout.LayoutParams(0, -2, 1f))
-                    addView(ui.text("Details", 13f, ui.blue, true).apply {
-                        contentDescription = "Trail details and actions"
-                        setPadding(ui.dp(12), ui.dp(8), 0, ui.dp(8))
-                        setOnClickListener { showTrailDetails(trail) }
-                    })
-                })
-            }
-        }
-        return panel
-    }
-
-    private fun reloadTrailLibrary() {
-        trailLibraryJob?.cancel()
-        trailLibraryJob=lifecycleScope.launch {
-            try {
-                val library=withContext(Dispatchers.IO) { trails.summaries() }
-                trailList=library
-                rebuildChrome()
-            } catch(e:CancellationException) { throw e }
-              catch(e:Exception) { model.status(e.message ?: "Could not load trail library") }
-        }
-    }
-
-    private fun selectSavedTrail(id:String) {
-        trailSelectionJob?.cancel()
-        selectedTrailId=id
-        selectedTrail=null
-        trailExpanded=false
-        rebuildChrome()
-        trailSelectionJob=lifecycleScope.launch {
-            try {
-                val loaded=withContext(Dispatchers.IO) { trails.load(id) }
-                if(selectedTrailId==id) { selectedTrail=loaded;rebuildChrome() }
-            } catch(e:CancellationException) { throw e }
-              catch(e:Exception) {
-                if(selectedTrailId==id) { selectedTrailId=null;selectedTrail=null;rebuildChrome() }
-                model.status(e.message ?: "Could not open trail")
-            }
-        }
-    }
-
-    private fun bindTrailThumbnail(photo:ImageView,trail:TrailSummary) {
-        var request:Job?=null
-        photo.addOnAttachStateChangeListener(object:View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view:View) {
-                val key="${trail.id}:${trailCoverVersions[trail.id]?:0}"
-                request=lifecycleScope.launch {
-                    try {
-                        val bitmap=withContext(Dispatchers.IO) {
-                            trailThumbnailPermits.withPermit {
-                                trailThumbnailCache.get(key) ?: trails.thumbnail(trail).also {
-                                    trailThumbnailCache.put(key,it)
-                                }
-                            }
-                        }
-                        photo.setImageBitmap(bitmap)
-                    } catch(e:CancellationException) { throw e }
-                      catch(_:Exception) { /* Keep the same bounded placeholder. */ }
-                }
-            }
-            override fun onViewDetachedFromWindow(view:View) {
-                request?.cancel();request=null
-                photo.setImageDrawable(null)
-            }
-        })
-    }
-
-    private fun trailCard(trail: TrailSummary): View = ui.row().apply {
-        ui.ripple(this, if (selectedTrailId == trail.id) ui.soft else ui.surface, 17)
-        setPadding(ui.dp(9), ui.dp(9), ui.dp(9), ui.dp(9))
-        val photo = ImageView(this@MainActivity).apply {
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            background = ui.shape(ui.soft, 13)
-            clipToOutline = true
-            contentDescription = "Trail photo or route thumbnail"
-        }
-        bindTrailThumbnail(photo,trail)
-        addView(photo, LinearLayout.LayoutParams(ui.dp(92), ui.dp(78)))
-        addView(ui.column().apply {
-            addView(ui.text(trail.name, 15f, ui.ink, true).apply {
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
-            })
-            addView(ui.space(7))
-            addView(ui.text("${AtlasPages.formatDistance(trail.distanceMeters)} · ↗ ${trail.ascentMeters.toInt()} m",
-                12f, ui.muted))
-            addView(ui.space(7))
-            addView(ui.row().apply {
-                addView(ui.badge(trail.format))
-                trail.durationMillis?.let {
-                    addView(ui.text(AtlasPages.formatTime(it / 1000.0),
-                        11f, ui.muted).apply {
-                        setPadding(ui.dp(9), ui.dp(5), 0, 0)
-                    })
-                }
-            })
-        }, LinearLayout.LayoutParams(0, -2, 1f).apply {
-            leftMargin = ui.dp(12)
-        })
-        addView(ui.icon("chevron", ui.muted, 16))
-        contentDescription = "Preview trail ${trail.name}"
-        setOnClickListener {
-            selectSavedTrail(trail.id)
-        }
-    }
-
-    private fun showTrailDetails(trail: TrailSummary) {
-        val panel = trailSheet(trail.name, "${trail.format} · Stored privately on your device")
-        panel.addView(ui.row().apply {
-            for ((value, label) in listOf(
-                AtlasPages.formatDistance(trail.distanceMeters) to "Distance",
-                "+${trail.ascentMeters.toInt()} m" to "Ascent",
-                "-${trail.descentMeters.toInt()} m" to "Descent"
-            )) addView(ui.stat(value, label), LinearLayout.LayoutParams(0, -2, 1f))
-        })
-        panel.addView(ui.space(18))
-        val photo = ui.action("Change cover photo", "upload", false) { }
-        val remove = ui.action("Remove from library", "trash", false) { }
-        val close = ui.action("Back to map", "map") { }
-        panel.addView(photo, linear(6))
-        panel.addView(remove, linear(8))
-        panel.addView(close, linear(12))
-        val dialog = showTrailSheet(panel)
-        photo.setOnClickListener {
-            dialog.dismiss()
-            trailCoverTargetId = trail.id
-            pickTrailCover.launch(arrayOf("image/*"))
-        }
-        remove.setOnClickListener {
-            dialog.dismiss()
-            AlertDialog.Builder(this)
-                .setTitle("Remove trail?")
-                .setMessage("Remove ${trail.name} from this device? This cannot be undone.")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Remove") { _, _ ->
-                    lifecycleScope.launch {
-                        try {
-                            withContext(Dispatchers.IO) { trails.remove(trail.id) }
-                            if (selectedTrailId == trail.id) {
-                                trailSelectionJob?.cancel()
-                                selectedTrailId = null
-                                selectedTrail = null
-                            }
-                            reloadTrailLibrary()
-                            rebuildChrome()
-                        } catch(e:CancellationException) { throw e }
-                          catch(e:Exception) { model.status(e.message ?: "Could not remove trail") }
-                    }
-                }
-                .show()
-        }
-        close.setOnClickListener { dialog.dismiss() }
-    }
-
     private fun placePeek(place: JSONObject): View = ui.card(18,true).apply {
         addView(ui.row().apply{
             addView(ui.tileIcon("pin"),LinearLayout.LayoutParams(ui.dp(42),ui.dp(42)))
