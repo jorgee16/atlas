@@ -43,6 +43,7 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
     val view: MapView
     private var map: MapLibreMap? = null
     var onPan: (() -> Unit)? = null
+    var selectingOrigin = false
     var onPoint: ((Coordinate) -> Unit)? = null
     var onPlace: ((JSONObject) -> Unit)? = null
     var onRoute: ((JSONObject) -> Unit)? = null
@@ -110,6 +111,8 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
     private var route: JSONObject? = null
     private var options: List<JSONObject>? = null
     private var destination: JSONObject? = null
+    private var displayedOrigin: Coordinate? = null
+    private var markerTab: String? = null
     private var nearby: List<JSONObject>? = null
     // A screen-space Android view avoids the legacy annotation texture path,
     // which renders custom cursor bitmaps as white silhouettes on software GPUs.
@@ -575,6 +578,10 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
             ready.uiSettings.isAttributionEnabled = false
             ready.addOnMapLongClickListener { p -> onPoint?.invoke(Coordinate(p.latitude, p.longitude)); true }
             ready.addOnMapClickListener { p ->
+                if(selectingOrigin){
+                    onPoint?.invoke(Coordinate(p.latitude,p.longitude))
+                    return@addOnMapClickListener true
+                }
                 val state = current
                 if ((state?.routeOptions?.size ?: 0) > 1) {
                     val projection = ready.projection
@@ -698,7 +705,7 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
         clearPosition()
         lastMarkerAngle = Double.NaN
         activeRouteLayer = null; geometry = emptyList()
-        route = null; destination = null; options = null; nearby = null
+        route = null; destination = null; displayedOrigin=null; markerTab=null; options = null; nearby = null
         val builder = when {
             selection == MapSourcePolicy.OFFLINE -> Style.Builder().fromJson(
                 AtlasCartography.offlineStyle("pmtiles://file://" + file!!.absolutePath, mapDark, navigating, outdoor))
@@ -727,7 +734,7 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
             activeRouteLayer = null; geometry = emptyList()
             lastSegment = -1; clearPosition()
             lastMarkerAngle = Double.NaN
-            route = null; destination = null; options = null; nearby = null
+            route = null; destination = null; displayedOrigin=null; markerTab=null; options = null; nearby = null
             styleLoading = false
             loadedSource = selection
             current?.let { render(it) }
@@ -948,12 +955,17 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
                 else if(cameraState.mode==NavigationCameraState.Mode.OVERVIEW)cameraState.viewportChanged()
             }
         }
-        if (s.destination !== destination || s.exploreResults !== nearby) {
+        if (s.destination !== destination || s.exploreResults !== nearby ||
+            s.origin != displayedOrigin || s.tab != markerTab) {
             markers.forEach { ready.removeMarker(it) }; markers.clear(); places.clear()
-            destination = s.destination; nearby = s.exploreResults
+            destination = s.destination; nearby = s.exploreResults; displayedOrigin=s.origin; markerTab=s.tab
             val list = if (s.tab == "Explore") s.exploreResults.take(40) else emptyList()
             for (place in list) addPlace(place, false)
             s.destination?.let { addPlace(it, true) }
+            s.origin?.let { point ->
+                markers.add(ready.addMarker(MarkerOptions().position(LatLng(point.lat,point.lon))
+                    .title(s.startingPointLabel()).icon(pinIcon(true,true))))
+            }
         }
         if (s.navigating && s.guidance != null && geometry.size > 1) {
             val segment = s.guidance.optInt("segment").coerceIn(0, geometry.size - 2)
@@ -1369,13 +1381,14 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
         val marker = map!!.addMarker(MarkerOptions().position(LatLng(p.lat,p.lon)).title(place.optString("name")).icon(pinIcon(selected)))
         markers.add(marker); places[marker.id] = place
     }
-    private fun pinIcon(selected: Boolean): org.maplibre.android.annotations.Icon {
+    private fun pinIcon(selected: Boolean,origin:Boolean=false): org.maplibre.android.annotations.Icon {
         val density = context.resources.displayMetrics.density
         val size = ((if (selected) 38 else 24) * density).toInt()
         val bitmap = Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap); val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         paint.color = Color.WHITE; canvas.drawCircle(size/2f,size/2f,size*.46f,paint)
-        paint.color = Color.rgb(49,94,251); canvas.drawCircle(size/2f,size/2f,size*.34f,paint)
+        paint.color = if(origin)Color.rgb(24,141,100) else Color.rgb(49,94,251)
+        canvas.drawCircle(size/2f,size/2f,size*.34f,paint)
         paint.color = Color.WHITE; canvas.drawCircle(size/2f,size/2f,size*.11f,paint)
         return IconFactory.getInstance(context).fromBitmap(bitmap)
     }

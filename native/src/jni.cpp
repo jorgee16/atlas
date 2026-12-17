@@ -17,6 +17,7 @@ struct Engine {
   atlas::GuidanceSession guidance;
   atlas::MotionFilter motion;
   std::mutex motionGate;
+  std::mutex searchGate;
   double lastMotionTime=-std::numeric_limits<double>::infinity();
   double motionHeadingCutoff=-std::numeric_limits<double>::infinity();
   std::optional<atlas::Profile> motionProfile;
@@ -31,9 +32,9 @@ struct Engine {
 };
 std::mutex gate;
 // Registry lookup/lifetime never waits for a route/search calculation. All
-// graph/guidance calls still own gate; only the independent motion lane leases
-// an Engine and takes its short motionGate. Lock order: gate -> registry/motion;
-// registry is released before motion and the motion lane never acquires gate.
+// graph/guidance calls still own gate. Independent motion and search lanes
+// lease an Engine and lock only their own state. Registry is released before
+// taking either per-engine lock; neither independent lane acquires gate.
 std::mutex registryGate;
 std::map<jlong, std::shared_ptr<Engine>> engines;
 jlong nextId = 1;
@@ -101,7 +102,7 @@ Java_com_atlas_nativeapp_NativeCore_destroy(JNIEnv *, jobject, jlong id) {
     auto it=engines.find(id);
     if(it!=engines.end()) {released=std::move(it->second);engines.erase(it);}
   }
-  // An in-flight GPS filter retains its lease until its motion lock is released.
+  // In-flight motion and search retain their leases until their work is complete.
 }
 extern "C" JNIEXPORT void JNICALL Java_com_atlas_nativeapp_NativeCore_openGraph(
     JNIEnv *env, jobject, jlong id, jstring directory) {
@@ -123,8 +124,9 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_atlas_nativeapp_NativeCore_openSearch(JNIEnv *env, jobject, jlong id,
                                                jstring directory) {
   try {
-    std::lock_guard<std::mutex> lock(gate);
-    auto &e = engine(id);
+    auto lease = leaseEngine(id);
+    auto &e = *lease;
+    std::lock_guard<std::mutex> lock(e.searchGate);
     auto path = string(env, directory);
     if (e.searchPath != path) {
       auto next = std::make_unique<atlas::Search>(path + "/search-index.bin",
@@ -179,8 +181,9 @@ Java_com_atlas_nativeapp_NativeCore_find(JNIEnv *env, jobject, jlong id,
                                          jdouble lon, jboolean nearby,
                                          jstring category) {
   try {
-    std::lock_guard<std::mutex> lock(gate);
-    auto &e = engine(id);
+    auto lease = leaseEngine(id);
+    auto &e = *lease;
+    std::lock_guard<std::mutex> lock(e.searchGate);
     if (!e.search)
       throw std::runtime_error("Download a region before searching");
     auto n = env->GetArrayLength(query);

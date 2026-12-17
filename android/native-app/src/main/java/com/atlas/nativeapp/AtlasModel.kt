@@ -41,6 +41,7 @@ data class AtlasState(
     val gpsHz: Double = 0.0,
     val destination: JSONObject? = null,
     val origin: Coordinate? = null,
+    val originLabel: String = "",
     val navigating: Boolean = false,
     val arrived: Boolean = false,
     val walking: Boolean = false,
@@ -63,6 +64,7 @@ data class AtlasState(
 internal fun AtlasState.afterEndingNavigation(): AtlasState = copy(
     destination = null,
     origin = null,
+    originLabel = "",
     route = null,
     routeOptions = emptyList(),
     guidance = null,
@@ -75,6 +77,9 @@ internal fun AtlasState.afterEndingNavigation(): AtlasState = copy(
     journeyPhase = "",
     tab = "Explore"
 )
+
+internal fun AtlasState.startingPointLabel():String =
+    if(origin==null) "My location" else originLabel.ifBlank { "Selected location" }
 
 class AtlasModel(application: Application) : AndroidViewModel(application) {
     val regions = RegionStore(application)
@@ -100,6 +105,7 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
     }
     private val worker = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
     private val motionWorker = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+    private val searchWorker = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
     /** Debug-only monotonic timings; no coordinates, no release logging.
      * Span includes suspensions/yields; this is latency, not CPU time.
      */
@@ -168,7 +174,7 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
         val requestedMode=snapshot.optString("mode","drive").takeIf { it in listOf("drive","walk") }?:"drive"
         stop()
         state.update { it.copy(
-            destination=destination, origin=null, mode=requestedMode,
+            destination=destination, origin=null, originLabel="", mode=requestedMode,
             walking=requestedMode=="walk", avoidTolls=snapshot.optBoolean("avoidTolls",false),
             route=null, routeOptions=emptyList(), guidance=null,
             navigating=false, tab="Navigation", arrived=false
@@ -287,7 +293,10 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
     }
     fun clearDestination() = endNavigation()
     fun recents(): List<JSONObject> = storedArray("recents")
-    fun origin(point: Coordinate?) { invalidateRoute(); state.update { it.copy(origin = point) } }
+    fun origin(point: Coordinate?,label:String="") {
+        invalidateRoute()
+        state.update { it.copy(origin=point,originLabel=if(point==null) "" else label) }
+    }
     fun mode(value: String) {
         require(value in listOf("drive", "walk", "transit")); invalidateRoute()
         state.update { it.copy(mode = value, walking = value == "walk") }
@@ -334,9 +343,9 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
         state.update { it.copy(searchQuery = text, nearby = nearby || it.nearby, category = if (nearby) category else it.category, searching = text.trim().length >= 2 || nearby, searchError = null) }
         if (text.trim().length < 2 && !nearby) { state.update { it.copy(results = emptyList()) }; return }
         searchJob = viewModelScope.launch {
-            delay(if (nearby) 0 else 260)
+            delay(if (nearby) 0 else 180)
             try {
-                val results = nativeTask("search") {
+                val results = nativeTask("search",dispatcher=searchWorker) {
                     core.search(regions.search(anchor).path)
                     JSONArray(core.find(text, anchor, nearby, category)).objects().onEach { place ->
                         // Country comes from the downloaded region covering
@@ -940,7 +949,11 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
         locationFixes.close()
         guidanceFixes.close()
         speak = null
-        kotlinx.coroutines.CoroutineScope(worker).launch { core.close(); worker.close() }
+        // Wait for any in-flight search JNI before closing this shared handle.
+        kotlinx.coroutines.CoroutineScope(worker).launch {
+            withContext(searchWorker) { searchWorker.close() }
+            core.close(); worker.close()
+        }
         kotlinx.coroutines.CoroutineScope(motionWorker).launch { motionWorker.close() }
     }
 }

@@ -269,9 +269,15 @@ std::string compactPostcode(std::string_view value) {
       out += char(std::tolower(c));
   return out;
 }
-bool oneEdit(const std::string &a, const std::string &b) {
+bool oneEdit(std::string_view a, std::string_view b) {
   if (a.size() > b.size() + 1 || b.size() > a.size() + 1)
     return false;
+  if(a.size()==b.size()) {
+    std::size_t first=0;
+    while(first<a.size()&&a[first]==b[first])++first;
+    if(first+1<a.size()&&a[first]==b[first+1]&&a[first+1]==b[first]&&
+       a.substr(first+2)==b.substr(first+2))return true;
+  }
   std::size_t i = 0, j = 0;
   int edits = 0;
   while (i < a.size() && j < b.size()) {
@@ -291,7 +297,7 @@ bool oneEdit(const std::string &a, const std::string &b) {
       ++j;
     }
   }
-  return true;
+  return edits + int(a.size()-i) + int(b.size()-j) <= 1;
 }
 const std::set<std::string> geographic = {
     "administrative", "borough",      "city",          "district", "hamlet",
@@ -378,9 +384,9 @@ std::optional<double> matchScore(const Place &p, const std::string &query,
                     code.compare(0, wanted.size(), wanted) == 0;
   std::smatch parsed;
   bool exactAddress = false, prefixAddress = false, partialAddress = false;
-  if (std::regex_match(
-          query, parsed,
-          std::regex("^([0-9]+[a-z]?(?:[-/][0-9]+[a-z]?)?)\\s+(.+)$"))) {
+  static const std::regex addressPattern("^([0-9]+[a-z]?(?:[-/][0-9]+[a-z]?)?)\\s+(.+)$");
+  if (!query.empty() && std::isdigit(static_cast<unsigned char>(query.front())) &&
+      std::regex_match(query, parsed, addressPattern)) {
     auto street = foldSearch(p.fields[5]);
     bool house = foldSearch(p.fields[4]) == parsed[1].str();
     auto wantedStreet = parsed[2].str();
@@ -414,6 +420,14 @@ std::optional<double> matchScore(const Place &p, const std::string &query,
            : name.compare(0, query.size(), query) == 0 ? 20
            : name.find(query) != std::string::npos     ? 8
                                                        : 0;
+  // City centres should not be hidden beneath same-name localities closer to GPS.
+  // Never apply prominence to an unrelated address or a business containing the name.
+  if (!postcodeQuery && name == query) {
+    auto kind = normalize(p.fields[3].empty() ? p.fields[1] : p.fields[3]);
+    if (kind=="city") score -= 12;
+    else if (kind=="municipality"||kind=="district"||kind=="region") score -= 9;
+    else if (kind=="town") score -= 6;
+  }
   score -= exactPost ? 120 : prefixPost ? 70 : 0;
   score -= exactAddress ? 140 : prefixAddress ? 110 : partialAddress ? 80 : 0;
   return score;
@@ -462,16 +476,37 @@ std::vector<Place> Search::query(std::string_view input, Point anchor,
                        std::regex("[0-9]{4}(?:-?[0-9]{0,3})?"));
   auto words = postcode ? std::vector<std::string>{compact} : splitWords(text);
   std::vector<std::vector<uint32_t>> lists;
-  for (auto &word : words) {
-    auto ids = postings(word, false);
-    if (!ids.empty())
-      lists.push_back(std::move(ids));
+  // The final token is often still being typed. Retrieve its prefix even
+  // when preceding words already have exact postings; do not broaden exact
+  // completed tokens or alter the installed index format.
+  for (std::size_t i=0;i<words.size();++i) {
+    auto ids=postings(words[i],false);
+    if(ids.empty() && i+1==words.size() &&
+       (words[i].size()>=3 || lists.empty())) {
+      auto prefix=postings(words[i],true);
+      if(lists.empty() || prefix.size()<=100000)ids=std::move(prefix);
+    }
+    if(!ids.empty())lists.push_back(std::move(ids));
   }
-  // Preserve useful prefix lookup when the package has no exact query token.
-  if (lists.empty() && !words.empty()) {
-    auto ids = postings(words.back(), true);
-    if (!ids.empty())
-      lists.push_back(std::move(ids));
+  // Recover a single mistyped place name from the dictionary, not by
+  // scanning the record set. Bound both alternative and posting counts.
+  if(lists.empty() && !postcode && words.size()==1 &&
+     words.front().size()>=4 && words.front().size()<=32) {
+    const auto entries=index_.u32(16),tokens=index_.u32(20),count=index_.u32(12);
+    std::vector<uint32_t> recovered;std::size_t alternatives=0;
+    for(uint32_t i=0;i<count;++i) {
+      auto o=entries+std::size_t(i)*16;
+      auto token=index_.text(tokens+std::size_t(index_.u32(o)),index_.u16(o+4));
+      auto n=token.size(),m=words.front().size();
+      if(n+1<m||m+1<n||index_.u32(o+12)>2000||
+         !oneEdit(words.front(),token))continue;
+      auto ids=postings(token,false);
+      recovered.insert(recovered.end(),ids.begin(),ids.end());
+      if(++alternatives>=32||recovered.size()>=20000)break;
+    }
+    std::sort(recovered.begin(),recovered.end());
+    recovered.erase(std::unique(recovered.begin(),recovered.end()),recovered.end());
+    if(!recovered.empty())lists.push_back(std::move(recovered));
   }
   if (lists.empty())
     return {};
@@ -575,6 +610,11 @@ std::vector<Place> Search::addresses(std::string_view input, Point anchor,
         (word.size() < 3 || generic.count(word)))
       continue;
     auto ids = postings(word, false);
+    if (ids.empty() && !raw.empty() && word==raw.back() && word.size()>=3 &&
+        word!=house && word!=postcode) {
+      auto prefix=postings(word,true);
+      if(prefix.size()<=100000)ids=std::move(prefix);
+    }
     if (ids.empty())
       return {};
     lists.push_back(std::move(ids));

@@ -22,6 +22,9 @@ place('station','Estação Central',-9.143,38.719,{railway:'station',ref:'CENTRA
  // depend on the presence of an addr:housenumber node or a Nearby POI.
 place('street-eiras','Rua Professor Albuquerque de Matos',-8.41170,40.24887,
   {highway:'residential','addr:city':'Coimbra'});
+// Native-only relevance cases, independent of the legacy JS scorer.
+place('coimbra-city','Coimbra',-8.42,40.20,{place:'city'});
+place('coimbra-hamlet','Coimbra',-9.14,38.71,{place:'hamlet'});
 await fs.writeFile(root+'/raw.geojson',JSON.stringify({type:'FeatureCollection',features}));
 await normalizeRegion({rawGeoJson:root+'/raw.geojson',outputDir:root+'/data',config:{id:'parity',name:'Parity',country:'Portugal',bbox:[-10,38,1,52],categories:{cafe:[{key:'amenity',values:['cafe']}],square:[{key:'amenity',values:['square']}],museum:[{key:'tourism',values:['museum']}],hotel:[{key:'tourism',values:['hotel']}],station:[{key:'railway',values:['station']}]}}});
 const region={id:'parity',name:'Parity',poiUrl:root+'/data/pois.geojson',assets:{pois:root+'/data/pois.geojson',search:root+'/data/search-index.bin',searchRecords:root+'/data/search-records.bin',addressSearch:root+'/data/address-index.bin',addressRecords:root+'/data/address-records.bin'}};
@@ -34,3 +37,10 @@ for(const anchor of [{lat:38.71,lon:-9.14},{lat:51.503,lon:-.12}])for(const quer
  cases.push({kind,query,anchor,expected:expected.map(p=>({id:kind==='address'?String(p.id).replace(/^address:parity:/,''):String(p.id),name:p.name,score:p.matchScore,distance:p.distance}))});
 }
 await fs.writeFile(root+'/expected.json',JSON.stringify(cases));console.log(`Generated ${cases.length} search parity cases in ${root}`);
+
+await fs.writeFile(root+'/native-relevance.json',JSON.stringify([
+  {kind:'poi',query:'Coimbra',first:'coimbra-city',includes:['coimbra-hamlet']},
+  {kind:'poi',query:'Coimrba',includes:['coimbra-city']},
+  {kind:'poi',query:'café cen',includes:['cafe-near']},
+  {kind:'address',query:'Rua Professor Albuq',includes:['street-eiras']}
+]));

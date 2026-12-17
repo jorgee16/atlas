@@ -27,8 +27,15 @@ int main() {
       check(std::isfinite(motion.speed),"Motion result must remain finite");
     }
   });
+  auto search=std::async(std::launch::async,[&] {
+    auto leased=leaseEngine(id);
+    std::lock_guard<std::mutex> searchLock(leased->searchGate);
+    check(!leased->search,"Fresh engine unexpectedly has a search index");
+  });
   const bool independent=filter.wait_for(1s)==std::future_status::ready;
-  release.set_value(); routing.join(); filter.get();
+  const bool searchIndependent=search.wait_for(1s)==std::future_status::ready;
+  release.set_value(); routing.join(); filter.get(); search.get();
+  check(searchIndependent,"Search waited for the graph/routing gate");
   check(independent,"GPS filter waited for the graph/routing gate");
   auto lease=leaseEngine(id);
   std::weak_ptr<Engine> lifetime=lease;
