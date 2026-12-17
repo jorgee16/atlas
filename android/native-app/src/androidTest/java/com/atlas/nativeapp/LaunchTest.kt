@@ -230,24 +230,11 @@ class LaunchTest {
             onView(withContentDescription("Search places")).perform(click())
             onView(withText("Find a place")).check(matches(isDisplayed()))
             capture("02-search")
+            // Finish IME dismissal on the search page so the bottom tabs
+            // are first exposed at their final screen coordinates.
+            androidx.test.espresso.Espresso.closeSoftKeyboard()
             onView(withContentDescription("Back")).perform(click())
-            // ADJUST_RESIZE moves the bottom tabs while the search IME closes.
-            // Espresso can be idle before the window has its final bounds.
-            val deadline = SystemClock.uptimeMillis() + 3000
-            var previousHeight = -1
-            while (true) {
-                var height = -1
-                scenario.onActivity { activity ->
-                    val decor = activity.window.decorView
-                    val insets = androidx.core.view.ViewCompat.getRootWindowInsets(decor)
-                    if (insets?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) == false &&
-                        !decor.isLayoutRequested) height = decor.height
-                }
-                if (height > 0 && height == previousHeight) break
-                check(SystemClock.uptimeMillis() < deadline) { "Search IME or window did not settle before Trail tap" }
-                previousHeight = height
-                SystemClock.sleep(32)
-            }
+            onView(withContentDescription("Search places")).check(matches(isDisplayed()))
             onView(withContentDescription("Trail tab")).perform(click())
             onView(withText("Your Trails")).check(matches(isDisplayed()))
             capture("03-trail-empty")
