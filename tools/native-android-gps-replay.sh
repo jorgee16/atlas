@@ -33,15 +33,33 @@ else
   exit 2
 fi
 mkdir -p "$metrics_dir"
-adb install -r android/native-app/build/outputs/apk/debug/native-app-debug.apk || exit 1
-adb install -r android/native-app/build/outputs/apk/androidTest/debug/native-app-debug-androidTest.apk || exit 1
-# Prove public export survives AGP uninstall before spending 12 minutes on GPS.
-bash android/gradlew -p android -PnativeOnly :native-app:connectedDebugAndroidTest \
-  '-Pandroid.testInstrumentationRunnerArguments.class=com.atlas.nativeapp.NavigationGpsReplayTest#artifactExportProbe' \
-  "-Pandroid.testInstrumentationRunnerArguments.evidenceDirectory=$collection" \
-  --stacktrace || exit 1
-probe="$(adb shell cat /sdcard/Download/$collection/metrics/export-probe.txt)" || exit 1
-[[ "$probe" == "ATLAS_EXPORT_PROBE" ]] || exit 1
+# Prove public export survives AGP uninstall once for the exact APK pair on
+# this emulator. Re-running the probe for camera, motorway and tolls on the
+# same boot verifies the same mechanism, not new navigation behavior.
+# The separate complete replay always runs a fresh probe.
+app_apk=android/native-app/build/outputs/apk/debug/native-app-debug.apk
+test_apk=android/native-app/build/outputs/apk/androidTest/debug/native-app-debug-androidTest.apk
+boot_id="$(adb shell cat /proc/sys/kernel/random/boot_id 2>/dev/null | tr -d '\r' || true)"
+probe_key=""
+if [[ -n "$boot_id" && -n "${RUNNER_TEMP:-}" ]]; then
+  probe_key="$( { printf '%s\n' "$boot_id"; sha256sum "$app_apk" "$test_apk"; } | sha256sum | cut -d' ' -f1)" || exit 1
+fi
+probe_cache="${RUNNER_TEMP:-/tmp}/atlas-export-probe-${probe_key}"
+if [[ "$mode" != full && -n "$probe_key" && -f "$probe_cache" ]] &&
+   [[ "$(cat "$probe_cache")" == ATLAS_EXPORT_PROBE ]]; then
+  echo "Reuse verified export probe for the same emulator boot and APK pair."
+else
+  adb install -r "$app_apk" || exit 1
+  adb install -r "$test_apk" || exit 1
+  adb shell rm -f "/sdcard/Download/$collection/metrics/export-probe.txt" || exit 1
+  bash android/gradlew -p android -PnativeOnly :native-app:connectedDebugAndroidTest \
+    '-Pandroid.testInstrumentationRunnerArguments.class=com.atlas.nativeapp.NavigationGpsReplayTest#artifactExportProbe' \
+    "-Pandroid.testInstrumentationRunnerArguments.evidenceDirectory=$collection" \
+    --stacktrace || exit 1
+  probe="$(adb shell cat /sdcard/Download/$collection/metrics/export-probe.txt)" || exit 1
+  [[ "$probe" == "ATLAS_EXPORT_PROBE" ]] || exit 1
+  if [[ -n "$probe_key" ]]; then printf '%s\n' "$probe" > "$probe_cache" || exit 1; fi
+fi
 adb install -r android/native-app/build/outputs/apk/debug/native-app-debug.apk || exit 1
 adb install -r android/native-app/build/outputs/apk/androidTest/debug/native-app-debug-androidTest.apk || exit 1
 adb shell appops set com.atlas.nativeapp android:mock_location allow || exit 1
@@ -96,4 +114,3 @@ fi
 # log readers retain the failure reason.
 python3 tools/emit-native-replay-previews.py "$metrics_dir" "ui-preview/$collection" || true
 exit "$result"
-

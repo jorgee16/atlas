@@ -103,6 +103,9 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
     // Navigation guidance can update each second (and during long GPS gaps).
     // Never detach toolbar controls for a distance/ETA-only frame.
     private var lastControlsChrome: List<Any?>? = null
+    // Tabs have their own stable identity. Route/search/region updates must
+    // not detach the very tab receiving a touch.
+    private var lastTabsChrome: List<Any?>? = null
     private var searchInput: EditText? = null
     private var searchTarget = "destination"
     private var selectedPlace: JSONObject? = null
@@ -683,7 +686,11 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
                     renderControls(state)
                 }
                 renderBottom(state)
-                renderTabs(state)
+                val tabsChrome=listOf(state.tab,state.navigating,fullMap,page)
+                if(tabsChrome!=lastTabsChrome) {
+                    lastTabsChrome=tabsChrome
+                    renderTabs(state)
+                }
                 renderGuidance(state)
                 layoutChrome()
             }
