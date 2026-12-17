@@ -97,7 +97,8 @@ jobs:
           set -euo pipefail
           level=full
           if [[ "$EVENT" == pull_request && "$DRAFT" == true ]]; then
-            level=focused
+            # Draft iteration builds APK and runs native/JVM checks without an emulator.
+            level=quick
           elif [[ "$EVENT" == workflow_dispatch && "$RELEASE" != true && "$FULL_REPLAY" != true ]]; then
             case "$REQUESTED" in quick|focused|full) level="$REQUESTED";; esac
           elif [[ "$EVENT" == push && "$MESSAGE" != *'[atlas-release]'* && "$MESSAGE" != *'[full-gps-replay]'* && -n "$BEFORE" ]] &&
