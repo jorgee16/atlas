@@ -48,6 +48,12 @@ jobs:
         run: |
           set -euo pipefail
           cd android/native-app/src/main/assets
+          # Pinned evidence for 86 station identities, 789 exact routes and
+          # four rejected split journeys in topology run 50139510863.
+          sha256sum -c <<'DIGESTS'
+          b2b951cbf8c7f196e223f0a3bb83924a3e19b1c2774e7a7e1acd0129d70de43e  toll-stations/Portugal/66ed741a4319b15b6882fab7c95024dfef3801fa21346762e38d57c67ee1911e.csv
+          64d88a8c5fffc33cb727ee5e57c092b70072ea9aacf5a638470a86f25b74222c  toll-stations/Portugal/f459c3bb22edd942b457df4cfb3dc3b69b7db607b2b10315bf30f9212a154449.csv
+          DIGESTS
           for base in toll-bindings/Portugal/mainland.csv toll-fares/Portugal.csv; do
             file="toll-stations/Portugal/$(sha256sum "$base" | cut -d' ' -f1).csv"
             test -s "$file"

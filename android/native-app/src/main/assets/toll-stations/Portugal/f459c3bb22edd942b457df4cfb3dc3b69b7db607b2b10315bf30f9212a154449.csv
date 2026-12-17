@@ -39,6 +39,8 @@
 # stationName.pt-a9-linear.pontinha=Pontinha
 # stationName.pt-a9-linear.queluz=Queluz II
 # stationName.pt-a9-linear.zambujal=Zambujal
+# stationName.brisa-published.0125=Aveiras de Cima
+# stationName.brisa-published.0135=Cartaxo
 # stationName.brisa-published.0213=Palmela
 # stationName.brisa-published.0214=Marateca
 # stationName.brisa-published.0218=Aljustrel
@@ -73,8 +75,13 @@
 # stationName.brisa-published.0834=Pataias
 # stationName.brisa-published.0835=Marinha Grande Sul
 # stationName.brisa-published.0836=Marinha Grande Este
+# stationName.brisa-published.1011=Arruda
+# stationName.brisa-published.1013=Benavente Nó
 # stationName.brisa-published.1102=N205 Nó
 # stationName.brisa-published.1103=Barcelos
+# stationName.brisa-published.1311=Pegões
+# stationName.brisa-published.1312=Sto. Estevão
+# stationName.brisa-published.1313=S. Magos
 # stationName.brisa-published.1412=Montemor Velho
 # stationName.brisa-published.1413=EN 335
 # stationName.brisa-published.1414=Ançã
@@ -92,6 +99,11 @@
 # stationName.brisa-published.2102=Mafra Oeste
 # stationName.brisa-published.2103=Mafra Este
 # stationName.brisa-published.2104=Malveira
+# stationName.brisa-published.3201=EN 224
+# stationName.brisa-published.3202=EN 227
+# stationName.brisa-published.3203=V Feira Mansores
+# stationName.brisa-published.3204=Gião/Louredo
+# stationName.brisa-published.3205=Canedo
 # networkName.brisa-published.0712.0715=A7
 # networkSource.brisa-published.0712.0715=https://ascendi.pt/portagens-tradicionais/
 # networkName.brisa-published.0712.0716=A7
@@ -260,6 +272,46 @@
 # networkSource.brisa-published.2104.2102=https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/
 # networkName.brisa-published.2104.2103=A21
 # networkSource.brisa-published.2104.2103=https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/
+# networkName.brisa-published.3201.3202=A32
+# networkSource.brisa-published.3201.3202=https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/
+# networkName.brisa-published.3201.3203=A32
+# networkSource.brisa-published.3201.3203=https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/
+# networkName.brisa-published.3201.3204=A32
+# networkSource.brisa-published.3201.3204=https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/
+# networkName.brisa-published.3201.3205=A32
+# networkSource.brisa-published.3201.3205=https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/
+# networkName.brisa-published.3202.3201=A32
+# networkSource.brisa-published.3202.3201=https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/
+# networkName.brisa-published.3202.3203=A32
+# networkSource.brisa-published.3202.3203=https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/
+# networkName.brisa-published.3202.3204=A32
+# networkSource.brisa-published.3202.3204=https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/
+# networkName.brisa-published.3202.3205=A32
+# networkSource.brisa-published.3202.3205=https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/
+# networkName.brisa-published.3203.3201=A32
+# networkSource.brisa-published.3203.3201=https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/
+# networkName.brisa-published.3203.3202=A32
+# networkSource.brisa-published.3203.3202=https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/
+# networkName.brisa-published.3203.3204=A32
+# networkSource.brisa-published.3203.3204=https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/
+# networkName.brisa-published.3203.3205=A32
+# networkSource.brisa-published.3203.3205=https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/
+# networkName.brisa-published.3204.3201=A32
+# networkSource.brisa-published.3204.3201=https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/
+# networkName.brisa-published.3204.3202=A32
+# networkSource.brisa-published.3204.3202=https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/
+# networkName.brisa-published.3204.3203=A32
+# networkSource.brisa-published.3204.3203=https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/
+# networkName.brisa-published.3204.3205=A32
+# networkSource.brisa-published.3204.3205=https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/
+# networkName.brisa-published.3205.3201=A32
+# networkSource.brisa-published.3205.3201=https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/
+# networkName.brisa-published.3205.3202=A32
+# networkSource.brisa-published.3205.3202=https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/
+# networkName.brisa-published.3205.3203=A32
+# networkSource.brisa-published.3205.3203=https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/
+# networkName.brisa-published.3205.3204=A32
+# networkSource.brisa-published.3205.3204=https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/
 network;entry;exit;class1;class2;class3;class4
 brisa-published;0112;0112;47.70;83.30;107.40;119.10
 brisa-published;0112;0113;1.45;2.50;3.25;3.60
@@ -4565,3 +4617,23 @@ brisa-published;2103;2102;0.75;1.30;1.65;1.85
 brisa-published;2103;2104;0.55;1.00;1.30;1.45
 brisa-published;2104;2102;1.30;2.30;2.95;3.30
 brisa-published;2104;2103;0.55;1.00;1.30;1.45
+brisa-published;3201;3202;0.20;0.40;0.50;0.55
+brisa-published;3201;3203;1.10;2.00;2.55;2.85
+brisa-published;3201;3204;1.70;3.00;3.85;4.30
+brisa-published;3201;3205;2.10;3.70;4.75;5.30
+brisa-published;3202;3201;0.20;0.40;0.50;0.55
+brisa-published;3202;3203;0.90;1.60;2.05;2.30
+brisa-published;3202;3204;1.50;2.60;3.35;3.75
+brisa-published;3202;3205;1.90;3.30;4.25;4.75
+brisa-published;3203;3201;1.10;2.00;2.55;2.85
+brisa-published;3203;3202;0.90;1.60;2.05;2.30
+brisa-published;3203;3204;0.60;1.00;1.30;1.45
+brisa-published;3203;3205;1.00;1.70;2.20;2.45
+brisa-published;3204;3201;1.70;3.00;3.85;4.30
+brisa-published;3204;3202;1.50;2.60;3.35;3.75
+brisa-published;3204;3203;0.60;1.00;1.30;1.45
+brisa-published;3204;3205;0.40;0.70;0.90;1.00
+brisa-published;3205;3201;2.10;3.70;4.75;5.30
+brisa-published;3205;3202;1.90;3.30;4.25;4.75
+brisa-published;3205;3203;1.00;1.70;2.20;2.45
+brisa-published;3205;3204;0.40;0.70;0.90;1.00

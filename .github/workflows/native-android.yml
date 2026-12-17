@@ -97,11 +97,16 @@ jobs:
           set -euo pipefail
           level=full
           if [[ "$EVENT" == pull_request && "$DRAFT" == true ]]; then
-            # Draft iteration builds APK and runs native/JVM checks without an emulator.
-            level=quick
+            # Draft checks include Android instrumentation. Only an isolated
+            # styling change may use quick. Ready-for-review always runs full.
+            level=focused
+            if git rev-parse --verify HEAD^1 >/dev/null 2>&1 &&
+               [[ "$(git diff --name-only HEAD^1 HEAD)" == "android/native-app/src/main/java/com/atlas/nativeapp/AtlasUi.kt" ]]; then
+              level=quick
+            fi
           elif [[ "$EVENT" == workflow_dispatch && "$RELEASE" != true && "$FULL_REPLAY" != true ]]; then
             case "$REQUESTED" in quick|focused|full) level="$REQUESTED";; esac
-          elif [[ "$EVENT" == push && "$MESSAGE" != *'[atlas-release]'* && "$MESSAGE" != *'[full-gps-replay]'* && -n "$BEFORE" ]] &&
+          elif [[ "$EVENT" == push && "$GITHUB_REF" != refs/heads/migration/native-core-kotlin && "$MESSAGE" != *'[atlas-release]'* && "$MESSAGE" != *'[full-gps-replay]'* && -n "$BEFORE" ]] &&
                git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             # Fail closed: only presentation-only files qualify. MainActivity,
             # AtlasMap/Model, native, data, scripts and CI always require full.
