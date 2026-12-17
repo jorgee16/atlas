@@ -1488,6 +1488,28 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
           row["gateForwardMeters"]=forward?J(*forward):J(nullptr);row["gateReverseMeters"]=reverse?J(*reverse):J(nullptr);
           row["gateForwardPaths"]=forwardProof;row["gateReversePaths"]=reverseProof;
         }
+        // IMT section length (tariff basis) and DDIE device chainage
+        // measure different endpoints. Only use the latter for geometry.
+        if(!ok&&scopedAccess&&road=="A32"&&ab&&ba&&validStations[i-1]&&validStations[i]){
+          auto physical=[&](size_t idx)->std::optional<double>{
+            std::set<double> km;Strings roles;
+            for(const auto& r:inventory){
+              if(r.value("concession","")!="douro-litoral"||r.value("kind","")!="station_device"||
+                 r.at("stationCode")!=corridor.at("stations")[idx].at("code"))continue;
+              km.insert(r.at("chainageMeters").get<double>());
+              roles.insert(r.at("role").get<std::string>());
+            }
+            if(km.size()!=1||roles!=Strings{"entry","exit"})return {};
+            return *km.begin();
+          };
+          auto a=physical(i-1),b=physical(i);
+          if(a&&b&&*b>*a){
+            double spacing=*b-*a;
+            row["deviceSpacingMeters"]=spacing;
+            ok=std::abs(spacing-gap)<=100.&&std::abs(*ab-spacing)<=tol&&std::abs(*ba-spacing)<=tol;
+            row["deviceSpacingAgrees"]=ok;
+          }
+        }
         if(!ok&&westernCorridor&&(corridor.contains("fares")||scopedAccess)&&validStations[i-1]&&validStations[i]&&
            independentAnchors[i-1]&&independentAnchors[i]&&ab&&ba){
           auto forward=junctionSpacing(i-1,i,gap),reverse=junctionSpacing(i,i-1,gap);
@@ -2724,13 +2746,34 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     auto f=split(line,';');
     check(!unresolvedExitBoundaries.count(E(std::stoul(f[1]))),"Directed exit proof accidentally reviewed an unresolved incoming edge");
   }
-  size_t releaseExact=0;J releaseRoutes=J::array();
+  size_t releaseExact=0;J releaseRoutes=J::array(),splitTrips=J::array();
+  std::set<std::pair<E,E>> rejectedPairs;
+  for(const auto& row:routeProof)if(row.at("status")=="rejected")
+    rejectedPairs.emplace(row.at("entryEdge").get<E>(),row.at("exitEdge").get<E>());
   for(const auto& p:pairs){
     auto trip=ordinaryRoute(graph.point(p.entry.from),graph.point(p.exit.to),1);
     bool ok=bool(trip);J amounts=J::array();
     if(ok){
       auto proof=releaseMatcher.match(digests,"Portugal",traversalsOf(*trip),nullptr,&graph);
       const std::vector<std::string> expected={"entry:"+std::string(network)+":"+p.entry.code,"exit:"+std::string(network)+":"+p.exit.code};
+      // A turn via Coimbra Norte is two tickets. A single-pair price
+      // cannot serve as its oracle. Require explicit negative evidence for
+      // every class, including the actual intermediate exit and re-entry.
+      if(proof&&!proof->complete&&p.entry.edge==998716&&p.entry.code=="0118"&&
+          (p.exit.code=="0125"||p.exit.code=="0135")&&
+          rejectedPairs.count({p.entry.edge,p.exit.edge})&&
+          routeValidatedLanes.count(p.entry.edge)&&routeValidatedLanes.count(p.exit.edge)&&
+          !proof->unreviewedEdges.empty()&&proof->chargeIds==std::vector<std::string>{
+            expected.front(),"exit:brisa-published:0117","entry:brisa-published:0117",expected.back()}){
+        for(int cls=1;cls<=4;++cls){
+          auto q=*trip;q.tollVehicleClass=cls;q.tollVehicleClasses={cls};
+          check(!applyTollCharges(graph,q,&fixedTariffs,&fareTariffs,releaseMatcher,digests,true)&&
+            !q.tollPriceExact&&q.edges==trip->edges&&q.nodes==trip->nodes&&q.seconds==trip->seconds&&q.meters==trip->meters,
+            "Unreviewed Coimbra Norte re-entry returned a confirmed charge or changed navigation");
+        }
+        splitTrips.push_back({{"entryEdge",p.entry.edge},{"exitEdge",p.exit.edge},{"events",proof->chargeIds},
+          {"unreviewedEdges",proof->unreviewedEdges},{"negativeClassChecks",4}});
+      }
       ok=proof&&proof->complete&&proof->ticketCoverageComplete&&proof->accessCrossingsComplete&&proof->chargeIds==expected;
       for(int cls=1;ok&&cls<=4;++cls){
         auto q=*trip;q.tollVehicleClass=cls;q.tollVehicleClasses={cls};
@@ -2744,7 +2787,8 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
   writeJson(output/"release-candidate-events.json",releaseEvents);
   writeJson(output/"release-deferred-events.json",deferredEvents);
   writeJson(output/"release-candidate-routes.json",releaseRoutes);
-  if(!pairs.empty()&&releaseExact==pairs.size()&&routeExact==pairs.size())
+  writeJson(output/"unconfirmed-split-tickets.json",splitTrips);
+  if(releaseExact>0&&releaseExact+splitTrips.size()==pairs.size()&&routeExact+splitTrips.size()==pairs.size())
     write(output/"mainland.certified-release-candidate.csv",releaseText);
   // Fixed charge identities are separate from ticket station identities.
   // Source-proven direction and an exact retained lane witness are required.
