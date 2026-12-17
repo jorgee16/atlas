@@ -80,22 +80,33 @@ class LaunchTest {
                         .put("lat",38.727).put("lon",-9.134))
                 }
             }
-            fun assertCleared() {
+            fun assertCleared(action:String) {
                 scenario.onActivity { activity ->
                     val state=(activity.application as AtlasApplication).model.updates.value
-                    org.junit.Assert.assertNull(state.destination)
-                    org.junit.Assert.assertNull(state.route)
-                    org.junit.Assert.assertFalse(state.busy)
+                    org.junit.Assert.assertNull("$action must clear destination",state.destination)
+                    org.junit.Assert.assertNull("$action must clear route",state.route)
+                    org.junit.Assert.assertNull("$action must clear manual origin",state.origin)
+                    org.junit.Assert.assertTrue("$action must clear alternatives",state.routeOptions.isEmpty())
+                    org.junit.Assert.assertFalse("$action must cancel pending calculation",state.busy)
                     assertEquals("Explore",state.tab)
                 }
             }
             select()
+            onView(withContentDescription("Cancel route")).check(matches(isDisplayed()))
+            scenario.onActivity { activity ->
+                val field=MainActivity::class.java.getDeclaredField("controls").apply { isAccessible=true }
+                val controls=field.get(activity) as android.view.View
+                if(activity.resources.configuration.orientation==android.content.res.Configuration.ORIENTATION_PORTRAIT) {
+                    assertEquals("The elevated map toolbar must not intercept taps on the uncalculated route sheet",
+                        android.view.View.GONE,controls.visibility)
+                }
+            }
             onView(withContentDescription("Cancel route")).perform(click())
-            assertCleared()
+            assertCleared("Close")
             select()
             onView(withContentDescription("Cancel route")).check(matches(isDisplayed()))
             androidx.test.espresso.Espresso.pressBack()
-            assertCleared()
+            assertCleared("Back")
         }
     }
 

@@ -555,7 +555,10 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         if(event.actionMasked==MotionEvent.ACTION_DOWN) {
             lastTouch=System.currentTimeMillis()
             navigationTouchGeneration++
-            navigationTouch=model.updates.value.navigating && page==null
+            val state=model.updates.value
+            // Preview controls are just as vulnerable to a passive rebuild as
+            // live-navigation controls. Keep the touched View until PerformClick.
+            navigationTouch=page==null && (state.navigating || state.destination!=null)
         }
         val handled=super.dispatchTouchEvent(event)
         if(event.actionMasked==MotionEvent.ACTION_UP || event.actionMasked==MotionEvent.ACTION_CANCEL) {
@@ -763,8 +766,13 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         top.addView(info)
     }
     private fun mapControlsVisible(s:AtlasState):Boolean {
-        val expandedRoute=s.tab=="Navigation" && !s.navigating && s.route!=null &&
-            s.destination!=null && !previewCollapsed && !landscape && !fullMap
+        // The uncalculated/busy/error planner is also an expanded sheet.
+        // On portrait screens its close button can occupy the exact same
+        // area as the elevated Full map/locate toolbar. Never let the toolbar
+        // intercept a planner tap, even before a route object exists.
+        val expandedRoute=s.tab=="Navigation" && !s.navigating &&
+            s.destination!=null && (s.route==null || !previewCollapsed) &&
+            !landscape && !fullMap && !pickingOrigin
         return page==null && !expandedRoute && !(s.tab=="Trail" && trailExpanded && !landscape)
     }
     private fun renderControls(s: AtlasState) {
@@ -1420,6 +1428,11 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         }
     }
     private fun endNavigation() {
+        // This is an explicit user action, not a passive GPS refresh.
+        // Apply cancellation immediately even inside the touch guard.
+        navigationTouchGeneration++
+        navigationTouch=false
+        deferredChrome=false
         pickingOrigin = false
         searchTarget = "destination"
         selectedPlace = null
