@@ -375,7 +375,7 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
   const bool recoveryPilot=northPilot&&recoveryEnv&&std::string(recoveryEnv)=="1";
   const char* westEnv=std::getenv("ATLAS_WEST_STATION_PILOT");
   const bool westPilot=recoveryPilot&&westEnv&&std::string(westEnv)=="1";
-  J westConfig=J::object();
+  J westConfig=J::object(),pinnedAccess=J::object();
   const auto baseFareText=read(assets/"toll-fares/Portugal.csv");
   auto candidateFareText=baseFareText;
   J pilotConfig=J::object();
@@ -496,6 +496,44 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
       }
     }
     check(direct==56&&derived==6,"Unexpected western pilot fare counts");
+    pinnedAccess=readJson(config/"portugal-pinned-access.json");
+    check(pinnedAccess.at("country")=="Portugal"&&pinnedAccess.at("year")==2026&&
+          pinnedAccess.at("schemaVersion")==1&&pinnedAccess.at("status")=="candidate-only","Invalid access inventory");
+    auto roadRows=lines(read(assets/"tolls/Portugal.csv"));
+    for(const auto& corridor:pinnedAccess.at("corridors")){
+      const auto& stations=corridor.at("stations");
+      check(stations.size()>=2&&stations.size()==corridor.at("sectionMeters").size()+1,"Incomplete access sequence");
+      if(corridor.at("road")!="A32"){
+        for(const auto& a:stations)for(const auto& b:stations)if(a!=b)
+          check(basePairs.count({a.at("code").get<std::string>(),b.at("code").get<std::string>()}),"Missing published directed pair");
+        continue;
+      }
+      // Require the original IMT section row and independent agreement
+      // with all shared published destinations, for each vehicle class.
+      std::vector<Cents> prefix(1,Cents{});
+      for(size_t i=1;i<stations.size();++i){
+        auto row=corridor.at("sections")[i-1].get<std::string>();
+        auto f=split(row,';');
+        check(f.size()==7&&f[0]=="A32"&&std::count(roadRows.begin(),roadRows.end(),row)==1&&
+          std::lround(1000.*std::stod(f[2]))==corridor.at("sectionMeters")[i-1].get<int>(),"Wrong A32 section");
+        Cents v{},next=prefix.back();
+        for(size_t k=0;k<4;++k){v[k]=int(std::lround(100.*std::stod(f[k+3])));next[k]+=v[k];}
+        auto a=stations[i-1].at("code").get<std::string>(),b=stations[i].at("code").get<std::string>();
+        size_t anchors=0;
+        for(const auto& [pair,aa]:basePairs)if(pair.first==a&&basePairs.count({b,pair.second})){
+          const auto& bb=basePairs.at({b,pair.second});
+          for(size_t k=0;k<4;++k)check(v[k]>0&&aa[k]-bb[k]==v[k],"A32 independent price mismatch");
+          ++anchors;
+        }
+        check(anchors==20,"A32 destination coverage changed");
+        prefix.push_back(next);
+        audit.push_back({{"from",a},{"to",b},{"sectionCents",v},{"commonPublishedDestinations",anchors}});
+      }
+      for(size_t i=0;i<stations.size();++i)for(size_t j=0;j<stations.size();++j)if(i!=j){
+        Cents v{};for(size_t k=0;k<4;++k)v[k]=std::abs(prefix[i][k]-prefix[j][k]);
+        append(stations[i].at("code").get<std::string>(),stations[j].at("code").get<std::string>(),v);
+      }
+    }
     write(output/"Portugal.north-pilot-fares.csv",candidateFareText);
     writeJson(output/"west-pilot-fare-audit.json",J{{"operatorSource",westConfig.at("source")},{"sectionSource",westConfig.at("sectionSource")},
       {"operatorMatrixPairs",direct},{"corroboratedA21Pairs",derived},{"sectionEvidence",audit},{"productionPromotion",false}});
@@ -1232,13 +1270,15 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
     J stationCorridors=pilotConfig.at("corridors");
     if(extendedPilot)for(const auto& corridor:pilotConfig.at("existingFareCorridors"))stationCorridors.push_back(corridor);
     if(westPilot)for(const auto& corridor:westConfig.at("corridors"))stationCorridors.push_back(corridor);
+    if(westPilot)for(const auto& corridor:pinnedAccess.at("corridors"))stationCorridors.push_back(corridor);
     for(const auto& corridor:stationCorridors){
       auto road=corridor.at("road").get<std::string>();
       std::vector<std::vector<Lane>> stationLanes;
       std::vector<std::set<E>> anchors;
       std::vector<double> chainages;
       bool corridorProven=true;
-      const bool westernCorridor=corridor.value("westPilot",false);
+      const bool scopedAccess=corridor.value("pinnedAccess",false);
+      const bool westernCorridor=corridor.value("westPilot",false)||scopedAccess;
       const bool existingFareCorridor=!corridor.contains("sections")&&!westernCorridor;
       std::vector<bool> validStations;
       std::vector<bool> independentAnchors;
@@ -1253,6 +1293,15 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
             "Western pilot identity not present in the published registry");
           double gap=chainages.empty()?0.:corridor.at("sectionMeters")[chainages.size()-1].get<double>();
           check(chainages.empty()||(gap>0.&&gap<50000.),"Invalid western published section length");
+          if(scopedAccess&&road!="A32"){
+            check(hasOfficialRole(code,road,"entry")&&hasOfficialRole(code,road,"exit"),"Missing directed DDIE evidence");
+            if(!chainages.empty()){
+              const auto& prev=corridor.at("stations")[chainages.size()-1].at("code").get<std::string>();
+              const auto& a=officialChainages.at(road).at(prev);
+              const auto& b=officialChainages.at(road).at(code);
+              check(!a.empty()&&!b.empty()&&std::abs(std::abs(*a.begin()-*b.begin())-gap)<1.0,"DDIE station spacing changed");
+            }
+          }
           chainages.push_back(chainages.empty()?0.:chainages.back()+gap);
         }else{
         check(official!=officialChainages.end()&&official->second.count(code)&&
@@ -1320,7 +1369,7 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
           Lane l;l.node=n;l.edge=e;l.from=v.at("fromNode");l.to=v.at("toNode");l.offset=v.at("offsetMeters");l.length=v.at("lengthMeters");
           l.role=role;l.road=road;l.code=code;l.pos=gatePoint(points.at(n));l.name=points.at(n).at("tags").value("name",std::string{});
           l.match=v;l.trace=t;l.eligible=l.offset>=0&&l.offset<l.length;
-          l.evidence=westernCorridor?"retained_west_named_access_imt_section_pilot":"retained_named_access_and_operator_chainage_pilot";
+          l.evidence=scopedAccess?"pinned_directed_access_and_published_section":westernCorridor?"retained_west_named_access_imt_section_pilot":"retained_named_access_and_operator_chainage_pilot";
           l.choices=J::array({J{{"stationId",code},{"evidence",l.evidence}}});
           if(!l.eligible||!std::all_of(found.begin(),found.end(),[&](const Lane& a){return groupWitness(a,l);})){stationProven=false;continue;}
           auto nodes=paid.at("mainlineNodes").get<std::set<E>>();ns.insert(nodes.begin(),nodes.end());
@@ -1439,7 +1488,7 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
           row["gateForwardMeters"]=forward?J(*forward):J(nullptr);row["gateReverseMeters"]=reverse?J(*reverse):J(nullptr);
           row["gateForwardPaths"]=forwardProof;row["gateReversePaths"]=reverseProof;
         }
-        if(!ok&&westernCorridor&&corridor.contains("fares")&&validStations[i-1]&&validStations[i]&&
+        if(!ok&&westernCorridor&&(corridor.contains("fares")||scopedAccess)&&validStations[i-1]&&validStations[i]&&
            independentAnchors[i-1]&&independentAnchors[i]&&ab&&ba){
           auto forward=junctionSpacing(i-1,i,gap),reverse=junctionSpacing(i,i-1,gap);
           row["junctionForwardMeters"]=forward?J(*forward):J(nullptr);
@@ -1467,7 +1516,7 @@ void compile(const Graph& graph,const fs::path& graphPath,const fs::path& repo,c
           // A two-station component cannot rely on inferred sequence identity.
           // Require literal source matches at BOTH ends, both published fare
           // cells, and the original bidirectional mainline spacing check.
-          const bool namedPair=westernCorridor&&corridor.contains("fares")&&last==first+1&&
+          const bool namedPair=westernCorridor&&(corridor.contains("fares")||scopedAccess)&&last==first+1&&
             identities==2&&valid&&spacingProof.at(first).at("mainlineAgrees").get<bool>()&&
             exactExitName(first)&&exactExitName(last);
           bool accepted=valid&&identities>=2&&(last-first+1>=3||namedPair);

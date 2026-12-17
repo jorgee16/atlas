@@ -1,0 +1,777 @@
+{
+  "schemaVersion": 1,
+  "country": "Portugal",
+  "year": 2026,
+  "status": "candidate-only",
+  "evidenceRun": 50136988752,
+  "corridors": [
+    {
+      "road": "A1",
+      "sectionMeters": [
+        11286
+      ],
+      "stations": [
+        {
+          "code": "0125",
+          "officialName": "aveirasdecima",
+          "independentName": true,
+          "lanes": [
+            {
+              "node": 11483880174,
+              "way": 602726966,
+              "edge": 4104749,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Aveiras;Alcoentre;Azambuja",
+              "destinationRef": "EN 366",
+              "outsideRefs": [
+                "EN 366"
+              ]
+            },
+            {
+              "node": 11483880176,
+              "way": 602726967,
+              "edge": 4104750,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Aveiras;Alcoentre;Azambuja",
+              "destinationRef": "EN 366",
+              "outsideRefs": [
+                "EN 366"
+              ]
+            },
+            {
+              "node": 5724066184,
+              "way": 602726972,
+              "edge": 4888072,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Lisboa;Porto",
+              "destinationRef": "A 1",
+              "outsideRefs": [
+                "EN 366"
+              ]
+            },
+            {
+              "node": 5724066189,
+              "way": 602726973,
+              "edge": 4888073,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Lisboa;Porto",
+              "destinationRef": "A 1",
+              "outsideRefs": [
+                "EN 366"
+              ]
+            }
+          ]
+        },
+        {
+          "code": "0135",
+          "officialName": "cartaxo",
+          "independentName": true,
+          "lanes": [
+            {
+              "node": 4008800477,
+              "way": 398102318,
+              "edge": 4104739,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Lisboa;Porto",
+              "destinationRef": "A 1",
+              "outsideRefs": [
+                "EN 114-2"
+              ]
+            },
+            {
+              "node": 12310897787,
+              "way": 1330537986,
+              "edge": 4104740,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Cartaxo",
+              "destinationRef": "EN 114-2",
+              "outsideRefs": [
+                "EN 114-2"
+              ]
+            },
+            {
+              "node": 12310897784,
+              "way": 1330537985,
+              "edge": 4104742,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Lisboa;Porto",
+              "destinationRef": "A 1",
+              "outsideRefs": [
+                "EN 114-2"
+              ]
+            },
+            {
+              "node": 4008800478,
+              "way": 1383855409,
+              "edge": 6998340,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Cartaxo",
+              "destinationRef": "EN 114-2",
+              "outsideRefs": [
+                "EN 114-2"
+              ]
+            }
+          ]
+        }
+      ],
+      "pinnedAccess": true
+    },
+    {
+      "road": "A10",
+      "sectionMeters": [
+        25500
+      ],
+      "stations": [
+        {
+          "code": "1011",
+          "officialName": "arruda",
+          "independentName": true,
+          "lanes": [
+            {
+              "node": 9646858406,
+              "way": 1049726220,
+              "edge": 6235158,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Arruda;Sobral",
+              "destinationRef": "EN 248-3",
+              "outsideRefs": []
+            },
+            {
+              "node": 417722167,
+              "way": 1352403817,
+              "edge": 6235159,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Arruda;Sobral",
+              "destinationRef": "EN 248-3",
+              "outsideRefs": []
+            },
+            {
+              "node": 9646858410,
+              "way": 1049726221,
+              "edge": 6235161,
+              "role": "entry",
+              "gateName": "",
+              "destination": "CREL;Carregado",
+              "destinationRef": "A 10",
+              "outsideRefs": []
+            },
+            {
+              "node": 417722129,
+              "way": 1352403815,
+              "edge": 6235162,
+              "role": "entry",
+              "gateName": "",
+              "destination": "CREL;Carregado",
+              "destinationRef": "A 10",
+              "outsideRefs": []
+            }
+          ]
+        },
+        {
+          "code": "1013",
+          "officialName": "benaventeno",
+          "independentName": true,
+          "lanes": [
+            {
+              "node": 289101775,
+              "way": 88819120,
+              "edge": 460308,
+              "role": "exit",
+              "gateName": "Benavente No (A10)",
+              "destination": "Benavente;Samora Correia;Porto Alto",
+              "destinationRef": "EN 118",
+              "outsideRefs": [
+                "EN 118"
+              ]
+            },
+            {
+              "node": 9658835493,
+              "way": 1051068942,
+              "edge": 460309,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Benavente;Samora Correia;Porto Alto",
+              "destinationRef": "EN 118",
+              "outsideRefs": [
+                "EN 118"
+              ]
+            },
+            {
+              "node": 9658835498,
+              "way": 1051068943,
+              "edge": 5007884,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Lisboa;Norte;Arruda;Carregado;Santarém;Pegões;Algarve",
+              "destinationRef": "A 10",
+              "outsideRefs": [
+                "EN 118"
+              ]
+            },
+            {
+              "node": 2195180549,
+              "way": 645068659,
+              "edge": 5007885,
+              "role": "entry",
+              "gateName": "Benavente No (A10)",
+              "destination": "Lisboa;Norte;Arruda;Carregado;Santarém;Pegões;Algarve",
+              "destinationRef": "A 10",
+              "outsideRefs": [
+                "EN 118"
+              ]
+            }
+          ]
+        }
+      ],
+      "pinnedAccess": true
+    },
+    {
+      "road": "A13",
+      "sectionMeters": [
+        19375,
+        23300
+      ],
+      "stations": [
+        {
+          "code": "1311",
+          "officialName": "pegoes",
+          "independentName": true,
+          "lanes": [
+            {
+              "node": 2378973566,
+              "way": 229273943,
+              "edge": 2605654,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Algarve;Santarém",
+              "destinationRef": "A 13",
+              "outsideRefs": [
+                "EN 4"
+              ]
+            },
+            {
+              "node": 2378973573,
+              "way": 229273944,
+              "edge": 2605655,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Algarve;Santarém",
+              "destinationRef": "A 13",
+              "outsideRefs": [
+                "EN 4"
+              ]
+            },
+            {
+              "node": 2378973630,
+              "way": 229273950,
+              "edge": 2605666,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Montijo;Pegões;Vendas Novas",
+              "destinationRef": "EN 4",
+              "outsideRefs": [
+                "EN 4"
+              ]
+            },
+            {
+              "node": 2378973622,
+              "way": 229273951,
+              "edge": 2605668,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Montijo;Pegões;Vendas Novas",
+              "destinationRef": "EN 4",
+              "outsideRefs": [
+                "EN 4"
+              ]
+            },
+            {
+              "node": 2378973619,
+              "way": 229273952,
+              "edge": 2605669,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Montijo;Pegões;Vendas Novas",
+              "destinationRef": "EN 4",
+              "outsideRefs": [
+                "EN 4"
+              ]
+            }
+          ]
+        },
+        {
+          "code": "1312",
+          "officialName": "stoestevao",
+          "independentName": false,
+          "lanes": [
+            {
+              "node": 12958839329,
+              "way": 653559548,
+              "edge": 457017,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Vila Franca;Coruche",
+              "destinationRef": "EN 10;EN 119",
+              "outsideRefs": [
+                "EN 119",
+                "IC 3;EN 119"
+              ]
+            },
+            {
+              "node": 957525479,
+              "way": 88679259,
+              "edge": 457018,
+              "role": "exit",
+              "gateName": "Santo Estevão (A13)",
+              "destination": "Vila Franca;Coruche",
+              "destinationRef": "EN 10;EN 119",
+              "outsideRefs": [
+                "EN 119",
+                "IC 3;EN 119"
+              ]
+            },
+            {
+              "node": 12958839328,
+              "way": 653559549,
+              "edge": 457019,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Vila Franca;Coruche",
+              "destinationRef": "EN 10;EN 119",
+              "outsideRefs": [
+                "EN 119",
+                "IC 3;EN 119"
+              ]
+            },
+            {
+              "node": 12958839330,
+              "way": 653559547,
+              "edge": 5035114,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Algarve;Santarém",
+              "destinationRef": "A 13",
+              "outsideRefs": [
+                "EN 119",
+                "IC 3;EN 119"
+              ]
+            },
+            {
+              "node": 1106195967,
+              "way": 759718904,
+              "edge": 5035115,
+              "role": "entry",
+              "gateName": "Santo Estevão (A13)",
+              "destination": "Algarve;Santarém",
+              "destinationRef": "A 13",
+              "outsideRefs": [
+                "EN 119",
+                "IC 3;EN 119"
+              ]
+            }
+          ]
+        },
+        {
+          "code": "1313",
+          "officialName": "smagos",
+          "independentName": true,
+          "lanes": [
+            {
+              "node": 12812495501,
+              "way": 1383855797,
+              "edge": 6998344,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Santarém;Pegões",
+              "destinationRef": "A 13",
+              "outsideRefs": [
+                "EN 114-3"
+              ]
+            },
+            {
+              "node": 7996184306,
+              "way": 1383855799,
+              "edge": 6998345,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Santarém;Pegões",
+              "destinationRef": "A 13",
+              "outsideRefs": [
+                "EN 114-3"
+              ]
+            },
+            {
+              "node": 12812460900,
+              "way": 1383855800,
+              "edge": 6998348,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Salvaterra de Magos;Foros de Salvaterra",
+              "destinationRef": "EN 114-3",
+              "outsideRefs": [
+                "EN 114-3"
+              ]
+            },
+            {
+              "node": 7996184305,
+              "way": 1383855802,
+              "edge": 6998349,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Salvaterra de Magos;Foros de Salvaterra",
+              "destinationRef": "EN 114-3",
+              "outsideRefs": [
+                "EN 114-3"
+              ]
+            }
+          ]
+        }
+      ],
+      "pinnedAccess": true
+    },
+    {
+      "road": "A32",
+      "sectionMeters": [
+        2100,
+        8600,
+        5400,
+        3700
+      ],
+      "stations": [
+        {
+          "code": "3201",
+          "officialName": "en224",
+          "independentName": true,
+          "lanes": [
+            {
+              "node": 11540740540,
+              "way": 608599808,
+              "edge": 4904389,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Gaia;Feira",
+              "destinationRef": "A 32",
+              "outsideRefs": [
+                "EN 224"
+              ]
+            },
+            {
+              "node": 5218807349,
+              "way": 608599813,
+              "edge": 4904390,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Gaia;Feira",
+              "destinationRef": "A 32",
+              "outsideRefs": [
+                "EN 224"
+              ]
+            },
+            {
+              "node": 5218807348,
+              "way": 608599811,
+              "edge": 4904391,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Oliveira de Azeméis",
+              "destinationRef": "EN 224",
+              "outsideRefs": [
+                "EN 224"
+              ]
+            },
+            {
+              "node": 11828817736,
+              "way": 608599809,
+              "edge": 4904392,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Oliveira de Azeméis",
+              "destinationRef": "EN 224",
+              "outsideRefs": [
+                "EN 224"
+              ]
+            },
+            {
+              "node": 11540740541,
+              "way": 608599810,
+              "edge": 4904393,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Oliveira de Azeméis",
+              "destinationRef": "EN 224",
+              "outsideRefs": [
+                "EN 224"
+              ]
+            }
+          ]
+        },
+        {
+          "code": "3202",
+          "officialName": "en227",
+          "independentName": true,
+          "lanes": [
+            {
+              "node": 5765608837,
+              "way": 608599834,
+              "edge": 4904412,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Vale de Cambra;Nogueira do Cravo;Arouca",
+              "destinationRef": "EN227",
+              "outsideRefs": [
+                "ER 227"
+              ]
+            },
+            {
+              "node": 5765608838,
+              "way": 608599835,
+              "edge": 4904413,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Vale de Cambra;Nogueira do Cravo;Arouca",
+              "destinationRef": "EN227",
+              "outsideRefs": [
+                "ER 227"
+              ]
+            },
+            {
+              "node": 1832630042,
+              "way": 608599838,
+              "edge": 4904414,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Vale de Cambra;Nogueira do Cravo;Arouca",
+              "destinationRef": "EN227",
+              "outsideRefs": [
+                "ER 227"
+              ]
+            },
+            {
+              "node": 5765608839,
+              "way": 608599833,
+              "edge": 4904415,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Gaia;Oliveira de Azeméis",
+              "destinationRef": "",
+              "outsideRefs": [
+                "ER 227"
+              ]
+            },
+            {
+              "node": 1832629653,
+              "way": 608599836,
+              "edge": 4904416,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Gaia;Oliveira de Azeméis",
+              "destinationRef": "",
+              "outsideRefs": [
+                "ER 227"
+              ]
+            }
+          ]
+        },
+        {
+          "code": "3203",
+          "officialName": "feiramansores",
+          "independentName": true,
+          "lanes": [
+            {
+              "node": 5765608985,
+              "way": 608599854,
+              "edge": 4904422,
+              "role": "exit",
+              "gateName": "",
+              "destination": "São João da Madeira;Feira",
+              "destinationRef": "",
+              "outsideRefs": []
+            },
+            {
+              "node": 5765608984,
+              "way": 608599855,
+              "edge": 4904423,
+              "role": "exit",
+              "gateName": "",
+              "destination": "São João da Madeira;Feira",
+              "destinationRef": "",
+              "outsideRefs": []
+            },
+            {
+              "node": 1577417423,
+              "way": 608599856,
+              "edge": 4904424,
+              "role": "exit",
+              "gateName": "",
+              "destination": "São João da Madeira;Feira",
+              "destinationRef": "",
+              "outsideRefs": []
+            },
+            {
+              "node": 5765608983,
+              "way": 608599853,
+              "edge": 4904438,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Gaia;Oliveira de Azeméis",
+              "destinationRef": "A32",
+              "outsideRefs": []
+            },
+            {
+              "node": 1577417368,
+              "way": 608599858,
+              "edge": 4904439,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Gaia;Oliveira de Azeméis",
+              "destinationRef": "A32",
+              "outsideRefs": []
+            }
+          ]
+        },
+        {
+          "code": "3204",
+          "officialName": "giaolouredo",
+          "independentName": true,
+          "lanes": [
+            {
+              "node": 1577417549,
+              "way": 608599867,
+              "edge": 4904450,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Gaia;Oliveira de Azeméis",
+              "destinationRef": "",
+              "outsideRefs": [
+                "EN 326"
+              ]
+            },
+            {
+              "node": 5765609042,
+              "way": 608599868,
+              "edge": 4904451,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Gaia;Oliveira de Azeméis",
+              "destinationRef": "",
+              "outsideRefs": [
+                "EN 326"
+              ]
+            },
+            {
+              "node": 5765609043,
+              "way": 608599870,
+              "edge": 4904457,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Gião;Louredo",
+              "destinationRef": "EN326",
+              "outsideRefs": [
+                "EN 326"
+              ]
+            },
+            {
+              "node": 5765609044,
+              "way": 608599871,
+              "edge": 4904458,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Gião;Louredo",
+              "destinationRef": "EN326",
+              "outsideRefs": [
+                "EN 326"
+              ]
+            },
+            {
+              "node": 1577417570,
+              "way": 608599875,
+              "edge": 4904459,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Gião;Louredo",
+              "destinationRef": "EN326",
+              "outsideRefs": [
+                "EN 326"
+              ]
+            }
+          ]
+        },
+        {
+          "code": "3205",
+          "officialName": "canedo",
+          "independentName": true,
+          "lanes": [
+            {
+              "node": 1577417603,
+              "way": 157247193,
+              "edge": 1686077,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Gaia;Oliveira de Azeméis",
+              "destinationRef": "A32",
+              "outsideRefs": []
+            },
+            {
+              "node": 5765608818,
+              "way": 608599823,
+              "edge": 1686078,
+              "role": "entry",
+              "gateName": "",
+              "destination": "Gaia;Oliveira de Azeméis",
+              "destinationRef": "A32",
+              "outsideRefs": []
+            },
+            {
+              "node": 1523739892,
+              "way": 217751401,
+              "edge": 2494102,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Castelo de Paiva;Canedo;Vila Maior;zona industrial",
+              "destinationRef": "EN222",
+              "outsideRefs": []
+            },
+            {
+              "node": 5765608816,
+              "way": 608599825,
+              "edge": 2494103,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Castelo de Paiva;Canedo;Vila Maior;zona industrial",
+              "destinationRef": "EN222",
+              "outsideRefs": []
+            },
+            {
+              "node": 5765608817,
+              "way": 608599824,
+              "edge": 2494104,
+              "role": "exit",
+              "gateName": "",
+              "destination": "Castelo de Paiva;Canedo;Vila Maior;zona industrial",
+              "destinationRef": "EN222",
+              "outsideRefs": []
+            }
+          ]
+        }
+      ],
+      "pinnedAccess": true,
+      "source": "https://www.imt-ip.pt/rodoviario/infraestruturas-rodoviarias/rede-rodoviaria/taxas-de-portagem/",
+      "sections": [
+        "A32;EN 224 – EN227;2.1;0.20;0.40;0.50;0.55",
+        "A32;EN 227 – Feira-Mansores;8.6;0.90;1.60;2.05;2.30",
+        "A32;Feira-Mansores – Gião-Louredo;5.4;0.60;1.00;1.30;1.45",
+        "A32;Gião-Louredo – Canedo;3.7;0.40;0.70;0.90;1.00"
+      ]
+    }
+  ]
+}

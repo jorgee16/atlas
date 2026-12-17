@@ -25,6 +25,7 @@ on:
       - 'tools/toll-binding-config/portugal-station-recovery.json'
       - 'tools/toll-binding-config/portugal-station-baseline.sha256'
       - 'tools/toll-binding-config/portugal-west-station-pilot.json'
+      - 'tools/toll-binding-config/portugal-pinned-access.json'
       - 'tools/toll-binding-config/portugal-station-57.sha256'
       - 'native/CMakeLists.txt'
       - 'tools/compile-national-ticket-bindings.py'
