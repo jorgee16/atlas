@@ -102,16 +102,26 @@ def corridor(binding, probes, results):
         p = probes[result['id']]
         if result['events'] != p['expected']:
             continue
-        first, last = p['endpoints']
-        path = result.pop('edges')
-        if not path or path[0][0]!=first or path[-1][0]!=last:
+        # Parallel lanes can share the same plaza. Require unique events
+        # on the route itself, never transfer a selected lane's offset.
+        path = result['edges']
+        positions = [[i for i,(edge,_) in enumerate(path) if (edge,event) in offsets]
+                     for event in p['expected']]
+        if any(len(sites)!=1 for sites in positions) or positions[0][0]>=positions[1][0]:
             result['continuous'] = False
+            result['ambiguousEndpoints'] = True
             continue
+        path = path[positions[0][0]:positions[1][0]+1]
+        first, last = path[0][0],path[-1][0]
+        result['actualEndpoints'] = [first,last]
         networks = [event.split(':')[1] for event in p['expected']]
         sequence, missing = [], []
         for i,(edge,dm) in enumerate(path):
             start = offsets[first,p['expected'][0]] if i==0 else Decimal(0)
             end = offsets[last,p['expected'][1]] if i==len(path)-1 else Decimal(dm)/10
+            # The exit at offset zero contributes no ticket distance.
+            if i==len(path)-1 and end==0:
+                continue
             if end <= start:
                 missing.append(edge)
                 continue
@@ -137,6 +147,7 @@ def analyse(probes, results):
     if len(by_id)!=len(results) or set(by_id)!={p['id'] for p in probes}:
         raise ValueError('Missing or duplicated route evidence')
     counts, gaps = Counter(), Counter()
+    groups = defaultdict(list)
     for p in probes:
         result = by_id[p['id']]
         if result.get('unroutable'):
@@ -145,7 +156,9 @@ def analyse(probes, results):
             state = 'different_events'
         elif result['gaps']:
             state = 'unreviewed'
-            gaps.update(set(edge for edge,ref in result['gaps']))
+            signature = tuple(edge for edge,ref in result['gaps'])
+            groups[signature].append(p['id'])
+            gaps.update(set(signature))
         elif not result['continuous']:
             state = 'network_discontinuity'
             gaps.update(set(result.get('missingIntervals', [])))
@@ -153,7 +166,9 @@ def analyse(probes, results):
             state = 'requires_price_proof'
         counts[state] += 1
         result['status'] = state
-    return dict(counts=counts, sharedBlockers=gaps.most_common(), results=results)
+    ranked = [dict(edges=key, cases=ids) for key,ids in
+              sorted(groups.items(),key=lambda item: (-len(item[1]), item[0]))]
+    return dict(counts=counts, sharedBlockers=gaps.most_common(), gapGroups=ranked, results=results)
 
 
 def probe(plan, graph, binary, assets, binding, tariff):
@@ -181,8 +196,6 @@ def probe(plan, graph, binary, assets, binding, tariff):
             check=True,stdout=subprocess.PIPE)
         results = json.loads(result.stdout)
         corridor(binding,{p['id']:p for p in plan['probes']},results)
-        for r in results:
-            r.pop('edges',None)
         return analyse(plan['probes'],results)
 
 

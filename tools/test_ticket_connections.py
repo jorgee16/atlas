@@ -40,6 +40,23 @@ class ConnectionTests(unittest.TestCase):
                 corridor(b,probes,[result])
                 self.assertEqual(result['continuous'],expected)
 
+    def test_observed_parallel_lane_and_zero_offset_exit(self):
+        events=['entry:local:a','exit:matrix:04']
+        probes={'case':dict(expected=events,endpoints=[1,3])}
+        with TemporaryDirectory() as tmp:
+            b=Path(tmp)/'binding'
+            b.write_text('columns\ncrossing;2;10;20;2;10;entry:local:a\n'
+                'crossing;3;30;40;0;10;exit:matrix:04\n'
+                'network;2;10;20;2;10;local\nnetwork;4;20;30;0;10;matrix\n')
+            result=dict(id='case',events=events,edges=[[2,100],[4,100],[3,100]],accessComplete=True)
+            corridor(b,probes,[result])
+            self.assertEqual(result['actualEndpoints'],[2,3])
+            self.assertTrue(result['continuous'])
+            self.assertEqual(result['missingIntervals'],[])
+            repeated=dict(id='case',events=events,edges=[[2,100],[2,100],[3,100]],accessComplete=True)
+            corridor(b,probes,[repeated])
+            self.assertFalse(repeated['continuous'])
+
     def test_disagreeing_fourth_class(self):
         fares={k:tuple(map(Decimal,'1234')) for k in
                [('local','a','b'),('matrix','01','02'),('matrix','01','03')]}

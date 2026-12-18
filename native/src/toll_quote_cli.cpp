@@ -57,6 +57,15 @@ int main(int argc,char**argv){try{
        std::cout<<'['<<leg.edge<<','<<atlas::jsonString(leg.road)<<']';
      }
      if(missing!=proof->unreviewedEdges.size())throw std::runtime_error("Gap outside route");
+     std::cout<<"],\"gapEvidence\":[";
+     for(size_t i=0;i<proof->unreviewedEdges.size();++i){
+       auto edge=proof->unreviewedEdges[i];
+       auto v=graph.edge(edge);
+       if(i)std::cout<<',';
+       std::cout<<"{\"edge\":"<<edge<<",\"to\":"<<v.target
+                <<",\"lengthDm\":"<<v.distanceDm<<",\"roadClass\":"<<((v.attributes>>24)&0x7fU)
+                <<",\"flags\":"<<unsigned(graph.roadFlags(v.road))<<'}';
+     }
      std::cout<<"],\"edges\":[";
      for(size_t i=0;i<legs.size();++i){
        if(i)std::cout<<',';
