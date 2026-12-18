@@ -128,10 +128,8 @@ class AtlasPages(
             save.setOnClickListener {
                 val name = field.text.toString().trim()
                 if (name.isEmpty()) field.error = "Enter a place name"
-                else {
-                    model.savePlace(place, name)
-                    dialog.dismiss()
-                }
+                else if (model.savePlace(place, name)) dialog.dismiss()
+                else field.error = "A saved place already uses this name"
             }
             field.setOnEditorActionListener { _, action, _ ->
                 action == android.view.inputmethod.EditorInfo.IME_ACTION_DONE && save.performClick()
@@ -148,7 +146,7 @@ class AtlasPages(
         else {
             body.addView(paragraph("${saved.size} saved places · Available on this device"),lp(8))
             saved.forEach { place -> body.addView(ui.column().apply {
-                addView(placeRow(place))
+                addView(placeRow(place).apply { tag = "saved-place-row" })
                 addView(ui.row().apply {
                     setPadding(ui.dp(12), 0, ui.dp(12), ui.dp(8))
                     addView(ui.action("Rename", primary=false) { editSavedPlace(place) },

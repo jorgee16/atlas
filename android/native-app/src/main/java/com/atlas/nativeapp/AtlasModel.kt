@@ -981,16 +981,26 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
         return a.optDouble("lat") == b.optDouble("lat") && a.optDouble("lon") == b.optDouble("lon")
     }
     fun savedPlace(place: JSONObject) = bookmarks().firstOrNull { sameBookmark(it, place) }
-    fun savePlace(place: JSONObject, name: String) {
+    private val bookmarkSpaces = Regex("[\\s\\p{Z}]+")
+    private fun bookmarkNameKey(name: String) = java.text.Normalizer.normalize(
+        name.trim().replace(bookmarkSpaces, " "), java.text.Normalizer.Form.NFC
+    ).lowercase(java.util.Locale.ROOT)
+
+    fun savePlace(place: JSONObject, name: String): Boolean {
         val label = name.trim()
         require(label.isNotEmpty())
         val list = bookmarks().toMutableList()
         val index = list.indexOfFirst { sameBookmark(it, place) }
+        val key = bookmarkNameKey(label)
+        if (list.indices.any { it != index && bookmarkNameKey(list[it].optString("name")) == key }) {
+            return false
+        }
         if (index < 0) list.add(JSONObject(place.toString()).put("name", label))
         else list[index].put("name", label)
         prefs.edit().putString("bookmarks", JSONArray(list).toString()).apply()
         refresh()
         status(if (index < 0) "Place saved" else "Place renamed")
+        return true
     }
     fun removeSavedPlace(place: JSONObject) {
         val list = bookmarks().filterNot { sameBookmark(it, place) }

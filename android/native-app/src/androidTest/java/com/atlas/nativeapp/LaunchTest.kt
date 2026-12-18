@@ -13,6 +13,9 @@ import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.replaceText
 import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
 import androidx.test.espresso.matcher.ViewMatchers.withHint
+import androidx.test.espresso.matcher.ViewMatchers.isDescendantOfA
+import androidx.test.espresso.matcher.ViewMatchers.withTagValue
+import androidx.test.espresso.matcher.ViewMatchers.hasErrorText
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
@@ -76,14 +79,54 @@ class LaunchTest {
                 onView(withHint("Place name")).perform(replaceText("Casa da avó"), closeSoftKeyboard())
                 onView(withText("Save")).perform(click())
                 scenario.recreate()
-                onView(withText("Casa da avó")).check(matches(isDisplayed()))
+                onView(allOf(withText("Casa da avó"), isDisplayed(),
+                    isDescendantOfA(withTagValue(org.hamcrest.Matchers.equalTo<Any>("saved-place-row")))))
+                    .check(matches(isDisplayed()))
                 val renamed = model.bookmarks().single()
+                assertEquals("Casa da avó", renamed.getString("name"))
                 assertEquals(first.getString("id"), renamed.getString("id"))
                 assertEquals(point.lat, renamed.getDouble("lat"), 0.0)
                 assertEquals(point.lon, renamed.getDouble("lon"), 0.0)
             }
         } finally {
             prefs.edit().putString("bookmarks", previous).commit()
+            model.refresh()
+        }
+    }
+
+    @Test fun duplicatePlaceNamesAreRejectedOnSaveAndRename() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = context.getSharedPreferences("atlas-native", Context.MODE_PRIVATE)
+        val previous = prefs.getString("bookmarks", null)
+        val model = (context.applicationContext as AtlasApplication).model
+        try {
+            prefs.edit().remove("bookmarks").commit()
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                scenario.onActivity { activity ->
+                    model.endNavigation()
+                    val home = JSONObject().put("id","home").put("lat",40.0).put("lon",-8.0)
+                    org.junit.Assert.assertTrue(model.savePlace(home,"Casa da avó"))
+                    org.junit.Assert.assertTrue(model.savePlace(home,"Casa da avó"))
+                    val field = MainActivity::class.java.getDeclaredField("atlasMap").apply { isAccessible=true }
+                    (field.get(activity) as AtlasMap).onPoint?.invoke(Coordinate(40.21,-8.42))
+                }
+                fun rejectDuplicate() {
+                    onView(withHint("Place name")).perform(replaceText("  CASA  DA AVÓ  "), closeSoftKeyboard())
+                    onView(withText("Save")).perform(click())
+                    onView(withHint("Place name")).check(matches(hasErrorText("A saved place already uses this name")))
+                }
+                onView(withContentDescription("Save place")).perform(click())
+                rejectDuplicate()
+                assertEquals("Casa da avó",model.bookmarks().single().getString("name"))
+                onView(withHint("Place name")).perform(replaceText("Trabalho"), closeSoftKeyboard())
+                onView(withText("Save")).perform(click())
+                onView(withContentDescription("Rename place")).perform(click())
+                rejectDuplicate()
+                onView(withText("Cancel")).perform(click())
+                assertEquals(listOf("Casa da avó","Trabalho"),model.bookmarks().map { it.getString("name") })
+            }
+        } finally {
+            prefs.edit().putString("bookmarks",previous).commit()
             model.refresh()
         }
     }
