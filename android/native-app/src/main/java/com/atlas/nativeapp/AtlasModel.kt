@@ -958,12 +958,29 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
         refresh()
         status("Atlas data imported · ${prepared.saved} places · ${prepared.trips} trips")
     }
-    fun isSaved(place: JSONObject) = bookmarks().any { it.optString("id") == place.optString("id") }
-    fun bookmark(place: JSONObject) {
-        val wasSaved = isSaved(place)
-        val list = bookmarks().filter { it.optString("id") != place.optString("id") }.toMutableList()
-        if (!wasSaved) list.add(JSONObject(place.toString()))
-        prefs.edit().putString("bookmarks", JSONArray(list).toString()).apply(); refresh(); status(if (wasSaved) "Place removed from saved" else "Place saved")
+    private fun sameBookmark(a: JSONObject, b: JSONObject): Boolean {
+        val id = a.optString("id")
+        if (id.isNotBlank() || b.optString("id").isNotBlank()) return id == b.optString("id")
+        // Legacy imports may have coordinates but no provider ID.
+        return a.optDouble("lat") == b.optDouble("lat") && a.optDouble("lon") == b.optDouble("lon")
+    }
+    fun savedPlace(place: JSONObject) = bookmarks().firstOrNull { sameBookmark(it, place) }
+    fun savePlace(place: JSONObject, name: String) {
+        val label = name.trim()
+        require(label.isNotEmpty())
+        val list = bookmarks().toMutableList()
+        val index = list.indexOfFirst { sameBookmark(it, place) }
+        if (index < 0) list.add(JSONObject(place.toString()).put("name", label))
+        else list[index].put("name", label)
+        prefs.edit().putString("bookmarks", JSONArray(list).toString()).apply()
+        refresh()
+        status(if (index < 0) "Place saved" else "Place renamed")
+    }
+    fun removeSavedPlace(place: JSONObject) {
+        val list = bookmarks().filterNot { sameBookmark(it, place) }
+        prefs.edit().putString("bookmarks", JSONArray(list).toString()).apply()
+        refresh()
+        status("Place removed from saved")
     }
     fun trips(): List<JSONObject> = storedArray("trips")
     fun tripId(trip: JSONObject): String = trip.optString("id").ifBlank { trip.optString("name", "trip") }

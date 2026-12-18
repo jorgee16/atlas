@@ -104,13 +104,62 @@ class AtlasPages(
         state.exploreResults.forEach{body.addView(placeRow(it),lp(10))}
         return scroll(body)
     }
+    fun editSavedPlace(place: JSONObject) {
+        val saved = model.savedPlace(place)
+        val field = android.widget.EditText(context).apply {
+            hint = "Place name"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+            setSingleLine(true)
+            setText((saved ?: place).optString("name"))
+            selectAll()
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+        }
+        val dialog = android.app.AlertDialog.Builder(context)
+            .setTitle(if (saved == null) "Save place" else "Rename place")
+            .setView(ui.column().apply {
+                setPadding(ui.dp(20), ui.dp(8), ui.dp(20), 0)
+                addView(field, lp())
+            })
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Save", null)
+            .create()
+        dialog.setOnShowListener {
+            val save = dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
+            save.setOnClickListener {
+                val name = field.text.toString().trim()
+                if (name.isEmpty()) field.error = "Enter a place name"
+                else {
+                    model.savePlace(place, name)
+                    dialog.dismiss()
+                }
+            }
+            field.setOnEditorActionListener { _, action, _ ->
+                action == android.view.inputmethod.EditorInfo.IME_ACTION_DONE && save.performClick()
+            }
+            field.requestFocus()
+            field.selectAll()
+        }
+        dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+        dialog.show()
+    }
     fun bookmarks(): View {
         val body=ui.column();val saved=model.bookmarks()
         if(saved.isEmpty())body.addView(empty("bookmark","Keep your favourite places","Tap a place on the map, then Save. Your collection stays on this device.","Explore the map"){open("map")})
         else {
             body.addView(paragraph("${saved.size} saved places · Available on this device"),lp(8))
             saved.forEach { place -> body.addView(ui.column().apply {
-                addView(placeRow(place));addView(ui.text("Remove from saved",12f,ui.muted).apply {setPadding(ui.dp(72),0,ui.dp(12),ui.dp(14));setOnClickListener {model.bookmark(place)}})
+                addView(placeRow(place))
+                addView(ui.row().apply {
+                    setPadding(ui.dp(12), 0, ui.dp(12), ui.dp(8))
+                    addView(ui.action("Rename", primary=false) { editSavedPlace(place) },
+                        LinearLayout.LayoutParams(0,-2,1f))
+                    addView(ui.text("Remove from saved",13f,ui.red).apply {
+                        gravity=Gravity.CENTER
+                        minimumHeight=ui.dp(48)
+                        ui.ripple(this)
+                        setOnClickListener { confirm("Remove this saved place?") { model.removeSavedPlace(place) } }
+                    },LinearLayout.LayoutParams(0,-2,1.4f))
+                },lp())
             }.apply{background=ui.shape()},lp(12)) }
         }
         return scroll(body)
@@ -386,5 +435,3 @@ class AtlasPages(
         fun formatTime(seconds: Double): String {val minutes=kotlin.math.ceil(seconds/60).toInt().coerceAtLeast(1);return if(minutes<60)"$minutes min" else "${minutes/60} h ${minutes%60} min"}
     }
 }
-
-

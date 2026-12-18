@@ -10,6 +10,9 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.action.ViewActions.replaceText
+import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
+import androidx.test.espresso.matcher.ViewMatchers.withHint
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
@@ -42,6 +45,49 @@ class LaunchTest {
             java.io.FileInputStream(descriptor.fileDescriptor).use { it.readBytes() }
         }
     }
+    @Test fun savedPinCanBeNamedAndRenamedWithoutChangingItsLocation() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = context.getSharedPreferences("atlas-native", Context.MODE_PRIVATE)
+        val previous = prefs.getString("bookmarks", null)
+        val point = Coordinate(40.21, -8.42)
+        val model = (context.applicationContext as AtlasApplication).model
+        try {
+            prefs.edit().remove("bookmarks").commit()
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                scenario.onActivity { activity ->
+                    model.endNavigation()
+                    val field = MainActivity::class.java.getDeclaredField("atlasMap").apply { isAccessible=true }
+                    (field.get(activity) as AtlasMap).onPoint?.invoke(point)
+                }
+                onView(withContentDescription("Save place")).perform(click())
+                onView(withHint("Place name")).perform(replaceText("  Casa  "), closeSoftKeyboard())
+                onView(withText("Save")).perform(click())
+                val first = model.bookmarks().single()
+                assertEquals("Casa", first.getString("name"))
+                onView(withContentDescription("Rename place")).perform(click())
+                onView(withHint("Place name")).perform(replaceText("   "), closeSoftKeyboard())
+                onView(withText("Save")).perform(click())
+                onView(withText("Cancel")).perform(click())
+                assertEquals("Casa", model.bookmarks().single().getString("name"))
+                onView(withContentDescription("Close place")).perform(click())
+                onView(withContentDescription("Open menu")).perform(click())
+                onView(withText("Saved places")).perform(click())
+                onView(withContentDescription("Rename")).perform(click())
+                onView(withHint("Place name")).perform(replaceText("Casa da avó"), closeSoftKeyboard())
+                onView(withText("Save")).perform(click())
+                scenario.recreate()
+                onView(withText("Casa da avó")).check(matches(isDisplayed()))
+                val renamed = model.bookmarks().single()
+                assertEquals(first.getString("id"), renamed.getString("id"))
+                assertEquals(point.lat, renamed.getDouble("lat"), 0.0)
+                assertEquals(point.lon, renamed.getDouble("lon"), 0.0)
+            }
+        } finally {
+            prefs.edit().putString("bookmarks", previous).commit()
+            model.refresh()
+        }
+    }
+
     @Test fun jniMotionFilterRoundTrip() {
         NativeCore().use { core ->
             val first = core.filter(Fix(Coordinate(40.0, -8.0), 5.0, 3.0, 0.0, 1.0))

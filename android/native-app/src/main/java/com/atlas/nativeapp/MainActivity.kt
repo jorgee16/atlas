@@ -675,7 +675,9 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         else if(s.tab=="Explore"&&s.searching){bottom.addView(ui.card(15,true).apply{addView(ui.row().apply{addView(ProgressBar(this@MainActivity),LinearLayout.LayoutParams(ui.dp(22),ui.dp(22)));addView(ui.text("Finding nearby places…",13f,ui.muted),LinearLayout.LayoutParams(-2,-2).apply{leftMargin=ui.dp(13)})})})}
         else if(s.tab=="Explore"&&s.searchError!=null&&s.nearby){bottom.addView(ui.card(16,true).apply{addView(ui.text("Explore offline",17f,bold=true));addView(ui.space(7));addView(ui.text("Download a region to discover nearby places.",13f,ui.muted));addView(ui.action("Browse regions","download",false){openPage("regions")},linear(12))})}
     }
-    private fun placePeek(place: JSONObject): View = ui.card(18,true).apply {
+    private fun placePeek(source: JSONObject): View = ui.card(18,true).apply {
+        val saved = model.savedPlace(source)
+        val place = saved ?: source
         addView(ui.row().apply{
             addView(ui.tileIcon("pin"),LinearLayout.LayoutParams(ui.dp(42),ui.dp(42)))
             addView(ui.column().apply{addView(ui.text(place.optString("name"),18f,bold=true).apply{maxLines=2});addView(ui.space(5));addView(ui.text(place.optString("type","Selected place"),12f,ui.muted))},LinearLayout.LayoutParams(0,-2,1f).apply{leftMargin=ui.dp(12)})
@@ -683,7 +685,7 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
         })
         addView(ui.row().apply{
             addView(ui.action("Navigate","navigate"){selectDestination(place)},LinearLayout.LayoutParams(0,-2,1f))
-            addView(ui.iconButton(if(model.isSaved(place))"check" else "bookmark","Save place",model.isSaved(place)){model.bookmark(place)},LinearLayout.LayoutParams(ui.dp(48),ui.dp(48)).apply{leftMargin=ui.dp(9)})
+            addView(ui.iconButton(if(saved!=null)"check" else "bookmark",if(saved!=null)"Rename place" else "Save place",saved!=null){pages.editSavedPlace(place)},LinearLayout.LayoutParams(ui.dp(48),ui.dp(48)).apply{leftMargin=ui.dp(9)})
             addView(ui.iconButton("explore","Explore nearby"){selectedPlace=null;model.tab("Explore");model.search("",true,anchor=place.coordinate())},LinearLayout.LayoutParams(ui.dp(48),ui.dp(48)).apply{leftMargin=ui.dp(9)})
         },linear(17))
     }
