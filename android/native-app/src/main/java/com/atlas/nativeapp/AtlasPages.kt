@@ -114,11 +114,24 @@ class AtlasPages(
             selectAll()
             imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
         }
+        val nameError = ui.text("", 13f, ui.red).apply {
+            visibility = View.INVISIBLE
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        field.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: android.text.Editable?) {
+                nameError.visibility = View.INVISIBLE
+                nameError.text = ""
+            }
+        })
         val dialog = android.app.AlertDialog.Builder(context)
             .setTitle(if (saved == null) "Save place" else "Rename place")
             .setView(ui.column().apply {
                 setPadding(ui.dp(20), ui.dp(8), ui.dp(20), 0)
                 addView(field, lp())
+                addView(nameError, lp(4))
             })
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Save", null)
@@ -127,9 +140,13 @@ class AtlasPages(
             val save = dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
             save.setOnClickListener {
                 val name = field.text.toString().trim()
-                if (name.isEmpty()) field.error = "Enter a place name"
-                else if (model.savePlace(place, name)) dialog.dismiss()
-                else field.error = "A saved place already uses this name"
+                if (name.isNotEmpty() && model.savePlace(place, name)) {
+                    dialog.dismiss()
+                } else {
+                    nameError.visibility = View.VISIBLE
+                    nameError.text = if (name.isEmpty()) "Enter a place name"
+                        else "A saved place already uses this name"
+                }
             }
             field.setOnEditorActionListener { _, action, _ ->
                 action == android.view.inputmethod.EditorInfo.IME_ACTION_DONE && save.performClick()

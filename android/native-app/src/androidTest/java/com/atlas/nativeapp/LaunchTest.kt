@@ -15,7 +15,7 @@ import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
 import androidx.test.espresso.matcher.ViewMatchers.withHint
 import androidx.test.espresso.matcher.ViewMatchers.isDescendantOfA
 import androidx.test.espresso.matcher.ViewMatchers.withTagValue
-import androidx.test.espresso.matcher.ViewMatchers.hasErrorText
+import androidx.test.espresso.assertion.ViewAssertions.doesNotExist
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
@@ -70,7 +70,9 @@ class LaunchTest {
                 onView(withContentDescription("Rename place")).perform(click())
                 onView(withHint("Place name")).perform(replaceText("   "), closeSoftKeyboard())
                 onView(withText("Save")).perform(click())
+                onView(withText("Enter a place name")).check(matches(isDisplayed()))
                 onView(withText("Cancel")).perform(click())
+                onView(withHint("Place name")).check(doesNotExist())
                 assertEquals("Casa", model.bookmarks().single().getString("name"))
                 onView(withContentDescription("Close place")).perform(click())
                 onView(withContentDescription("Open menu")).perform(click())
@@ -113,16 +115,19 @@ class LaunchTest {
                 fun rejectDuplicate() {
                     onView(withHint("Place name")).perform(replaceText("  CASA  DA AVÓ  "), closeSoftKeyboard())
                     onView(withText("Save")).perform(click())
-                    onView(withHint("Place name")).check(matches(hasErrorText("A saved place already uses this name")))
+                    onView(withText("A saved place already uses this name")).check(matches(isDisplayed()))
                 }
                 onView(withContentDescription("Save place")).perform(click())
                 rejectDuplicate()
                 assertEquals("Casa da avó",model.bookmarks().single().getString("name"))
                 onView(withHint("Place name")).perform(replaceText("Trabalho"), closeSoftKeyboard())
+                onView(withText("A saved place already uses this name")).check(doesNotExist())
                 onView(withText("Save")).perform(click())
+                onView(withHint("Place name")).check(doesNotExist())
                 onView(withContentDescription("Rename place")).perform(click())
                 rejectDuplicate()
                 onView(withText("Cancel")).perform(click())
+                onView(withHint("Place name")).check(doesNotExist())
                 assertEquals(listOf("Casa da avó","Trabalho"),model.bookmarks().map { it.getString("name") })
             }
         } finally {
