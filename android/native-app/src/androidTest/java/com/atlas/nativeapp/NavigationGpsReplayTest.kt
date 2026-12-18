@@ -369,6 +369,11 @@ class NavigationGpsReplayTest {
         assertTrue("recenter must use rendered position: $d",distance(center,cursor)<5.0)
         capture(s,name)
     }
+    // The driving origin is 27.55 m away from the first pedestrian node.
+    // Start on the footpath so setup never simulates a jump at zero speed.
+    private fun planWalk(s:ActivityScenario<MainActivity>) =
+        plan(s,Coordinate(38.721736908,-9.14709186554),Coordinate(38.7224,-9.1475),true)
+
     private fun plan(s: ActivityScenario<MainActivity>,from:Coordinate,to:Coordinate,walking:Boolean):JSONObject {
         val began=SystemClock.elapsedRealtimeNanos()/1e9
         phase=if(walking)"walk-plan" else "drive-plan"
@@ -383,14 +388,20 @@ class NavigationGpsReplayTest {
         val route=model!!.updates.value.route!!
         assertTrue("route must contain native graph edges",route.getJSONArray("edgeIndexes").length()>0)
         File(output,if(walking)"walk-route.json" else "drive-route.json").writeText(route.toString(2))
-        confirmedStartFix(points(route).first(),true)
+        val start=points(route).first()
+        if(walking)assertTrue("Walking fixture is off the path by ${distance(from,start)} m",
+            distance(from,start)<1.0)
+        confirmedStartFix(start,true)
         await("MapLibre must finish loading",45){!snapshot(s).optBoolean("styleLoading",true)}
-        // Changing the simulated start is a setup relocation, not stationary
-        // jitter. Wait for its bounded visual correction before taking a new
-        // stationary baseline; do not relax the later one-metre assertion.
-        await("route-start fix must be presented before replay",25) {
-            val f=snapshot(s)
-            f.has("renderLat") && distance(Coordinate(f.getDouble("renderLat"),f.getDouble("renderLon")),points(route).first())<.05
+        var lastFrame=JSONObject()
+        try {
+            await("route-start fix must be presented before replay",25) {
+                lastFrame=snapshot(s)
+                lastFrame.has("renderLat") && lastFrame.has("renderLon") &&
+                    distance(Coordinate(lastFrame.getDouble("renderLat"),lastFrame.getDouble("renderLon")),start)<.05
+            }
+        } catch (failure:AssertionError) {
+            throw AssertionError("${failure.message} walking=$walking start=$start frame=$lastFrame",failure)
         }
         onMain(s) { map(it).recenter() }
         events.add(JSONObject().put("event","plan-setup-timing").put("walking",walking)
@@ -1838,7 +1849,7 @@ class NavigationGpsReplayTest {
                     curveHeadingStudy(s,freshCurveRoute)
                     onMain(s) { model!!.endNavigation() }
                     cruiseCameraVisualReview(s)
-                    val walk=plan(s,Coordinate(38.7215,-9.147),Coordinate(38.7224,-9.1475),true)
+                    val walk=planWalk(s)
                     verifyStationaryWalker(s,walk)
                     repeat(5) { i ->
                         val p=points(walk);val point=at(p,(i+1)*1.5)
@@ -1875,7 +1886,7 @@ class NavigationGpsReplayTest {
                 replay(s,resumed,8.0,false,startAlong=(model!!.updates.value.guidance?.optDouble("along",0.0)
                     ?: 0.0)/resumed.getDouble("distanceMeters")*pathLength)
                 // A short real walking route, with stops and bearing noise.
-                val walk=plan(s,Coordinate(38.7215,-9.147),Coordinate(38.7224,-9.1475),true)
+                val walk=planWalk(s)
                 verifyStationaryWalker(s,walk)
                 pan(s)
                 onMain(s) { if(map(it).headingUp)map(it).compass() }

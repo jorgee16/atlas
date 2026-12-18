@@ -1,8 +1,6 @@
 package com.atlas.nativeapp
 
 import android.os.StrictMode
-import android.view.View
-import android.view.ViewGroup
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -51,7 +49,7 @@ class TrailLibraryTest {
         assertFalse(source.exists());assertFalse(cache.exists())
     }
 
-    @Test fun libraryOpenThumbnailAndSelectionDoNotReadTrailFilesOnMainThread() {
+    @Test fun launchAvoidsTrailIoAndLegacyThumbnailUsesSummary() {
         val store=TrailStore(context)
         val saved=store.save(largeTrail())
         File(context.filesDir,"trails/${saved.id}.summary").delete()
@@ -67,48 +65,37 @@ class TrailLibraryTest {
                         violations.add(violation.toString())
                 }.build())
         }
-        fun find(view:View,label:String):View? {
-            if(view.contentDescription==label)return view
-            if(view is ViewGroup) for(i in 0 until view.childCount)
-                find(view.getChildAt(i),label)?.let { return it }
-            return null
-        }
         try {
+            // This build exposes Explore and Navigate. A legacy library must
+            // stay lazy while the real activity starts and changes tabs.
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-                scenario.onActivity { (it.application as AtlasApplication).model.tab("Trail") }
-                var card:View?=null
-                val until=android.os.SystemClock.elapsedRealtime()+20_000
-                while(card==null && android.os.SystemClock.elapsedRealtime()<until) {
-                    scenario.onActivity { card=find(it.window.decorView,"Preview trail ${saved.name}") }
-                    Thread.sleep(100)
+                for(tab in listOf("Navigation","Explore")) {
+                    scenario.onActivity { (it.application as AtlasApplication).model.tab(tab) }
+                    instrumentation.waitForIdleSync()
                 }
-                assertNotNull("Large legacy trail must appear asynchronously",card)
-                scenario.onActivity { card!!.performClick() }
-                var selected:Trail?=null
-                val selectionDeadline=android.os.SystemClock.elapsedRealtime()+20_000
-                while(selected==null && android.os.SystemClock.elapsedRealtime()<selectionDeadline) {
-                    scenario.onActivity { activity ->
-                        selected=MainActivity::class.java.getDeclaredField("selectedTrail")
-                            .apply { isAccessible=true }.get(activity) as Trail?
-                    }
-                    Thread.sleep(100)
-                }
-                assertNotNull("Selecting metadata must load the full original trail",selected)
-                assertEquals(100_000,selected!!.points.size)
-                var thumbnailReady=false
-                val thumbnailDeadline=android.os.SystemClock.elapsedRealtime()+10_000
-                while(!thumbnailReady && android.os.SystemClock.elapsedRealtime()<thumbnailDeadline) {
-                    scenario.onActivity { activity ->
-                        val current=find(activity.window.decorView,"Preview trail ${saved.name}")
-                        thumbnailReady=current?.let {
-                            (find(it,"Trail photo or route thumbnail") as? android.widget.ImageView)?.drawable!=null
-                        } ?: false
-                    }
-                    Thread.sleep(100)
-                }
-                assertTrue("Attached trail thumbnail must finish loading",thumbnailReady)
                 assertTrue("Trail disk IO on UI thread: $violations",violations.isEmpty())
+                assertFalse("Startup migrated an unopened trail",
+                    File(context.filesDir,"trails/${saved.id}.summary").exists())
             }
+            // Exercise the real metadata, thumbnail and full-resolution paths
+            // on the instrumentation thread without relying on private UI fields.
+            val metadata=store.summaries().single { it.id==saved.id }
+            val thumbnail=store.thumbnail(metadata)
+            try {
+                // The fixture is a straight northbound track. Its centre
+                // column should differ from the adjacent background for
+                // most of the height, independently of the theme colours.
+                val x=thumbnail.width/2
+                val routeRows=(0 until thumbnail.height).count { y ->
+                    thumbnail.getPixel(x,y)!=thumbnail.getPixel(x+10,y)
+                }
+                assertTrue("Missing vertical trail in thumbnail: $routeRows rows",
+                    routeRows>thumbnail.height/2)
+            } finally { thumbnail.recycle() }
+            val selected=store.load(metadata.id)
+            assertEquals(saved.id,selected.id)
+            assertEquals(100_000,selected.points.size)
+            assertTrue("Loaded trail differs from original",saved.points==selected.points)
         } finally {
             instrumentation.runOnMainSync { StrictMode.setThreadPolicy(oldPolicy!!) }
             store.remove(saved.id)
