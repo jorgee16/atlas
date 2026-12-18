@@ -1714,7 +1714,10 @@ class NavigationGpsReplayTest {
                 val speeds=110.0/3.6
                 for ((name,start) in listOf(
                     "10-km" to Coordinate(38.8985953,-9.0457342),
-                    "near-exit" to Coordinate(38.9668305,-8.9839700)
+                    // Start at the A1 graph vertex. The former origin was
+                    // already 12.62 m along this edge, so replaying from zero
+                    // demanded a backwards jump while stopped.
+                    "near-exit" to Coordinate(38.9667205811,-8.98400592804)
                 )) {
                     val route=plan(s,start,destination,false)
                     val maneuvers=route.getJSONArray("maneuvers")
