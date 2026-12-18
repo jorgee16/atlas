@@ -131,7 +131,7 @@ class RoutePreviewUiTest {
                 val detailsRoot=org.hamcrest.Matchers.allOf(isDialog(),org.hamcrest.Matchers.not(plannerRoot))
                 onView(withText(org.hamcrest.Matchers.containsString("Recommended"))).inRoot(plannerRoot).check(matches(isDisplayed()))
                 onView(withText(org.hamcrest.Matchers.containsString("Alternative"))).inRoot(plannerRoot).check(matches(isDisplayed()))
-                onView(withText(org.hamcrest.Matchers.allOf(org.hamcrest.Matchers.containsString(if(verifiedFree)"No tolls" else "Avoid tolls"),org.hamcrest.Matchers.containsString("min")))).inRoot(plannerRoot).check(matches(isDisplayed()))
+                onView(withText(org.hamcrest.Matchers.allOf(org.hamcrest.Matchers.containsString(if(verifiedFree)"No tolls" else "Option 3"),org.hamcrest.Matchers.containsString("min")))).inRoot(plannerRoot).check(matches(isDisplayed()))
                 onView(withText("Start navigation")).inRoot(plannerRoot).check(matches(isDisplayed()))
                 val automation=InstrumentationRegistry.getInstrumentation().uiAutomation
                 automation.executeShellCommand("mkdir -p /sdcard/Download/atlas-ui-preview").use {
@@ -143,7 +143,7 @@ class RoutePreviewUiTest {
                 scenario.onActivity {
                     val labels=texts(card!!)
                     val values=labels.map { it.text.toString() }
-                    labels.filter { listOf("Recommended","Alternative","No tolls","Avoid tolls").any { label -> it.text.toString().contains(label) && it.text.toString().contains("min") } }.forEach { title ->
+                    labels.filter { listOf("Recommended","Alternative","No tolls","Option 3").any { label -> it.text.toString().contains(label) && it.text.toString().contains("min") } }.forEach { title ->
                         val layout=checkNotNull(title.layout)
                         assertEquals("Route title must remain on one line",1,layout.lineCount)
                         assertEquals("Route title clipped",title.text.length,layout.getLineEnd(0))
@@ -157,7 +157,8 @@ class RoutePreviewUiTest {
                     assertFalse(values.any { it=="confirmed" })
                     if(verifiedFree)assertTrue(values.any { it=="€ 0,00" })
                     else {
-                        assertTrue(values.any { it=="Price unavailable" })
+                        assertFalse(values.any { it=="Price unavailable" || it=="—" || it.contains("Avoid tolls") })
+                        assertFalse(values.any { it.contains("No tolls") })
                         assertFalse(values.any { it.contains("0,00") })
                     }
                     assertFalse(values.any { it.contains("Source:") || it.contains("confidence") ||

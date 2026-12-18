@@ -738,8 +738,11 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
                 card.addView(ui.row().apply {
                     addView(ui.column().apply {
                         addView(ui.text(stats,if(compact)15f else 18f,ui.green,true))
-                        addView(ui.space(5))
-                        addView(ui.text(if(s.walking) "Walking route" else RouteChoices.previewTollLabel(route),12f,ui.muted))
+                        val detail=if(s.walking) "Walking route" else RouteChoices.previewTollLabel(route)
+                        if(detail.isNotBlank()) {
+                            addView(ui.space(5))
+                            addView(ui.text(detail,12f,ui.muted))
+                        }
                     },LinearLayout.LayoutParams(0,-2,1f))
                     if(compact)addView(ui.action(if(s.origin==null)"Start" else "View route","navigate"){
                         if(s.origin==null)startNavigation() else atlasMap.overview()
@@ -752,13 +755,12 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
                     val fastest=options.minByOrNull { it.optDouble("durationSeconds",Double.POSITIVE_INFINITY) }
                     options.forEachIndexed { index, choice ->
                         val selected=choice===route
-                        val label=if(!choice.optBoolean("hasTolls")) RouteChoices.freeRouteName(choice)
-                            else if(index==0) "Recommended" else "Alternative"
+                        val label=RouteChoices.optionLabel(choice,index)
                         content.addView(RouteOptionView(ui,choice,label,selected,fastest?.let { RouteChoices.comparison(choice,it) }.orEmpty()) {
                             model.chooseRoute(choice)
                         },linear(7))
                     }
-                    if(route.optBoolean("hasTolls") || !RouteChoices.verifiedFree(route)) {
+                    if(RouteChoices.showTollInfo(route) && !RouteChoices.verifiedFree(route)) {
                         RouteChoices.fixedSubtotal(route)?.let { subtotal ->
                             content.addView(ui.text("Confirmed crossings · $subtotal (partial)",13f,ui.ink,true),linear(8))
                         }

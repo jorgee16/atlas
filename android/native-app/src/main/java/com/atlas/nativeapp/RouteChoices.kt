@@ -20,7 +20,20 @@ internal object RouteChoices {
     }
     fun verifiedFree(route:JSONObject):Boolean = route.optBoolean("tollFreeVerified") ||
         (route.optString("tollPricing")=="exact" && !route.isNull("tollAmount") && route.optDouble("tollAmount",Double.NaN)==0.0)
-    fun freeRouteName(route:JSONObject):String = if(verifiedFree(route))"No tolls" else "Avoid tolls"
+    fun optionLabel(route: JSONObject, index: Int): String = when {
+        verifiedFree(route) -> "No tolls"
+        index == 0 -> "Recommended"
+        route.optBoolean("hasTolls") -> "Alternative"
+        else -> "Option ${index + 1}"
+    }
+
+    // A lack of toll indications is not proof of a zero fare.
+    fun showTollInfo(route: JSONObject): Boolean =
+        route.optBoolean("hasTolls") || verifiedFree(route) ||
+        route.optDouble("tolledMeters", 0.0) > 0.0 ||
+        route.optDouble("tollAmount", 0.0) > 0.0 ||
+        (route.optJSONArray("tollRoads")?.length() ?: 0) > 0 ||
+        (route.optJSONArray("confirmedFixedTollCharges")?.length() ?: 0) > 0
     /** Estimates and graph detection are never promoted into confirmed prices. */
     fun tollLabel(route:JSONObject):String = previewTollLabel(route)
     data class PreviewPrice(val value: String, val status: String)
@@ -40,6 +53,7 @@ internal object RouteChoices {
     }
     /** Short customer-facing label; tariff provenance remains in the details sheet. */
     fun previewTollLabel(route: JSONObject): String {
+        if (!showTollInfo(route)) return ""
         val price = previewPrice(route)
         if (price.value == "—") return "Toll price unavailable"
         return if (verifiedFree(route)) "No tolls · ${price.value}" else "${price.value} · ${price.status}"

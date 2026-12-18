@@ -88,6 +88,29 @@ class LaunchTest {
         }
     }
 
+    @Test fun anonymousPinsRemainNavigableButDoNotFillRecentPlaces() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = context.getSharedPreferences("atlas-native", Context.MODE_PRIVATE)
+        val previous = prefs.getString("recents", null)
+        val model = (context.applicationContext as AtlasApplication).model
+        val pin = JSONObject().put("id","pin:test-history").put("lat",40.21).put("lon",-8.42)
+        try {
+            prefs.edit().putString("recents",JSONArray().put(pin.put("name","Selected pin")).toString()).commit()
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                assertEquals(0,model.recents().size)
+                model.select(pin.put("name","Selected location"))
+                assertEquals("pin:test-history",model.updates.value.destination?.optString("id"))
+                assertEquals(0,model.recents().size)
+                model.select(pin.put("name","Casa da avó"))
+                model.select(pin.put("name","Map pin"))
+                assertEquals("Casa da avó",model.recents().single().getString("name"))
+            }
+        } finally {
+            prefs.edit().putString("recents",previous).commit()
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { model.endNavigation() }
+        }
+    }
+
     @Test fun jniMotionFilterRoundTrip() {
         NativeCore().use { core ->
             val first = core.filter(Fix(Coordinate(40.0, -8.0), 5.0, 3.0, 0.0, 1.0))

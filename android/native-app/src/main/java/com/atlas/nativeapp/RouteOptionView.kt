@@ -47,7 +47,7 @@ internal class RouteOptionView(
     }
     private val header = ui.row().apply {
         addView(journey)
-        addView(cost)
+        if (RouteChoices.showTollInfo(route)) addView(cost)
     }
     private var previousStacked: Boolean? = null
 
@@ -64,7 +64,8 @@ internal class RouteOptionView(
             addView(ui.text(comparison,11f,ui.muted),LayoutParams(-1,-2))
         }
         // Announce the whole choice once; retain the individual visible labels.
-        contentDescription = "$label, $duration, ${AtlasPages.formatDistance(route.optDouble("distanceMeters"))}, ${RouteChoices.previewTollLabel(route)}, $roads"
+        contentDescription = listOf(label, duration, AtlasPages.formatDistance(route.optDouble("distanceMeters")),
+            RouteChoices.previewTollLabel(route), roads).filter { it.isNotBlank() }.joinToString(", ")
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         descendantFocusability = FOCUS_BLOCK_DESCENDANTS
         setOnClickListener { onSelect() }
@@ -82,7 +83,7 @@ internal class RouteOptionView(
         val available = MeasureSpec.getSize(widthSpec) - paddingLeft - paddingRight
         val leftWidth = max(Layout.getDesiredWidth(time.text, time.paint), Layout.getDesiredWidth(summary.text, summary.paint))
         val rightWidth = max(value.paint.measureText(value.text.toString()), status.paint.measureText(status.text.toString()))
-        val stacked = MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED &&
+        val stacked = cost.parent != null && MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED &&
             leftWidth + rightWidth + ui.dp(12) > available
         if (previousStacked != stacked) {
             previousStacked = stacked

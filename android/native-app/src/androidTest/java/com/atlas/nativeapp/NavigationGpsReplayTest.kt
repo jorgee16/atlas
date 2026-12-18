@@ -1649,8 +1649,12 @@ class NavigationGpsReplayTest {
         }
         assertTrue("Route preview must identify confirmed pricing: $visibleText",visibleText.contains("confirmed"))
         assertTrue("Expanded preview must expose the paid alternative",visibleText.contains("Alternative"))
-        assertTrue("Expanded preview must expose the avoidance alternative with honest confidence",
-            visibleText.contains("No tolls")||visibleText.contains("Avoid tolls"))
+        val options=RouteChoices.previewOptions(appModel.updates.value.routeOptions)
+        val avoidance=options.single { !it.optBoolean("hasTolls") }
+        val expectedLabel=if(RouteChoices.verifiedFree(avoidance)) "No tolls" else "Option 3"
+        assertTrue("Expanded preview must expose the third route without inventing a zero fare",
+            options.size==3 && options.last()===avoidance && visibleText.contains(expectedLabel))
+        assertFalse(visibleText.contains("Avoid tolls"))
         File(output,"a5-preview-text.txt").writeText(visibleText)
         File(output,"a5-preview-route.json").writeText(route.toString(2))
         capture(s,"a5-exact-route-preview")

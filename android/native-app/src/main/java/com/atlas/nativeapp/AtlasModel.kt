@@ -294,13 +294,29 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
     fun select(place: JSONObject) {
         stop()
         val item = JSONObject(place.toString()).apply { if (!has("id")) put("id", "pin:${getDouble("lat")},${getDouble("lon")}") }
-        val recent = recents().filter { it.optString("id") != item.optString("id") }.toMutableList().apply { add(0, item) }.take(20)
-        prefs.edit().putString("recents", JSONArray(recent).toString()).apply()
+        if (hasRecentName(item)) {
+            val recent = listOf(item) + recents().filterNot { sameBookmark(it, item) }
+            prefs.edit().putString("recents", JSONArray(recent.take(20)).toString()).apply()
+        }
         state.update { it.copy(destination = item, tab = "Navigation", results = emptyList(), route = null,
             routeOptions = emptyList(), guidance = null, arrived = false, journeys = emptyList(), journey = null, journeyLeg = -1) }
     }
     fun clearDestination() = endNavigation()
-    fun recents(): List<JSONObject> = storedArray("recents")
+    private fun hasRecentName(place: JSONObject): Boolean {
+        val name = place.optString("name").trim()
+        return name.isNotEmpty() && !name.equals("Selected pin", true) &&
+            !name.equals("Selected location", true) && !name.equals("Map pin", true)
+    }
+    fun recents(): List<JSONObject> {
+        val recent = storedArray("recents")
+        if (recent.isEmpty()) return recent
+        val saved = bookmarks().filter { hasRecentName(it) }.associateBy { it.optString("id") }
+        return recent.mapNotNull { item ->
+            val id = item.optString("id")
+            val named = if (id.startsWith("pin:")) saved[id] else null
+            named ?: item.takeIf { hasRecentName(it) }
+        }
+    }
     fun origin(point: Coordinate?,label:String="") {
         invalidateRoute()
         state.update { it.copy(origin=point,originLabel=if(point==null) "" else label) }
@@ -456,7 +472,7 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
                         snapshot.walking, snapshot.avoidTolls, 0.0, vehicleClass, routingHeading))
                     core.remember(0)
                     primary.put("key",0)
-                        .put("label",if(!primary.optBoolean("hasTolls")) RouteChoices.freeRouteName(primary) else "Recommended")
+                        .put("label",RouteChoices.optionLabel(primary,0))
                         .put("avoidTolls",snapshot.avoidTolls)
                     val choices = mutableListOf(primary)
                     // Let queued GPS filtering run between native searches.
@@ -517,7 +533,7 @@ class AtlasModel(application: Application) : AndroidViewModel(application) {
                         }
                         if(!snapshot.avoidTolls) {
                             candidate(true)?.takeIf { !it.optBoolean("hasTolls") }
-                                ?.let { addChoice(it,RouteChoices.freeRouteName(it),true) }
+                                ?.let { addChoice(it,RouteChoices.optionLabel(it,choices.size),true) }
                         }
                     }
                     // Presentation order never changes native saved-route keys.
