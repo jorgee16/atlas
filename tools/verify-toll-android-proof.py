@@ -73,9 +73,12 @@ for case in cases:
                 raise ValueError('Incorrect reviewed approach/ticket quote: '+case['id'])
             if case['id'].startswith('a1-'):
                 parts=case['id'].split('-')
-                charge='brisa-published:'+parts[2]+':'+parts[3] if case['id'].startswith('a1-network-') else 'brisa-published:0117:0122'
-                if [v['chargeId'] for v in after['tollRoads']]!=[charge]:
-                    raise ValueError('The A1 ticket must follow its actual mapped entry/exit')
+                entry, exit_id = parts[2:4] if case['id'].startswith('a1-network-') else ('0117', '0122')
+                expected_ids = [f'brisa-published:{entry}:{exit_id}']
+                if entry == '0118' and exit_id in {'0134','0112','0113','0114','0115','0116','0117'}:
+                    expected_ids = ['brisa-published:0118:0119', f'brisa-published:0119:{exit_id}']
+                if [v['chargeId'] for v in after['tollRoads']] != expected_ids:
+                    raise ValueError('Incorrect A1 ticket sequence: '+case['id'])
         elif expected['expectedPricing']=='incomplete':
             if after['tollPricing']=='exact' or after.get('tollPricingReason')!='unreviewed_edge':
                 raise ValueError('A known A1 graph/source gap was incorrectly confirmed: '+case['id'])

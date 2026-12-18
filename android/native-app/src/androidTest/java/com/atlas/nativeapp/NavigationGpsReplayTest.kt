@@ -161,7 +161,7 @@ class NavigationGpsReplayTest {
             .put("heading",heading).put("truthHeading",truthHeading).put("bearingAccuracy",bearingAccuracy).put("phase",phase).toString())
         return fixTime
     }
-    private fun confirmedStartFix(point:Coordinate,guidance:Boolean=false) {
+    private fun confirmedStartFix(point:Coordinate,guidance:Boolean=false,requireStop:Boolean=false) {
         // Android can drop the first mock fix during Activity/Service handoff.
         // Confirm delivery and JNI pairing rather than sleeping and sampling
         // a baseline that still belongs to the previous position/travel mode.
@@ -172,6 +172,7 @@ class NavigationGpsReplayTest {
                 val state=model!!.updates.value
                 val actual=state.fix
                 if(actual!=null && actual.time>=sent && distance(actual.point,point)<.2 &&
+                    (!requireStop || (actual.motionConfirmed==false && actual.speed==0.0 && actual.providerSpeed==0.0)) &&
                     (!guidance || state.guidance?.optDouble("gpsFixTime",-1.0)==actual.time))return
                 SystemClock.sleep(100)
             }
@@ -378,7 +379,12 @@ class NavigationGpsReplayTest {
         val began=SystemClock.elapsedRealtimeNanos()/1e9
         phase=if(walking)"walk-plan" else "drive-plan"
         onMain(s) { model!!.endNavigation();model!!.voice=false;model!!.mode(if(walking)"walk" else "drive") }
-        confirmedStartFix(from)
+        // The native filter retains motion for four seconds after a moving fix.
+        // Confirm a stop at the old position before relocating the mock provider.
+        model!!.updates.value.fix?.takeIf { it.motionConfirmed==true || it.speed>0.0 }?.let {
+            confirmedStartFix(it.point,requireStop=true)
+        }
+        confirmedStartFix(from,requireStop=true)
         onMain(s) {
             model!!.select(JSONObject().put("id","replay-destination").put("name","GPS replay destination")
                 .put("lat",to.lat).put("lon",to.lon))
@@ -1337,13 +1343,22 @@ class NavigationGpsReplayTest {
                                 assertEquals(if(row[0].startsWith("a5-oeiras-i-"))"brisa:0504" else "brisa:0502",
                                     charges.getJSONObject(0).getString("chargeId"))
                             } else if(row[0].startsWith("a1-")) {
-                                assertEquals(1,charges.length())
-                                val pair=if(row[0].startsWith("a1-network-"))row[0].split('-').let { "${it[2]}:${it[3]}" } else "0117:0122"
-                                assertEquals("brisa-published:$pair",charges.getJSONObject(0).getString("chargeId"))
-                                val charge=charges.getJSONObject(0)
-                                assertTrue(charge.getString("entryName").isNotBlank())
-                                assertTrue(charge.getString("exitName").isNotBlank())
-                                assertEquals(charge.getString("entryName")+" → "+charge.getString("exitName"),charge.getString("name"))
+                                val parts=row[0].split('-')
+                                val network=row[0].startsWith("a1-network-")
+                                val entry=if(network) parts[2] else "0117"
+                                val exit=if(network) parts[3] else "0122"
+                                // Match the two ordered journeys in verify-real-toll-matrix.py.
+                                val expected=if(entry=="0118" && exit in setOf("0134","0112","0113","0114","0115","0116","0117"))
+                                    listOf("brisa-published:0118:0119","brisa-published:0119:$exit")
+                                else listOf("brisa-published:$entry:$exit")
+                                val ids=(0 until charges.length()).map { charges.getJSONObject(it).getString("chargeId") }
+                                assertEquals(row[0],expected,ids)
+                                for(i in 0 until charges.length()) {
+                                    val charge=charges.getJSONObject(i)
+                                    assertTrue(row[0],charge.getString("entryName").isNotBlank())
+                                    assertTrue(row[0],charge.getString("exitName").isNotBlank())
+                                    assertEquals(row[0],charge.getString("entryName")+" → "+charge.getString("exitName"),charge.getString("name"))
+                                }
                                 assertTrue(after.getBoolean("tollFreeVerified").not())
                             } else {
                                 assertEquals("One physical plaza, independent of lane",1,charges.length())
