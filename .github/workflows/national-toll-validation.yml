@@ -1,5 +1,13 @@
 name: National toll validation
 on:
+  workflow_call:
+    secrets:
+      R2_ACCOUNT_ID:
+        required: true
+      R2_ACCESS_KEY_ID:
+        required: true
+      R2_SECRET_ACCESS_KEY:
+        required: true
   workflow_dispatch:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -16,6 +24,11 @@ on:
       - 'tools/audit-national-toll-identity.py'
       - 'tools/verify-national-toll-random.py'
       - 'tools/verify-real-toll-matrix.py'
+      - 'tools/ticket_connections.py'
+      - 'tools/test_ticket_connections.py'
+      - 'tools/audit-ticket-connectivity.py'
+      - 'tools/test_ticket_connectivity.py'
+      - 'native/src/toll_quote_cli.cpp'
       - '.github/workflows/national-toll-validation.yml'
 concurrency:
   group: national-toll-${{ github.event.pull_request.number || github.ref }}
@@ -71,6 +84,29 @@ jobs:
           else
             exit 1
           fi
+      - name: Check four-class ticket tables and probe directed network connections
+        run: |
+          set -euo pipefail
+          python3 tools/test_ticket_connectivity.py
+          python3 tools/test_ticket_connections.py
+          assets=android/native-app/src/main/assets
+          python3 tools/audit-ticket-connectivity.py "$assets" > national-toll/connectivity.json
+          python3 tools/ticket_connections.py "$assets" \
+            "$assets/toll-bindings/Portugal/mainland.csv" "$assets/toll-fares/Portugal.csv" \
+            tools/toll-binding-config/portugal-a9-section-fares.json \
+            --graph .native-gps-routing --binary /tmp/atlas-national-toll/atlas_toll_quote \
+            > national-toll/cross-network-diagnostics.json
+          python3 - <<'PY'
+          import json, os
+          with open('national-toll/cross-network-diagnostics.json') as f:
+              audit = json.load(f)
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              print('### Directed ticket diagnostics', file=summary)
+              print(len(audit['probes']), 'probes,', len(audit['ambiguousPairs']), 'ambiguous pairs deferred.', file=summary)
+              print('No automatic promotion of fares.', file=summary)
+              for status, count in sorted(audit['routing']['counts'].items()):
+                  print('-', status, count, file=summary)
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:

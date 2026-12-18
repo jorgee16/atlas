@@ -122,6 +122,25 @@ jobs:
           PYLEVEL
             then level=focused; fi
           fi
+          # A dedicated single-commit host audit cannot contain app, routing,
+          # pricing, graph or catalog edits. Merges and release requests stay full.
+          if [[ "$EVENT" == push && "$MESSAGE" == '[toll-probe] '* && "$MESSAGE" != *'[atlas-release]'* &&
+                "$MESSAGE" != *'[full-gps-replay]'* && "$MESSAGE" != *'[publish-'* &&
+                "$(git show -s --format=%P HEAD)" == "$BEFORE" && -n "$BEFORE" ]]; then
+            if python3 - "$BEFORE" <<'PYPROBE'
+          import subprocess, sys
+          allowed = {'native/src/toll_quote_cli.cpp', 'tools/ticket_connections.py',
+                     'tools/test_ticket_connections.py', 'tools/audit-ticket-connectivity.py',
+                     'tools/test_ticket_connectivity.py', '.github/workflows/national-toll-validation.yml'}
+          # Only this rollout can also introduce the scope selector itself.
+          if sys.argv[1] == '2034bafb9474f6c23a913ac024e8cd6026fcffff':
+              allowed.add('.github/workflows/native-android.yml')
+          diff = subprocess.check_output(['git', 'diff', '--no-renames', '--name-only', '-z', sys.argv[1], 'HEAD'])
+          paths = set(filter(None, diff.decode().split(chr(0))))
+          sys.exit(0 if paths and paths <= allowed else 1)
+          PYPROBE
+            then level=toll-probe; fi
+          fi
           echo "value=$level" >> "$GITHUB_OUTPUT"
           echo "Atlas validation: $level" >> "$GITHUB_STEP_SUMMARY"
       - id: scope
@@ -224,9 +243,18 @@ jobs:
             replay-analysis-input/ui-preview/gps-replay/*summary.json
           if-no-files-found: warn
 
+  ticket-probe:
+    needs: evidence-scope
+    if: ${{ needs.evidence-scope.outputs.validation_level == 'toll-probe' }}
+    uses: ./.github/workflows/national-toll-validation.yml
+    secrets:
+      R2_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_R2_ACCOUNT_ID || secrets.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID || secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY || secrets.R2_SECRET_ACCESS_KEY }}
+
   android:
     needs: evidence-scope
-    if: ${{ needs.evidence-scope.outputs.review_only != 'true' }}
+    if: ${{ needs.evidence-scope.outputs.review_only != 'true' && needs.evidence-scope.outputs.validation_level != 'toll-probe' }}
     # Fast, high-signal gate: ordinary Android instrumentation and the focused
     # GPS/camera smoke. Full-trip replay runs concurrently in its own job on
     # explicit validation/release requests; it must never serialize this gate.

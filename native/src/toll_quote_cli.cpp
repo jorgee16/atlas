@@ -1,6 +1,7 @@
 #include "atlas/core.hpp"
 #include "atlas/toll_crossings.hpp"
 #include <fstream>
+#include <algorithm>
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
@@ -8,11 +9,12 @@ std::string read(const char*path){std::ifstream f(path);if(!f)throw std::runtime
 std::vector<std::string> fields(const std::string &line){std::vector<std::string> c;std::istringstream in(line);std::string s;while(std::getline(in,s,';'))c.push_back(s);return c;}
 int main(int argc,char**argv){try{
  if(argc<9||argc>11)throw std::runtime_error("graph country road-prices fixed-prices bindings actual-digests cases ticket-prices [--strict-local] [--sample] required");
- bool classifyLocal=true,sample=false;
+ bool classifyLocal=true,sample=false,probe=false;
  for(int i=9;i<argc;++i) {
    const std::string flag=argv[i];
    if(flag=="--strict-local")classifyLocal=false;
    else if(flag=="--sample")sample=true;
+   else if(flag=="--ticket-probe")probe=true;
    else throw std::runtime_error("Unknown audit flag");
  }
  atlas::Graph graph(argv[1]);auto road=atlas::TollTariffs::parse(read(argv[3]),argv[2]);auto fixed=atlas::TollTariffs::parse(read(argv[4]),argv[2]);
@@ -22,6 +24,47 @@ int main(int argc,char**argv){try{
  while(std::getline(hashes,line)){auto c=fields(line);if(c.size()!=2)throw std::runtime_error("Bad actual digest row");actual[c[0]]=c[1];}
  std::istringstream cases(read(argv[7]));std::getline(cases,line);bool comma=false;std::cout<<'[';
  while(std::getline(cases,line)){
+   // Separate host-only audit. Use actual graph endpoints, never guess a
+   // junction from a coordinate or force the router onto a ticket network.
+   if(probe){
+     auto c=fields(line);
+     if(c.size()!=3)throw std::runtime_error("Invalid ticket probe");
+     auto start=std::stoul(c[1]),goal=std::stoul(c[2]);
+     if(start>=graph.nodeCount()||goal>=graph.nodeCount())throw std::runtime_error("Invalid graph node");
+     auto trip=atlas::route(graph,start,goal);
+     if(comma)std::cout<<',';
+     comma=true;
+     std::cout<<"{\"id\":"<<atlas::jsonString(c[0]);
+     if(!trip){std::cout<<",\"unroutable\":true}";continue;}
+     std::vector<atlas::TollEdgeTraversal> legs;
+     for(const auto &leg:trip->legs){
+       auto length=graph.edge(leg.edge).distanceDm/10.;
+       legs.push_back({leg.edge,leg.from,leg.to,std::clamp(length-leg.distance,0.,length),
+                       length,leg.road.ref,(leg.road.flags&4)!=0});
+     }
+     auto proof=matcher.match(actual,argv[2],legs,nullptr,&graph);
+     if(!proof)throw std::runtime_error("Invalid directed graph proof");
+     std::cout<<",\"events\":[";
+     for(size_t i=0;i<proof->chargeIds.size();++i){
+       if(i)std::cout<<',';
+       std::cout<<atlas::jsonString(proof->chargeIds[i]);
+     }
+     std::cout<<"],\"gaps\":[";
+     std::size_t missing=0;
+     for(const auto &leg:legs){
+       if(missing==proof->unreviewedEdges.size()||leg.edge!=proof->unreviewedEdges[missing])continue;
+       if(missing++)std::cout<<',';
+       std::cout<<'['<<leg.edge<<','<<atlas::jsonString(leg.road)<<']';
+     }
+     if(missing!=proof->unreviewedEdges.size())throw std::runtime_error("Gap outside route");
+     std::cout<<"],\"edges\":[";
+     for(size_t i=0;i<legs.size();++i){
+       if(i)std::cout<<',';
+       std::cout<<'['<<legs[i].edge<<','<<graph.edge(legs[i].edge).distanceDm<<']';
+     }
+     std::cout<<"],\"accessComplete\":"<<(proof->accessCrossingsComplete?"true":"false")<<'}';
+     continue;
+   }
    auto c=fields(line);if(c.size()!=8)throw std::runtime_error("Bad real-route proof case");
    atlas::RouteOptions op;op.tariffs=&road;op.tariffCountry=argv[2];op.vehicleClass=std::stoi(c[5]);
    auto route=atlas::routeFromPosition(graph,{std::stod(c[1]),std::stod(c[2])},{std::stod(c[3]),std::stod(c[4])},op,std::nullopt);
