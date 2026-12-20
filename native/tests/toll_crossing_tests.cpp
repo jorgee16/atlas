@@ -25,6 +25,23 @@ int main(){try{
  check(!portugal_local_policy::eligibleRoad(local,numbered,false),"numbered road excluded");
  auto destination=municipal;destination.destination="A5";
  check(!portugal_local_policy::eligibleRoad(local,destination,false),"destination connector excluded");
+ {
+   auto regional=local;regional.attributes=4u<<24;
+   Road road;road.ref="EM 542-1";
+   check(portugal_local_policy::eligiblePublicRoad(regional,road,false),"numbered municipal road");
+   check(!portugal_local_policy::eligiblePublicRoad(regional,road,true),"open ticket on public road");
+   for(const auto ref:{"EN ","EN 1;IP 1","A 1","EM 2-","IC 2","EN 1--3","CM 12345",""}) {
+     road.ref=ref;
+     check(!portugal_local_policy::eligiblePublicRoad(regional,road,false),"ambiguous road reference");
+   }
+   road.ref="EN 125";
+   for(unsigned flag:{2u,4u,6u,8u}) {
+     road.flags=flag;
+     check(!portugal_local_policy::eligiblePublicRoad(regional,road,false),"road risk flag");
+   }
+   road.flags=0;regional.attributes=1u<<24;
+   check(!portugal_local_policy::eligiblePublicRoad(regional,road,false),"motorway with stale reference");
+ }
  auto longEdge=local;longEdge.distanceDm=5001;
  check(!portugal_local_policy::eligibleRoad(longEdge,municipal,false),"long edge excluded");
  auto walking=local;walking.geometry=0x40000000u;
@@ -36,6 +53,41 @@ int main(){try{
        "independent candidate exclusion for residential fixture");
  TollGraphDigests graph;
  for(const auto &name:{"nodes.bin","edges.bin","geometry.bin","roads.bin","strings.bin","restrictions.bin","spatial-index.bin"})graph[name]=std::string(64,'a');
+ {
+   std::string header="# country=Testland\n# reviewed=true\n";
+   for(const auto &[file,hash]:graph)header+="# graph."+file+"="+hash+"\n";
+   const std::string rows=
+     "kind;edge;from;to;offsetMeters;edgeLengthMeters;chargeId\n"
+     "coverage;1;;;;;\ncoverage;2;;;;;\ncoverage;3;;;;;\n"
+     "crossing;1;10;20;5;10;entry:local:west\n"
+     "crossing;3;30;40;0;10;exit:matrix:02\n"
+     "network;1;10;20;5;10;local\n";
+   const std::string alias="# throughStation.local:west=matrix:01\n";
+   const std::string span="network;2;20;30;0;10;matrix\n";
+   const std::vector<TollEdgeTraversal> path={{1,10,20,0,10,"",true},
+     {2,20,30,0,10,"",true},{3,30,40,0,10,"",false}};
+   auto through=[&](std::string prefix,std::string intervals){
+     return TollCrossingMatcher::parse(header+prefix+rows+intervals).match(graph,"Testland",path);
+   };
+   auto ticket=through(alias,span);
+   check(ticket&&ticket->ticketCoverageComplete&&ticket->chargeIds.front()=="entry:local:west"&&
+      ticket->fareTicketIds==std::vector<std::string>{"entry:matrix:01","exit:matrix:02"},"directed through ticket");
+   check(!through("",span)->ticketCoverageComplete,"no automatic network equivalence");
+   check(!through(alias,"network;2;20;30;0.1;10;matrix\n")->ticketCoverageComplete,"uncovered decimetre");
+   check(!through(alias,"network;2;20;30;0;3;third\nnetwork;2;20;30;3;10;matrix\n")->ticketCoverageComplete,"third network");
+   check(!through(alias,"")->ticketCoverageComplete,"covered road without a network span");
+   auto transit=rows+span+"network;3;30;40;0;4;local\n";
+   transit.replace(transit.find("0;10;exit:matrix:02"),19,"4;10;exit:local:east");
+   const std::string permission="# throughCorridor.1=local;matrix;2\n";
+   check(!TollCrossingMatcher::parse(header+transit).match(graph,"Testland",path)->ticketCoverageComplete,
+         "unreviewed transit rejected");
+   check(TollCrossingMatcher::parse(header+permission+transit).match(graph,"Testland",path)->ticketCoverageComplete,
+         "reviewed connector sequence accepted");
+   rejects([&]{TollCrossingMatcher::parse(header+"# throughCorridor.1=local;matrix;2,2\n"+transit);});
+   rejects([&]{through(alias+"# throughStation.local:east=matrix:01\n",span);});
+   check(!TollCrossingMatcher::parse(header+alias+rows+span).match(graph,"Testland",
+      {{1,10,20,6,10,"",true},path[1],path[2]})->ticketCoverageComplete,"start inside through ticket");
+ }
  const std::vector<TollChargeBinding> bindings={{7,1,2,30,"gate:1",100},{7,1,2,70,"gate:2",100},{8,2,1,20,"gate:1",100}};
  TollCrossingMatcher matcher(graph,"Testland",{7,8},bindings,true);
  auto q=matcher.match(graph,"Testland",{{7,1,2,0,100,"T1",true}});

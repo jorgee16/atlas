@@ -34,9 +34,12 @@ struct TollNetworkBinding {
 };
 struct TollCrossingSequence {
   std::vector<std::string> chargeIds;
+  // Physical IDs remain intact for access checks. Only the fare lookup may
+  // use a published station alias after a continuous network transition.
+  std::vector<std::string> fareTicketIds;
   std::vector<uint32_t> unreviewedEdges;
   std::vector<uint32_t> automaticLocalEdges;
-  std::unordered_set<std::string> networks;
+  std::unordered_set<std::string> networks, transitNetworks;
   bool complete=false;
   bool ticketCoverageComplete=true;
   bool accessCrossingsComplete=true;
@@ -64,6 +67,12 @@ private:
   std::unordered_map<uint32_t,std::vector<TollChargeBinding>> bindings_;
   std::unordered_map<uint32_t,std::vector<TollNetworkBinding>> networks_;
   std::unordered_map<std::string,std::string> accessRequirements_;
+  std::unordered_map<std::string,std::string> throughStations_;
+  struct ThroughCorridor {
+    std::string outer, inner;
+    std::vector<uint32_t> edges;
+  };
+  std::vector<ThroughCorridor> throughCorridors_;
   bool reviewed_=false;
 };
 bool applyFixedTollCharges(const Graph &graph,Route &route,const TollTariffs &prices,

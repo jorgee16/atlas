@@ -82,15 +82,39 @@ def plan(config, binding, tariff):
                                    expected=['entry:'+first,'exit:'+last]))
     if not probes or len({p['id'] for p in probes}) != len(probes):
         raise ValueError('Empty or ambiguous probe list')
-    return dict(diagnosticOnly=True, checkedPublishedPairs=len(checked),
+    return dict(diagnosticOnly=True, publishedNetwork=published, checkedPublishedPairs=len(checked),
                 aliases={k:sorted(v) for k,v in labels.items()},
                 ambiguousPairs=deferred, probes=probes)
+
+
+def published_plan(network, binding, tariff):
+    """One deterministic directed lane pair for each distinct published pair."""
+    gates = defaultdict(list)
+    for kind,edge,start,end,_,_,event in rows(binding):
+        if kind == 'crossing' and event.startswith(('entry:', 'exit:')):
+            role,net,station = event.split(':')
+            if net == network:
+                gates[role,station].append((int(edge), int(start if role=='entry' else end)))
+    probes = []
+    for net,a,b,*_ in rows(tariff):
+        if net != network or a == b or not gates['entry',a] or not gates['exit',b]:
+            continue
+        u,v = min(gates['entry',a]),min(gates['exit',b])
+        probes.append(dict(id=f'{a}-{b}-{u[0]}-{v[0]}',start=u[1],goal=v[1],
+                           endpoints=[u[0],v[0]],
+                           expected=[f'entry:{net}:{a}',f'exit:{net}:{b}']))
+    return dict(publishedNetwork=network,probes=probes)
 
 
 def corridor(binding, probes, results):
     # Check every metre between the two directed events. A junction with
     # missing intervals must remain open even if the fare table has a price.
     spans, offsets = defaultdict(list), {}
+    connectors = set()
+    for line in binding.read_text().splitlines():
+        if line.startswith('# throughCorridor.'):
+            outer,inner,edges = line.split('=',1)[1].split(';')
+            connectors.add((outer,inner,tuple(map(int,edges.split(',')))))
     for kind,edge,_,_,a,b,name in rows(binding):
         if kind == 'network':
             spans[int(edge)].append((Decimal(a),Decimal(b),name))
@@ -115,7 +139,7 @@ def corridor(binding, probes, results):
         first, last = path[0][0],path[-1][0]
         result['actualEndpoints'] = [first,last]
         networks = [event.split(':')[1] for event in p['expected']]
-        sequence, missing = [], []
+        sequence, missing, foreign = [], [], []
         for i,(edge,dm) in enumerate(path):
             start = offsets[first,p['expected'][0]] if i==0 else Decimal(0)
             end = offsets[last,p['expected'][1]] if i==len(path)-1 else Decimal(dm)/10
@@ -134,12 +158,38 @@ def corridor(binding, probes, results):
                     missing.append(edge)
                 if not sequence or sequence[-1]!=name:
                     sequence.append(name)
+                if name != networks[0]:
+                    foreign.append(edge)
                 cursor=b
             if cursor!=end:
                 missing.append(edge)
         result['missingIntervals'] = sorted(set(missing))
         result['networks'] = sequence
-        result['continuous'] = not missing and sequence==networks and result['accessComplete']
+        if networks[0] == networks[1]:
+            linked = sequence == networks[:1] or (
+                len(sequence)==3 and sequence[::2]==networks and
+                (networks[0],sequence[1],tuple(foreign)) in connectors)
+        else:
+            linked = sequence == networks
+        result['continuous'] = not missing and linked and result['accessComplete']
+
+
+def check_quotes(audit, tariff, results):
+    """Compare every native through quote with its directed four-class source row."""
+    prices = {(a,b): [int(Decimal(value)*100) for value in values]
+              for net,a,b,*values in rows(tariff) if net == audit['publishedNetwork']}
+    for result in results:
+        if result.get('unroutable'):
+            continue
+        cents = result['classCents']
+        if cents == [None]*4:
+            continue
+        if result.get('continuous') is not True or result['gaps']:
+            raise ValueError(f"Quote without continuous ticket evidence: {result['id']}")
+        a,b,_,_ = result['id'].split('-')
+        if prices[a,b] != cents:
+            raise ValueError(f"Native quote differs from published fares: {result['id']}")
+        result['priceVerified'] = True
 
 
 def analyse(probes, results):
@@ -162,6 +212,8 @@ def analyse(probes, results):
         elif not result['continuous']:
             state = 'network_discontinuity'
             gaps.update(set(result.get('missingIntervals', [])))
+        elif result.get('priceVerified'):
+            state = 'verified_four_classes'
         else:
             state = 'requires_price_proof'
         counts[state] += 1
@@ -196,6 +248,7 @@ def probe(plan, graph, binary, assets, binding, tariff):
             check=True,stdout=subprocess.PIPE)
         results = json.loads(result.stdout)
         corridor(binding,{p['id']:p for p in plan['probes']},results)
+        check_quotes(plan,tariff,results)
         return analyse(plan['probes'],results)
 
 
@@ -205,10 +258,13 @@ if __name__ == '__main__':
         parser.add_argument(name,type=Path)
     parser.add_argument('--graph',type=Path)
     parser.add_argument('--binary',type=Path)
+    parser.add_argument('--published-pairs',action='store_true')
     args = parser.parse_args()
     if bool(args.graph) != bool(args.binary):
         parser.error('Supply both --graph and --binary')
     audit = plan(json.loads(args.config.read_text()),args.binding,args.tariff)
+    if args.published_pairs:
+        audit = published_plan(audit['publishedNetwork'],args.binding,args.tariff)
     if args.graph:
         audit['routing'] = probe(audit,args.graph,args.binary,args.assets,args.binding,args.tariff)
     print(json.dumps(audit,indent=2))

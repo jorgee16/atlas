@@ -4,6 +4,17 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class NavigationCameraBehaviorTest {
+    @Test fun drivePlanViewportChangeDoesNotSnapToNewRouteBearing() {
+        val current=359.6586505481547
+        val target=282.237008374
+        val start=NavigationCameraBehavior.framingBearing(true,true,current,target)
+        assertEquals(current,start,0.0)
+        val delta=NavigationCameraBehavior.rotationDelta(target-start,2.8,.108771)
+        assertTrue(delta<0 && delta > -48.0)
+        assertEquals(0.0,NavigationCameraBehavior.framingBearing(true,false,current,target),0.0)
+        assertEquals(target,NavigationCameraBehavior.framingBearing(false,true,current,target),0.0)
+    }
+
     @Test fun easedCameraSettlesInsteadOfSchedulingAnIdleLoop() {
         // Small final errors produced eased increments below the old update
         // thresholds, although the scheduler still considered them unsettled.

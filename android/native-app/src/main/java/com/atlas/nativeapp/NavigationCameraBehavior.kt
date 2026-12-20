@@ -4,6 +4,13 @@ import kotlin.math.abs
 
 /** Heading-up guidance uses a forward pointing car; the MAP rotates, not the vehicle. */
 internal object NavigationCameraBehavior {
+    fun framingBearing(navigating: Boolean, headingUp: Boolean,
+                       current: Double, travel: Double): Double = when {
+        !headingUp -> 0.0
+        navigating && current.isFinite() -> current
+        else -> travel
+    }
+
     fun cursorAngle(navigating: Boolean, follow: Boolean, headingUp: Boolean,
                     travelBearing: Double, mapBearing: Double): Double =
         if (navigating && follow && headingUp) 0.0

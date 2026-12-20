@@ -765,6 +765,27 @@ inline bool eligibleRoad(const Edge &edge,const Road &road,bool networkOpen) {
     !road.name.empty() && road.ref.empty() && road.destination.empty() &&
     edge.distanceDm>0 && edge.distanceDm<=maxEdgeMeters*10;
 }
+// Numbered mainland public roads only. The caller must additionally prove
+// clearance from every retained booth and the motorway/link/toll risk index.
+// Reject mixed references (including concurrent IC/IP/A segments).
+inline bool eligiblePublicRoad(const Edge &edge,const Road &road,bool networkOpen) {
+  const auto cls=(edge.attributes>>24)&0x7fU;
+  if(networkOpen||!edge.allows(Profile::drive)||cls<3||cls>5||road.flags>1||
+     !edge.distanceDm||edge.distanceDm>maxEdgeMeters*10||!road.destination.empty())return false;
+  const auto &ref=road.ref;
+  if(ref.size()<3||ref.size()>12)return false;
+  const auto prefix=ref.substr(0,2);
+  if(prefix!="EN"&&prefix!="ER"&&prefix!="EM"&&prefix!="CM")return false;
+  const size_t start=ref[2]==' '?3:2;
+  bool suffix=false;
+  unsigned digits=0;
+  for(size_t i=start;i<ref.size();++i) {
+    if(ref[i]=='-'&&!suffix&&digits) {suffix=true;digits=0;}
+    else if(ref[i]>='0'&&ref[i]<='9'&&digits<4)++digits;
+    else return false;
+  }
+  return digits>0;
+}
 inline bool clearOfCollections(Point source,double lengthMeters) {
   if(!valid(source)||!std::isfinite(lengthMeters)||lengthMeters<=0||lengthMeters>maxEdgeMeters)return false;
   const auto radius=lengthMeters+clearanceMeters+10.;

@@ -466,7 +466,10 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
             NavigationCameraState.Mode.FOLLOWING -> {
                 val fix=s.fix ?: return
                 val target=lastRenderedMarker ?: fix.point
-                val bearing=if(headingUp)travelHeading(s,fix) else 0.0
+                // Reframe immediately, but let the navigation frame clock own yaw.
+                // A new route or HUD inset can arrive while the car is stopped.
+                val bearing=NavigationCameraBehavior.framingBearing(
+                    s.navigating,headingUp,ready.cameraPosition.bearing,travelHeading(s,fix))
                 val framing = desiredFraming(s)
                 ready.cancelTransitions()
                 ready.moveCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder()

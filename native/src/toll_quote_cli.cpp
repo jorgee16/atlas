@@ -1,6 +1,7 @@
 #include "atlas/core.hpp"
 #include "atlas/toll_crossings.hpp"
 #include <fstream>
+#include <cmath>
 #include <algorithm>
 #include <iostream>
 #include <sstream>
@@ -44,6 +45,19 @@ int main(int argc,char**argv){try{
      }
      auto proof=matcher.match(actual,argv[2],legs,nullptr,&graph);
      if(!proof)throw std::runtime_error("Invalid directed graph proof");
+     // Use the production pricing path. A connected pair alone is not a quote.
+     std::cout<<",\"classCents\":[";
+     for(int vehicle=1;vehicle<=4;++vehicle){
+       if(vehicle>1)std::cout<<',';
+       auto priced=*trip;
+       priced.tollCountry=argv[2];
+       priced.tollVehicleClass=vehicle;
+       if(atlas::applyTollCharges(graph,priced,&fixed,&fares,matcher,actual)&&
+          priced.tollPriceComplete&&priced.tollPriceExact&&priced.tollFractionDigits==2)
+         std::cout<<std::llround(priced.tollEuros*100);
+       else std::cout<<"null";
+     }
+     std::cout<<']';
      std::cout<<",\"events\":[";
      for(size_t i=0;i<proof->chargeIds.size();++i){
        if(i)std::cout<<',';

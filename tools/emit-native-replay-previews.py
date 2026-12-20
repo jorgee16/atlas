@@ -45,13 +45,13 @@ for name in preferred:
         continue
     target=root/(name+'-preview.jpg')
     subprocess.run(['ffmpeg','-loglevel','error','-y','-i',str(source),
-        '-vf','scale=1080:-1' if name.startswith(('lisbon-','sintra-','a5-','cril-','09-','10-')) else 'scale=480:-1','-q:v','2' if name.startswith(('lisbon-','sintra-','a5-','cril-','09-','10-')) else '7',str(target)],check=True)
+        '-vf','scale=1080:-1' if name.startswith(('lisbon-','sintra-','a5-','cril-','09-','10-')) else 'scale=480:-1','-threads:v','1','-q:v','2' if name.startswith(('lisbon-','sintra-','a5-','cril-','09-','10-')) else '7',str(target)],check=True)
     emit(name,target)
 # Sample the actual driving recording, including approach/circulation/exit.
 movies=sorted(movies_root.glob('segment-*.mp4'))
 for number,movie in enumerate(movies,1):
     result=subprocess.run(['ffmpeg','-loglevel','error','-y','-i',str(movie),
-        '-vf','fps=1/30,scale=480:-1','-frames:v','6','-q:v','7',str(root/f'video-{number}-%02d.jpg')])
+        '-vf','fps=1/30,scale=480:-1','-frames:v','6','-threads:v','1','-q:v','7',str(root/f'video-{number}-%02d.jpg')])
     if result.returncode:
         print('ATLAS_VIDEO_DECODE_FAILURE '+str(movie),flush=True)
 for target in sorted(root.glob('video-*.jpg')):

@@ -2,7 +2,7 @@ import unittest
 from decimal import Decimal
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from ticket_connections import plan, analyse, crosswalk, corridor
+from ticket_connections import plan, analyse, crosswalk, corridor, check_quotes
 
 
 class ConnectionTests(unittest.TestCase):
@@ -63,6 +63,19 @@ class ConnectionTests(unittest.TestCase):
         fares['matrix','01','03']=tuple(map(Decimal,'1235'))
         with self.assertRaises(ValueError):
             crosswalk(self.config,fares)
+
+    def test_four_class_native_proof(self):
+        with TemporaryDirectory() as tmp:
+            t=Path(tmp)/'tariff'
+            t.write_text('columns\nmatrix;01;02;1.20;2;3;4.05\n')
+            row=dict(id='01-02-9-10', continuous=True, gaps=[], classCents=[120,200,300,405])
+            audit=dict(publishedNetwork='matrix')
+            check_quotes(audit,t,[row])
+            self.assertTrue(row['priceVerified'])
+            for change in (dict(continuous=False),dict(gaps=[[1,'A 1']]),
+                           dict(classCents=[120,200,300,406]),dict(classCents=[120,None,300,405])):
+                with self.assertRaises(ValueError):
+                    check_quotes(audit,t,[dict(row,**change)])
 
     def test_intermediate_event_and_repeated_gap(self):
         probes=[dict(id=str(i),expected=['entry','exit']) for i in range(3)]

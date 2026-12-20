@@ -63,6 +63,26 @@ std::optional<TollCrossingSequence> TollCrossingMatcher::match(const TollGraphDi
   TollCrossingSequence result;result.complete=true;
   std::optional<uint32_t> previous;
   std::optional<std::string> openNetwork;
+  std::string firstSpan, lastSpan;
+  bool interrupted=false, returned=false;
+  std::vector<uint32_t> foreignEdges;
+  // A through ticket has exactly two consecutive, fully covered networks.
+  // Never substitute aliases for local journeys, or across a gap/third network.
+  auto closeTicket=[&](const std::string &name,std::string &id) {
+    if(!openNetwork)return false;
+    if(returned)return !interrupted&&name==*openNetwork&&lastSpan==name;
+    if(name==*openNetwork)return lastSpan.empty()||lastSpan==*openNetwork;
+    if(interrupted||firstSpan!=*openNetwork||lastSpan!=name)return false;
+    auto &entry=result.fareTicketIds.back();
+    const auto a=throughStations_.find(entry.substr(6)), b=throughStations_.find(id.substr(5));
+    if(a!=throughStations_.end()&&a->second.rfind(name+":",0)==0)
+      entry="entry:"+a->second;
+    else if(b!=throughStations_.end()&&b->second.rfind(*openNetwork+":",0)==0) {
+      id="exit:"+b->second;
+      return true;
+    } else return false;
+    return true;
+  };
   for(const auto &leg:traversals) {
     if(previous && *previous!=leg.from)return reject("direction");
     previous=leg.to;
@@ -76,8 +96,10 @@ std::optional<TollCrossingSequence> TollCrossingMatcher::match(const TollGraphDi
           !leg.tolled&&!openNetwork&&leg.from<localGraph->nodeCount()&&
           leg.edge>=localGraph->offset(leg.from)&&leg.edge<localGraph->offset(leg.from+1)) {
         const auto edge=localGraph->edge(leg.edge);
+        const auto road=localGraph->road(edge.road);
         if(edge.target==leg.to&&leg.endMeters<=edge.distanceDm/10.+.000001&&
-            portugal_local_policy::eligibleRoad(edge,localGraph->road(edge.road),false)) {
+            (portugal_local_policy::eligibleRoad(edge,road,false)||
+             portugal_local_policy::eligiblePublicRoad(edge,road,false))) {
           const auto from=localGraph->point(leg.from);
           const auto length=edge.distanceDm/10.;
           if(portugal_local_policy::clearOfCollections(from,length)) {
@@ -126,15 +148,47 @@ std::optional<TollCrossingSequence> TollCrossingMatcher::match(const TollGraphDi
         const auto &id=event.second;auto a=id.find(':'),b=id.find(':',a+1);
         if(b==std::string::npos){result.ticketCoverageComplete=false;continue;}
         const auto name=id.substr(a+1,b-a-1);
-        if(id.rfind("entry:",0)==0){if(openNetwork)result.ticketCoverageComplete=false;openNetwork=name;}
-        else {if(!openNetwork||*openNetwork!=name)result.ticketCoverageComplete=false;openNetwork.reset();}
+        if(id.rfind("entry:",0)==0) {
+          if(openNetwork)result.ticketCoverageComplete=false;
+          openNetwork=name;
+          result.fareTicketIds.push_back(id);
+          firstSpan.clear();lastSpan.clear();foreignEdges.clear();
+          interrupted=false;returned=false;
+        } else {
+          auto exit=id;
+          if(!closeTicket(name,exit))result.ticketCoverageComplete=false;
+          result.fareTicketIds.push_back(std::move(exit));
+          openNetwork.reset();
+        }
       }
-      if(i+1==boundaries.size()||network==networks_.end())continue;
+      if(i+1==boundaries.size())continue;
       const double middle=at+(boundaries[i+1]-at)/2;
-      for(const auto &v:network->second)if(v.beginMeters<=middle&&middle<v.endMeters&&
-          (!openNetwork||*openNetwork!=v.network))result.ticketCoverageComplete=false;
+      const std::string *span=nullptr;
+      if(network!=networks_.end())for(const auto &v:network->second)
+        if(v.beginMeters<=middle&&middle<v.endMeters)span=&v.network;
+      if(!span) {
+        if(openNetwork)interrupted=true;
+      } else if(!openNetwork)result.ticketCoverageComplete=false;
+      else {
+        if(firstSpan.empty())firstSpan=*span;
+        if(firstSpan!=*openNetwork)result.ticketCoverageComplete=false;
+        if(*span!=*openNetwork) {
+          if(returned||(lastSpan!=firstSpan&&lastSpan!=*span))result.ticketCoverageComplete=false;
+          foreignEdges.push_back(leg.edge);
+        } else if(!foreignEdges.empty()&&!returned) {
+          // A ticket issued and settled on the same network may traverse a
+          // connector only if its entire directed edge sequence was reviewed.
+          const bool allowed=std::any_of(throughCorridors_.begin(),throughCorridors_.end(),
+              [&](const auto &c){return c.outer==*openNetwork&&c.inner==lastSpan&&c.edges==foreignEdges;});
+          if(!allowed||interrupted)result.ticketCoverageComplete=false;
+          else result.transitNetworks.insert(lastSpan);
+          returned=true;
+        }
+        lastSpan=*span;
+      }
     }
   }
+  if(openNetwork)result.ticketCoverageComplete=false;
   for(size_t i=0;i<result.chargeIds.size();++i) {
     const auto &event=result.chargeIds[i];const auto rule=accessRequirements_.find(event);
     if(rule==accessRequirements_.end())continue;
@@ -223,7 +277,45 @@ TollCrossingMatcher TollCrossingMatcher::parse(std::string_view csv) {
     requirements[(before?"entry:":"exit:")+suffix.substr(0,dot)+":"+suffix.substr(dot+1)]=value;
   }
   if(!header||(metadata["reviewed"]!="true"&&metadata["reviewed"]!="false"))throw std::invalid_argument("Missing crossing review declaration");
-  return TollCrossingMatcher(std::move(graph),metadata["country"],std::move(coverage),std::move(bindings),metadata["reviewed"]=="true",std::move(networks),std::move(requirements));
+  TollCrossingMatcher matcher(std::move(graph),metadata["country"],std::move(coverage),std::move(bindings),metadata["reviewed"]=="true",std::move(networks),std::move(requirements));
+  std::unordered_set<std::string> targets;
+  for(const auto &[key,value]:metadata)if(key.rfind("throughStation.",0)==0) {
+    const auto station=key.substr(15);
+    const auto validStation=[](const std::string &id){
+      const auto split=id.find(':');
+      return split!=std::string::npos&&split>0&&split+1<id.size()&&
+        id.find(':',split+1)==std::string::npos&&id.size()<=128&&
+        std::all_of(id.begin(),id.end(),[](unsigned char c){
+          return std::isalnum(c)||c=='-'||c=='_'||c==':';
+        });
+    };
+    if(!validStation(station)||!validStation(value)||!targets.insert(value).second||
+       station.substr(0,station.find(':'))==value.substr(0,value.find(':')))
+      throw std::invalid_argument("Invalid through-ticket station");
+    matcher.throughStations_.emplace(station,value);
+  }
+  for(const auto &[key,value]:metadata)if(key.rfind("throughCorridor.",0)==0) {
+    auto fields=cells(value);
+    if(fields.size()!=3||fields[0].empty()||fields[1].empty()||fields[0]==fields[1]||
+       fields[2].empty()||fields[2].back()==',')throw std::invalid_argument("Invalid through corridor");
+    ThroughCorridor corridor{fields[0],fields[1],{}};
+    std::istringstream input(fields[2]);
+    std::string token;
+    std::optional<uint32_t> previous;
+    while(std::getline(input,token,',')) {
+      const auto edge=indexNumber(token);
+      auto spans=matcher.networks_.find(edge);
+      if(spans==matcher.networks_.end()||spans->second.size()!=1||matcher.bindings_.count(edge))
+        throw std::invalid_argument("Ambiguous through corridor");
+      const auto &span=spans->second.front();
+      if(span.network!=corridor.inner||span.beginMeters!=0||(previous&&*previous!=span.from))
+        throw std::invalid_argument("Disconnected through corridor");
+      previous=span.to;
+      corridor.edges.push_back(edge);
+    }
+    matcher.throughCorridors_.push_back(std::move(corridor));
+  }
+  return matcher;
 }
 void TollCrossingMatcher::validateGraph(const Graph &graph) const {
   for(const auto edge:coveredEdges_)if(edge>=graph.edgeCount())throw std::invalid_argument("Certified edge is absent from loaded graph");
@@ -363,9 +455,13 @@ bool applyTollCharges(const Graph &graph,Route &route,const TollTariffs *fixed,
   const auto hasClass=[&](const TollTariffs *p){return p&&std::find(p->classes.begin(),p->classes.end(),route.tollVehicleClass)!=p->classes.end();};
   if((!fixedIds.empty()&&!hasClass(fixed))||(needsTickets&&!hasClass(fares)))return incompleteQuote("class");
   std::vector<TollJourney> journeys;
-  if(needsTickets){if(!proof->ticketCoverageComplete)return incompleteQuote("missing_mapping");auto parsed=entryExitJourneys(tickets);if(!parsed)return incompleteQuote("missing_mapping");journeys=*parsed;
+  if(needsTickets){if(!proof->ticketCoverageComplete)return incompleteQuote("missing_mapping");auto parsed=entryExitJourneys(proof->fareTicketIds);if(!parsed)return incompleteQuote("missing_mapping");journeys=*parsed;
     if(!proof->accessCrossingsComplete)return incompleteQuote("missing_access_crossing");
-    std::unordered_set<std::string> observed;for(const auto &j:journeys)observed.insert(j.network);
+    auto observed=proof->transitNetworks;
+    for(const auto &id:tickets) {
+      const auto start=id.find(':')+1;
+      observed.insert(id.substr(start,id.find(':',start)-start));
+    }
     for(const auto &n:proof->networks)if(!observed.count(n))return incompleteQuote("missing_mapping");
   }
   const auto scale=std::pow(10.,identity->fractionDigits);int64_t units=0;

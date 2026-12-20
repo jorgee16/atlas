@@ -9,6 +9,13 @@ on:
       R2_SECRET_ACCESS_KEY:
         required: true
   workflow_dispatch:
+  push:
+    branches: ['migration/native-core-kotlin']
+    paths:
+      - 'android/native-app/src/main/assets/toll-stations/**'
+      - 'native/src/toll_crossings.cpp'
+      - 'native/include/atlas/toll_crossings.hpp'
+      - 'native/src/portugal_local_toll_policy.hpp'
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
@@ -61,11 +68,11 @@ jobs:
         run: |
           set -euo pipefail
           cd android/native-app/src/main/assets
-          # Pinned evidence for 86 station identities, 789 exact routes and
-          # four rejected split journeys in topology run 50139510863.
+          # Mainland station evidence from 50139510863, extended with
+          # verified through corridors from the directed routing audit.
           sha256sum -c <<'DIGESTS'
-          b2b951cbf8c7f196e223f0a3bb83924a3e19b1c2774e7a7e1acd0129d70de43e  toll-stations/Portugal/66ed741a4319b15b6882fab7c95024dfef3801fa21346762e38d57c67ee1911e.csv
-          64d88a8c5fffc33cb727ee5e57c092b70072ea9aacf5a638470a86f25b74222c  toll-stations/Portugal/f459c3bb22edd942b457df4cfb3dc3b69b7db607b2b10315bf30f9212a154449.csv
+          bb024183be42e412ed52dd44b341ef4545a9b2d1221034965f5c6a86feb08451  toll-stations/Portugal/66ed741a4319b15b6882fab7c95024dfef3801fa21346762e38d57c67ee1911e.csv
+          730b15ec9a03a6250b450d9f2974e731d53b947eb3dafda29aa078628dda4835  toll-stations/Portugal/f459c3bb22edd942b457df4cfb3dc3b69b7db607b2b10315bf30f9212a154449.csv
           DIGESTS
           for base in toll-bindings/Portugal/mainland.csv toll-fares/Portugal.csv; do
             file="toll-stations/Portugal/$(sha256sum "$base" | cut -d' ' -f1).csv"
@@ -96,12 +103,24 @@ jobs:
             tools/toll-binding-config/portugal-a9-section-fares.json \
             --graph .native-gps-routing --binary /tmp/atlas-national-toll/atlas_toll_quote \
             > national-toll/cross-network-diagnostics.json
+          python3 tools/ticket_connections.py "$assets" \
+            "$assets/toll-bindings/Portugal/mainland.csv" "$assets/toll-fares/Portugal.csv" \
+            tools/toll-binding-config/portugal-a9-section-fares.json \
+            --graph .native-gps-routing --binary /tmp/atlas-national-toll/atlas_toll_quote \
+            --published-pairs > national-toll/published-pairs.json
           python3 - <<'PY'
           import json, os
+          with open('national-toll/published-pairs.json') as f:
+              direct = json.load(f)['routing']['counts']
+          if direct.get('verified_four_classes',0) < 823:
+              raise ValueError('Lost published station-pair coverage')
           with open('national-toll/cross-network-diagnostics.json') as f:
               audit = json.load(f)
+          if audit['routing']['counts'].get('verified_four_classes',0) < 240:
+              raise ValueError('Lost reviewed through-ticket coverage')
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
               print('### Directed ticket diagnostics', file=summary)
+              print('Published pairs:', direct, file=summary)
               print(len(audit['probes']), 'probes,', len(audit['ambiguousPairs']), 'ambiguous pairs deferred.', file=summary)
               print('No automatic promotion of fares.', file=summary)
               for status, count in sorted(audit['routing']['counts'].items()):
