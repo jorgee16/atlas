@@ -26,6 +26,17 @@ class ConnectionTests(unittest.TestCase):
             self.assertEqual(result['probes'],[dict(id='01-04-1-3',start=10,goal=60,endpoints=[1,3],
                 expected=['entry:local:a','exit:matrix:04'])])
 
+            original = b.read_text()
+            b.write_text('# throughLane.2=local:b;matrix:03\n'+original)
+            result=plan(self.config,b,t)
+            self.assertEqual(result['ambiguousPairs'],[['02','04']])
+            self.assertEqual([p['id'] for p in result['probes']],['01-04-1-3','03-04-2-3'])
+            for invalid in ['1=local:b;matrix:03','2=local:b;matrix:01',
+                            '2=local:b;matrix:03\n# throughLane.2=local:b;matrix:02']:
+                b.write_text('# throughLane.'+invalid+'\n'+original)
+                with self.assertRaises(ValueError):
+                    plan(self.config,b,t)
+
     def test_contiguous_directed_intervals(self):
         events=['entry:local:a','exit:matrix:04']
         probes={'case':dict(expected=events,endpoints=[1,3])}

@@ -765,7 +765,7 @@ inline bool eligibleRoad(const Edge &edge,const Road &road,bool networkOpen) {
     !road.name.empty() && road.ref.empty() && road.destination.empty() &&
     edge.distanceDm>0 && edge.distanceDm<=maxEdgeMeters*10;
 }
-// Numbered mainland public roads only. The caller must additionally prove
+// Mainland public roads and named urban streets. The caller must additionally prove
 // clearance from every retained booth and the motorway/link/toll risk index.
 // Reject mixed references (including concurrent IC/IP/A segments).
 inline bool eligiblePublicRoad(const Edge &edge,const Road &road,bool networkOpen) {
@@ -773,6 +773,13 @@ inline bool eligiblePublicRoad(const Edge &edge,const Road &road,bool networkOpe
   if(networkOpen||!edge.allows(Profile::drive)||cls<3||cls>5||road.flags>1||
      !edge.distanceDm||edge.distanceDm>maxEdgeMeters*10||!road.destination.empty())return false;
   const auto &ref=road.ref;
+  if(ref.empty()) {
+    // Named civic streets with a higher functional class than residential.
+    // Unknown or unnamed links still require explicit evidence.
+    for(const auto prefix:{"Rua ","Travessa ","Largo ","Ruga ","Avenida ","Praça "})
+      if(road.name.rfind(prefix,0)==0&&road.name.size()>std::string_view(prefix).size())return true;
+    return false;
+  }
   if(ref.size()<3||ref.size()>12)return false;
   const auto prefix=ref.substr(0,2);
   if(prefix!="EN"&&prefix!="ER"&&prefix!="EM"&&prefix!="CM")return false;

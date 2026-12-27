@@ -259,7 +259,13 @@ jobs:
     # GPS/camera smoke. Full-trip replay runs concurrently in its own job on
     # explicit validation/release requests; it must never serialize this gate.
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Keep Android as a single required gate with independent emulators.
+    # Quick/focused builds run only the original navigation subset.
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(needs.evidence-scope.outputs.validation_level == 'full' && '["navigation","tolls"]' || '["navigation"]') }}
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -286,8 +292,16 @@ jobs:
           node tools/generate-native-transit-fixtures.mjs
       - name: Build Kotlin and JNI APK
         working-directory: android
-        run: bash gradlew --build-cache -PnativeOnly :native-app:assembleDebug :native-app:testDebugUnitTest :native-app:lintDebug :native-app:assembleDebugAndroidTest --stacktrace
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          checks=()
+          if [[ "$SUITE" == navigation ]]; then
+            checks=(:native-app:testDebugUnitTest :native-app:lintDebug)
+          fi
+          bash gradlew --build-cache -PnativeOnly :native-app:assembleDebug "${checks[@]}" :native-app:assembleDebugAndroidTest --stacktrace
       - uses: actions/upload-artifact@v4
+        if: matrix.suite == 'navigation'
         with:
           name: Atlas-native-debug-apk
           path: android/native-app/build/outputs/apk/debug/native-app-debug.apk
@@ -314,9 +328,10 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Native Android UI and focused GPS/camera smoke
+      - name: Native Android ${{ matrix.suite }} instrumentation
         if: ${{ needs.evidence-scope.outputs.validation_level != 'quick' }}
         env:
+          ATLAS_SUITE: ${{ matrix.suite }}
           ATLAS_VALIDATION_LEVEL: ${{ needs.evidence-scope.outputs.validation_level }}
           ATLAS_ROUTE_VISUAL_REVIEW: ${{ contains(github.event.head_commit.message, '[route-visual-review]') }}
         uses: reactivecircus/android-emulator-runner@v2
@@ -328,27 +343,26 @@ jobs:
           emulator-options: -no-window -gpu software -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: |
-            bash tools/native-android-smoke.sh
-            bash -ec 'if [ "$ATLAS_VALIDATION_LEVEL" = focused ]; then bash tools/native-android-gps-replay.sh planner; else bash tools/native-android-gps-replay.sh camera; bash tools/native-android-gps-replay.sh motorway; bash tools/native-android-gps-replay.sh tolls; if [ "$ATLAS_ROUTE_VISUAL_REVIEW" = true ]; then bash tools/native-android-gps-replay.sh visual; fi; fi'
+            bash -ec 'if [ "$ATLAS_SUITE" = tolls ]; then bash tools/native-android-gps-replay.sh tolls; else bash tools/native-android-smoke.sh; if [ "$ATLAS_VALIDATION_LEVEL" = focused ]; then bash tools/native-android-gps-replay.sh planner; else bash tools/native-android-gps-replay.sh camera; bash tools/native-android-gps-replay.sh motorway; if [ "$ATLAS_ROUTE_VISUAL_REVIEW" = true ]; then bash tools/native-android-gps-replay.sh visual; fi; fi; fi'
       - name: Reproduce reviewed free-corridor evidence against the installed graph
-        if: ${{ needs.evidence-scope.outputs.validation_level == 'full' }}
+        if: ${{ matrix.suite == 'navigation' && needs.evidence-scope.outputs.validation_level == 'full' }}
         run: |
           python3 tools/build-free-toll-corridors.py --graph .native-gps-routing --check --report ui-preview/free-toll-corridor-proof.json
           python3 tools/build-fixed-toll-corridors.py --graph .native-gps-routing --check --report ui-preview/fixed-toll-corridor-proof.json
       - name: Audit issue-2 prices and navigation against the distributed graph
-        if: ${{ needs.evidence-scope.outputs.validation_level == 'full' }}
+        if: ${{ matrix.suite == 'navigation' && needs.evidence-scope.outputs.validation_level == 'full' }}
         run: |
           cmake -S native -B /tmp/atlas-toll-audit -DCMAKE_BUILD_TYPE=Release
           cmake --build /tmp/atlas-toll-audit --target atlas_toll_audit atlas_toll_quote -j2
           python3 tools/diagnose-toll-routes.py --binary /tmp/atlas-toll-audit/atlas_toll_audit --graph .native-gps-routing --output ui-preview/issue-2-audit
           python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-toll-audit/atlas_toll_quote --graph .native-gps-routing --output ui-preview/issue-2-matrix
       - name: Require requested Android route visual evidence
-        if: ${{ needs.evidence-scope.outputs.validation_level == 'full' && contains(github.event.head_commit.message, '[route-visual-review]') }}
+        if: ${{ matrix.suite == 'navigation' && needs.evidence-scope.outputs.validation_level == 'full' && contains(github.event.head_commit.message, '[route-visual-review]') }}
         run: python3 tools/analyze-route-visual-review.py ui-preview/route-visual-review
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Atlas-native-ui-review
+          name: ${{ matrix.suite == 'navigation' && 'Atlas-native-ui-review' || 'Atlas-native-toll-review' }}
           path: |
             ui-preview/
             android/native-app/build/reports/androidTests/

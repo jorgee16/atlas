@@ -34,6 +34,11 @@ int main(){try{
      road.ref=ref;
      check(!portugal_local_policy::eligiblePublicRoad(regional,road,false),"ambiguous road reference");
    }
+   road.ref="";road.name="Rua das Flores";
+   check(portugal_local_policy::eligiblePublicRoad(regional,road,false),"named civic street");
+   road.destination="A 1";
+   check(!portugal_local_policy::eligiblePublicRoad(regional,road,false),"signed access to motorway");
+   road.destination.clear();
    road.ref="EN 125";
    for(unsigned flag:{2u,4u,6u,8u}) {
      road.flags=flag;
@@ -76,6 +81,13 @@ int main(){try{
    check(!through(alias,"network;2;20;30;0.1;10;matrix\n")->ticketCoverageComplete,"uncovered decimetre");
    check(!through(alias,"network;2;20;30;0;3;third\nnetwork;2;20;30;3;10;matrix\n")->ticketCoverageComplete,"third network");
    check(!through(alias,"")->ticketCoverageComplete,"covered road without a network span");
+   const std::string lane="# throughLane.1=local:west;matrix:03\n";
+   auto laneProof=through(lane,span);
+   check(laneProof->ticketCoverageComplete&&laneProof->fareTicketIds.front()=="entry:matrix:03",
+         "use actual lane to disambiguate a local fare label");
+   rejects([&]{through(lane+alias,span);});
+   rejects([&]{through("# throughLane.2=local:west;matrix:03\n",span);});
+   rejects([&]{through("# throughLane.1=local:other;matrix:03\n",span);});
    auto transit=rows+span+"network;3;30;40;0;4;local\n";
    transit.replace(transit.find("0;10;exit:matrix:02"),19,"4;10;exit:local:east");
    const std::string permission="# throughCorridor.1=local;matrix;2\n";

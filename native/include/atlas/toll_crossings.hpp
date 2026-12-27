@@ -68,6 +68,7 @@ private:
   std::unordered_map<uint32_t,std::vector<TollNetworkBinding>> networks_;
   std::unordered_map<std::string,std::string> accessRequirements_;
   std::unordered_map<std::string,std::string> throughStations_;
+  std::unordered_map<uint32_t,std::string> throughLanes_;
   struct ThroughCorridor {
     std::string outer, inner;
     std::vector<uint32_t> edges;

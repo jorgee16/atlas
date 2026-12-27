@@ -58,6 +58,19 @@ def plan(config, binding, tariff):
         if kind == 'crossing' and event.startswith(('entry:', 'exit:')):
             role,net,station = event.split(':')
             gates[role,net,station].append((int(edge), int(start if role=='entry' else end)))
+    lanes = {}
+    for line in binding.read_text().splitlines():
+        if line.startswith('# throughLane.'):
+            index, targets = line.split('=',1)
+            edge = int(index.rsplit('.',1)[1])
+            source, target = targets.split(';')
+            net, station = source.split(':')
+            matrix, code = target.split(':')
+            if (net != local or matrix != published or code not in labels[station] or
+                    edge in lanes or not any(e == edge for role in ('entry','exit')
+                                            for e,_ in gates[role,net,station])):
+                raise ValueError(f'Invalid lane equivalence {line}')
+            lanes[edge] = code
     probes, deferred = [], []
     for station,codes in sorted(labels.items()):
         for role,other in [('entry','exit'),('exit','entry')]:
@@ -69,11 +82,14 @@ def plan(config, binding, tariff):
                 target = gates.get((other,published,there))
                 if net != published or here not in codes or not target:
                     continue
+                eligible = source
                 if len(codes) != 1:
-                    deferred.append([a,b])
-                    continue
+                    eligible = [lane for lane in source if lanes.get(lane[0]) == here]
+                    if not eligible:
+                        deferred.append([a,b])
+                        continue
                 # One deterministic lane pair per direction for discovery only.
-                u,v = min(source),min(target)
+                u,v = min(eligible),min(target)
                 first,last = f'{local}:{station}', f'{published}:{there}'
                 if role == 'exit':
                     u,v,first,last = v,u,last,first
@@ -83,7 +99,7 @@ def plan(config, binding, tariff):
     if not probes or len({p['id'] for p in probes}) != len(probes):
         raise ValueError('Empty or ambiguous probe list')
     return dict(diagnosticOnly=True, publishedNetwork=published, checkedPublishedPairs=len(checked),
-                aliases={k:sorted(v) for k,v in labels.items()},
+                aliases={k:sorted(v) for k,v in labels.items()}, laneCodes=lanes,
                 ambiguousPairs=deferred, probes=probes)
 
 
@@ -184,6 +200,10 @@ def check_quotes(audit, tariff, results):
         cents = result['classCents']
         if cents == [None]*4:
             continue
+        pair = result['id'].split('-')[:2]
+        for lane,code in zip(result.get('actualEndpoints',[]),pair):
+            if audit.get('laneCodes',{}).get(lane,code) != code:
+                raise ValueError(f"Different published plaza on observed lane: {result['id']}")
         if result.get('continuous') is not True or result['gaps']:
             raise ValueError(f"Quote without continuous ticket evidence: {result['id']}")
         a,b,_,_ = result['id'].split('-')

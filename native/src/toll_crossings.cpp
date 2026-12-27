@@ -64,23 +64,30 @@ std::optional<TollCrossingSequence> TollCrossingMatcher::match(const TollGraphDi
   std::optional<uint32_t> previous;
   std::optional<std::string> openNetwork;
   std::string firstSpan, lastSpan;
+  uint32_t entryEdge=0;
+  auto publishedStation=[&](uint32_t edge,const std::string &station)->std::string {
+    const auto lane=throughLanes_.find(edge);
+    if(lane!=throughLanes_.end())return lane->second;
+    const auto alias=throughStations_.find(station);
+    return alias==throughStations_.end()?std::string():alias->second;
+  };
   bool interrupted=false, returned=false;
   std::vector<uint32_t> foreignEdges;
   // A through ticket has exactly two consecutive, fully covered networks.
   // Never substitute aliases for local journeys, or across a gap/third network.
-  auto closeTicket=[&](const std::string &name,std::string &id) {
+  auto closeTicket=[&](const std::string &name,std::string &id,uint32_t exitEdge) {
     if(!openNetwork)return false;
     if(returned)return !interrupted&&name==*openNetwork&&lastSpan==name;
     if(name==*openNetwork)return lastSpan.empty()||lastSpan==*openNetwork;
     if(interrupted||firstSpan!=*openNetwork||lastSpan!=name)return false;
     auto &entry=result.fareTicketIds.back();
-    const auto a=throughStations_.find(entry.substr(6)), b=throughStations_.find(id.substr(5));
-    if(a!=throughStations_.end()&&a->second.rfind(name+":",0)==0)
-      entry="entry:"+a->second;
-    else if(b!=throughStations_.end()&&b->second.rfind(*openNetwork+":",0)==0) {
-      id="exit:"+b->second;
-      return true;
-    } else return false;
+    const auto a=publishedStation(entryEdge,entry.substr(6));
+    const auto b=publishedStation(exitEdge,id.substr(5));
+    const bool mapEntry=a.rfind(name+":",0)==0;
+    const bool mapExit=b.rfind(*openNetwork+":",0)==0;
+    if(mapEntry==mapExit)return false;
+    if(mapEntry)entry="entry:"+a;
+    else id="exit:"+b;
     return true;
   };
   for(const auto &leg:traversals) {
@@ -150,13 +157,13 @@ std::optional<TollCrossingSequence> TollCrossingMatcher::match(const TollGraphDi
         const auto name=id.substr(a+1,b-a-1);
         if(id.rfind("entry:",0)==0) {
           if(openNetwork)result.ticketCoverageComplete=false;
-          openNetwork=name;
+          openNetwork=name;entryEdge=leg.edge;
           result.fareTicketIds.push_back(id);
           firstSpan.clear();lastSpan.clear();foreignEdges.clear();
           interrupted=false;returned=false;
         } else {
           auto exit=id;
-          if(!closeTicket(name,exit))result.ticketCoverageComplete=false;
+          if(!closeTicket(name,exit,leg.edge))result.ticketCoverageComplete=false;
           result.fareTicketIds.push_back(std::move(exit));
           openNetwork.reset();
         }
@@ -278,21 +285,35 @@ TollCrossingMatcher TollCrossingMatcher::parse(std::string_view csv) {
   }
   if(!header||(metadata["reviewed"]!="true"&&metadata["reviewed"]!="false"))throw std::invalid_argument("Missing crossing review declaration");
   TollCrossingMatcher matcher(std::move(graph),metadata["country"],std::move(coverage),std::move(bindings),metadata["reviewed"]=="true",std::move(networks),std::move(requirements));
+  const auto validStation=[](const std::string &id){
+    const auto split=id.find(':');
+    return split!=std::string::npos&&split>0&&split+1<id.size()&&
+      id.find(':',split+1)==std::string::npos&&id.size()<=128&&
+      std::all_of(id.begin(),id.end(),[](unsigned char c){
+        return std::isalnum(c)||c=='-'||c=='_'||c==':';
+      });
+  };
   std::unordered_set<std::string> targets;
   for(const auto &[key,value]:metadata)if(key.rfind("throughStation.",0)==0) {
     const auto station=key.substr(15);
-    const auto validStation=[](const std::string &id){
-      const auto split=id.find(':');
-      return split!=std::string::npos&&split>0&&split+1<id.size()&&
-        id.find(':',split+1)==std::string::npos&&id.size()<=128&&
-        std::all_of(id.begin(),id.end(),[](unsigned char c){
-          return std::isalnum(c)||c=='-'||c=='_'||c==':';
-        });
-    };
     if(!validStation(station)||!validStation(value)||!targets.insert(value).second||
        station.substr(0,station.find(':'))==value.substr(0,value.find(':')))
       throw std::invalid_argument("Invalid through-ticket station");
     matcher.throughStations_.emplace(station,value);
+  }
+  // A single local fare label can represent separate mainline and ramp
+  // plazas. Bind the published identity to the observed physical lane.
+  for(const auto &[key,value]:metadata)if(key.rfind("throughLane.",0)==0) {
+    const auto edge=indexNumber(key.substr(12));
+    const auto ids=cells(value);
+    const auto gate=matcher.bindings_.find(edge);
+    if(ids.size()!=2||!validStation(ids[0])||!validStation(ids[1])||
+       ids[0].substr(0,ids[0].find(':'))==ids[1].substr(0,ids[1].find(':'))||
+       matcher.throughStations_.count(ids[0])||targets.count(ids[1])||
+       gate==matcher.bindings_.end()||gate->second.size()!=1||
+       (gate->second.front().chargeId!="entry:"+ids[0]&&gate->second.front().chargeId!="exit:"+ids[0])||
+       !matcher.throughLanes_.emplace(edge,ids[1]).second)
+      throw std::invalid_argument("Invalid through-ticket lane");
   }
   for(const auto &[key,value]:metadata)if(key.rfind("throughCorridor.",0)==0) {
     auto fields=cells(value);

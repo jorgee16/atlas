@@ -332,7 +332,9 @@ bool Graph::nearPotentialTollInfrastructure(Point source,double radius) const {
   if(!valid(source)||!std::isfinite(radius)||radius<0||radius>2000.)return true;
   // Bounding cells are deliberately overinclusive. Cover the full directed
   // polyline, not just endpoint nodes; a long ramp cannot disappear between cells.
-  constexpr double cell=.005;
+  // Keep the entire query radius and every polyline bounding box. Smaller
+  // cells reduce false positives from distant roads sharing a 550 m tile.
+  constexpr double cell=.001;
   const auto key=[](int x,int y){return (uint64_t(uint32_t(x))<<32)|uint32_t(y);};
   std::call_once(tollRiskOnce_,[&]{
     std::unordered_set<uint64_t> cells;
