@@ -21,6 +21,21 @@ int main(){try{
  }
  auto unnamed=municipal;unnamed.name.clear();
  check(!portugal_local_policy::eligibleRoad(local,unnamed,false),"unnamed road excluded");
+ {
+   auto stub=local;stub.distanceDm=500;
+   check(portugal_local_policy::shortStreet(stub,unnamed,false),"short stub candidate");
+   check(!portugal_local_policy::shortStreet(stub,unnamed,true),"open ticket on stub");
+   check(!portugal_local_policy::shortStreet(local,unnamed,false),"long stub");
+   for(unsigned flag:{1u,2u,4u,8u}){
+     auto r=unnamed;r.flags=flag;
+     check(!portugal_local_policy::shortStreet(stub,r,false),"ramp or ambiguous stub");
+   }
+   for(unsigned cls:{1u,2u,3u,4u,7u,8u}){
+     stub.attributes=cls<<24;
+     check(!portugal_local_policy::shortStreet(stub,unnamed,false),"nonstreet stub");
+   }
+   check(!portugal_local_policy::clearOfCollections({39.,-8.},10.,100.),"reduced margin");
+ }
  auto numbered=municipal;numbered.ref="A5";
  check(!portugal_local_policy::eligibleRoad(local,numbered,false),"numbered road excluded");
  auto destination=municipal;destination.destination="A5";

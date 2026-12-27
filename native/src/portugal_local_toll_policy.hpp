@@ -793,9 +793,51 @@ inline bool eligiblePublicRoad(const Edge &edge,const Road &road,bool networkOpe
   }
   return digits>0;
 }
-inline bool clearOfCollections(Point source,double lengthMeters) {
+// A short street stub must also touch a named civic street and pass a
+// separate 1 km exclusion around all collection and high-risk infrastructure.
+inline bool shortStreet(const Edge &edge,const Road &road,bool networkOpen) {
+  const auto cls=(edge.attributes>>24)&0x7fU;
+  return !networkOpen&&edge.allows(Profile::drive)&&(cls==5||cls==6)&&
+    edge.distanceDm>0&&edge.distanceDm<=500&&road.flags==0&&
+    road.name.empty()&&road.ref.empty()&&road.destination.empty();
+}
+inline bool namedNeighbor(const Graph &graph,uint32_t node) {
+  bool named=false;
+  for(auto j=graph.offset(node);j<graph.offset(node+1);++j) {
+    const auto e=graph.edge(j);
+    if(!e.allows(Profile::drive))continue;
+    const auto r=graph.road(e.road);
+    const auto cls=(e.attributes>>24)&0x7fU;
+    if(cls<5||cls>7||r.flags||!r.destination.empty())return false;
+    if(!r.name.empty()&&(eligibleRoad(e,r,false)||eligiblePublicRoad(e,r,false)))named=true;
+    else if(!r.ref.empty())return false;
+  }
+  return named;
+}
+// A coarse disk can include an unrelated road behind the source. When it
+// fails, cover the actual polyline with smaller overlapping disks, each
+// still inflated by at least the full infrastructure clearance.
+inline bool clearOfRisk(const Graph &graph,Point from,const Edge &edge) {
+  if(!graph.nearPotentialTollInfrastructure(from,edge.distanceDm/10.+250.))return true;
+  std::vector<Point> line;
+  graph.appendGeometry(edge,line);
+  for(const auto &to:line) {
+    const double length=distance(from,to);
+    if(!std::isfinite(length)||length>maxEdgeMeters+5.)return false;
+    const int steps=1+int(length/25.);
+    for(int j=0;j<steps;++j) {
+      const auto fraction=(j+.5)/steps;
+      const Point mid{from.lat+(to.lat-from.lat)*fraction,from.lon+(to.lon-from.lon)*fraction};
+      if(graph.nearPotentialTollInfrastructure(mid,252.+length/(2*steps)))return false;
+    }
+    from=to;
+  }
+  return !line.empty();
+}
+inline bool clearOfCollections(Point source,double lengthMeters,double margin=clearanceMeters) {
   if(!valid(source)||!std::isfinite(lengthMeters)||lengthMeters<=0||lengthMeters>maxEdgeMeters)return false;
-  const auto radius=lengthMeters+clearanceMeters+10.;
+  if(!std::isfinite(margin)||margin<clearanceMeters||margin>1000.)return false;
+  const auto radius=lengthMeters+margin+10.;
   for(const auto &candidate:collectionCandidates) {
     // Cheap conservative box before great-circle distance; whole short edge
     // is bounded by the source distance plus its full graph length.

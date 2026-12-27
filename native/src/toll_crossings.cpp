@@ -104,14 +104,19 @@ std::optional<TollCrossingSequence> TollCrossingMatcher::match(const TollGraphDi
           leg.edge>=localGraph->offset(leg.from)&&leg.edge<localGraph->offset(leg.from+1)) {
         const auto edge=localGraph->edge(leg.edge);
         const auto road=localGraph->road(edge.road);
+        const bool stub=portugal_local_policy::shortStreet(edge,road,false);
         if(edge.target==leg.to&&leg.endMeters<=edge.distanceDm/10.+.000001&&
-            (portugal_local_policy::eligibleRoad(edge,road,false)||
+            (stub||portugal_local_policy::eligibleRoad(edge,road,false)||
              portugal_local_policy::eligiblePublicRoad(edge,road,false))) {
           const auto from=localGraph->point(leg.from);
           const auto length=edge.distanceDm/10.;
-          if(portugal_local_policy::clearOfCollections(from,length)) {
+          if(portugal_local_policy::clearOfCollections(from,length,stub?1000.:portugal_local_policy::clearanceMeters)) {
             try {
-              local=!localGraph->nearPotentialTollInfrastructure(from,length+250.);
+              if(stub) {
+                local=!localGraph->nearPotentialTollInfrastructure(from,length+1000.)&&
+                  (portugal_local_policy::namedNeighbor(*localGraph,leg.from)||
+                   portugal_local_policy::namedNeighbor(*localGraph,leg.to));
+              } else local=portugal_local_policy::clearOfRisk(*localGraph,from,edge);
             } catch(const std::exception&) {
               // Risk index unavailable: fail closed, do not certify the edge.
               local=false;

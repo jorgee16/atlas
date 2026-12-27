@@ -65,6 +65,34 @@ def audit(graph=None):
             (entries if role == "entry" else exits).add((network, station))
         elif event not in fixed:
             raise ValueError("Mapped fixed event has no published fare: "+event)
+    # Published through-ticket identifiers describe the observed local
+    # crossing in a different matrix. Preserve direct counts separately.
+    through_entries, through_exits = set(), set()
+    gates = {line.split(";")[1]: line.split(";")[-1] for line in lines
+             if line.startswith("crossing;")}
+    for line in lines:
+        if line.startswith("# throughStation."):
+            source, target = line[len("# throughStation."):].split("=")
+            roles = [role for role in ("entry", "exit") if role+":"+source in event_set]
+        elif line.startswith("# throughLane."):
+            lane, pair = line[len("# throughLane."):].split("=")
+            source, target = pair.split(";")
+            roles = [role for role in ("entry", "exit") if role+":"+source == gates.get(lane)]
+        else:
+            continue
+        identity = tuple(target.split(":"))
+        if not roles or identity not in stations or identity[0] == source.split(":")[0]:
+            raise ValueError("Invalid through-ticket evidence: "+line)
+        for role in roles:
+            (through_entries if role == "entry" else through_exits).add(identity)
+    direct = entries | exits
+    aliases = (through_entries | through_exits) - direct
+    # Only one endpoint may be translated on a through journey.
+    def addressable_through(row):
+        start, end = (row["network"], row["entry"]), (row["network"], row["exit"])
+        return ((start in entries and end in through_exits) or
+                (start in through_entries and end in exits)) and not (start in entries and end in exits)
+
     reviews = json.loads((CONFIG / "portugal-fixed-corridors.json").read_text())
     files = ["portugal-a5-mainline.json"] + [r["review"] for r in reviews["corridors"]]
     reviewed = {}
@@ -108,6 +136,9 @@ def audit(graph=None):
         publishedFixedTariffs=len(fixed), mappedFixedTariffs=len(set(fixed)&event_set),
         missingFixedTariffs=sorted(set(fixed)-event_set),
         publishedStationIdentities=len(stations), mappedStationIdentities=len(entries|exits),
+        throughOnlyIdentities=sorted(":".join(s) for s in aliases),
+        missingIdentitiesAfterThrough=sorted(":".join(s) for s in stations-direct-aliases),
+        additionalPairsWithOneThroughEndpoint=sum(map(addressable_through, fares)),
         missingEntryIdentities=sorted(":".join(s) for s in stations-entries),
         missingExitIdentities=sorted(":".join(s) for s in stations-exits),
         publishedDirectedFarePairs=len(fares), pairsWithBothDirectedEndpointsMapped=addressable,
@@ -122,4 +153,4 @@ if __name__ == "__main__":
     result = audit(args.graph)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False)+"\n")
-    print(json.dumps({k:v for k,v in result.items() if k not in ("matched","reviewQueue","missingEntryIdentities","missingExitIdentities")},ensure_ascii=False),flush=True)
+    print(json.dumps({k:v for k,v in result.items() if k not in ("matched","reviewQueue","missingEntryIdentities","missingExitIdentities","missingIdentitiesAfterThrough")},ensure_ascii=False),flush=True)

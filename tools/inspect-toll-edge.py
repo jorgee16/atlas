@@ -14,7 +14,7 @@ FILES = ("nodes.bin", "edges.bin", "geometry.bin", "roads.bin", "strings.bin",
          "restrictions.bin", "spatial-index.bin")
 
 
-def inspect(directory, edge_id, binding_path):
+def inspect(directory, edge_id, binding_path, *, batch=None):
     lines = binding_path.read_text().splitlines()
     metadata = dict(line[2:].split("=", 1) for line in lines if line.startswith("# ") and "=" in line)
     for name in FILES:
@@ -70,6 +70,10 @@ def inspect(directory, edge_id, binding_path):
                             events=[x for x in evidence if x[0]!="coverage"],
                             polyline=shape)
 
+            if batch is not None:
+                if not batch or any(not 0 <= i < count for i in batch):
+                    raise ValueError("Invalid batch")
+                return {i: describe(i) for i in batch}
             target = describe(edge_id)
             adjacent_nodes = {target["fromNode"], target["toNode"]}
             neighbors = {i for node in adjacent_nodes for i in range(offsets[node], offsets[node+1])}
