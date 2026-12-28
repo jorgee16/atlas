@@ -823,6 +823,23 @@ std::string routeJson(const Route &r) {
       << ",\"confirmedFixedTollFractionDigits\":" << r.confirmedFixedTollFractionDigits
       << ",\"confirmedFixedTollSource\":" << jsonString(r.confirmedFixedTollSource)
       << ",\"confirmedFixedTollVersion\":" << jsonString(r.confirmedFixedTollVersion);
+  if(!r.confirmedTicketCharges.empty()) {
+    s << ",\"confirmedTicketCurrency\":" << jsonString(r.confirmedTicketCurrency)
+      << ",\"confirmedTicketFractionDigits\":" << r.confirmedTicketFractionDigits
+      << ",\"confirmedTicketSource\":" << jsonString(r.confirmedTicketSource)
+      << ",\"confirmedTicketVersion\":" << jsonString(r.confirmedTicketVersion)
+      << ",\"confirmedTicketCharges\":[";
+    for(std::size_t i=0;i<r.confirmedTicketCharges.size();++i) {
+      const auto &charge=r.confirmedTicketCharges[i];
+      if(i)s<<',';
+      s << "{\"road\":" << jsonString(charge.road)
+        << ",\"entryName\":" << jsonString(charge.entryName)
+        << ",\"exitName\":" << jsonString(charge.exitName)
+        << ",\"chargeId\":" << jsonString(charge.chargeId)
+        << ",\"pricing\":\"exact\",\"amount\":" << charge.amount << '}';
+    }
+    s << ']';
+  }
   s << ",\"tollFreeVerified\":" << (freeVerified?"true":"false")
     << ",\"tollEvidenceStatus\":" << jsonString(r.tollCoverageVerified&&r.tollPriceComplete?"complete":freeVerified?"legal_exemption":r.tollCoverageVerified||r.tollPricingReason=="unreviewed_edge"?"incomplete":"unverified")
     << ",\"tollGeometryVerified\":" << (r.tollCoverageVerified?"true":"false")

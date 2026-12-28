@@ -45,7 +45,7 @@ class RoutePreviewTest {
         assertTrue(RouteChoices.tollDiagnostic(input).contains("First unreviewed edge: 1234"))
     }
 
-    @Test fun fixedCrossingsDoNotPromoteOrChangeEstimatedTotal() {
+    @Test fun contradictoryEstimateIsHiddenWithoutChangingTheNativeQuote() {
         val input=route(true,600.0,10000.0,1).put("tollCurrency","EUR")
             .put("tollPricing","estimate").put("tollAmount",1.48)
             .put("tollPricingReason","unreviewed_edge")
@@ -55,13 +55,14 @@ class RoutePreviewTest {
                 .put(JSONObject().put("road","A5").put("name","Carcavelos PV")
                     .put("pricing","exact").put("amount",1.60))
                 .put(JSONObject().put("road","A9").put("pricing","estimate").put("amount",2.0)))
-        assertEquals("€ 1,60",RouteChoices.fixedSubtotal(input))
+        assertEquals("€ 1,60",RouteChoices.confirmedSubtotal(input))
         val crossing=RouteChoices.confirmedFixedDetails(input).single()
         assertEquals("Carcavelos PV",crossing.name)
         assertEquals("€ 1,60",crossing.price.value)
         assertEquals("Confirmed",crossing.price.status)
-        assertEquals("≈ € 1,48",RouteChoices.previewPrice(input).value)
-        assertEquals("estimated",RouteChoices.previewPrice(input).status)
+        assertEquals(1.48,input.getDouble("tollAmount"),0.0001)
+        assertEquals("—",RouteChoices.previewPrice(input).value)
+        assertTrue(RouteChoices.previewTollDetails(input).contains("lower than the confirmed charges"))
         assertFalse(RouteChoices.verifiedFree(input))
         assertTrue(RouteChoices.tollDetails(input).isEmpty())
     }
@@ -73,10 +74,36 @@ class RoutePreviewTest {
                 for (value in listOf(1.60,0.30,-1.0))
                     put(JSONObject().put("road","A5").put("pricing","exact").put("amount",value))
             })
-        assertEquals("€ 1,90",RouteChoices.fixedSubtotal(route))
+        assertEquals("€ 1,90",RouteChoices.confirmedSubtotal(route))
         assertEquals("—",RouteChoices.previewPrice(route).value)
         route.put("tollPricing","exact").put("tollAmount",1.90)
-        assertNull(RouteChoices.fixedSubtotal(route))
+        assertNull(RouteChoices.confirmedSubtotal(route))
+    }
+
+    @Test fun ticketAndFixedEvidenceStaySeparateFromTheTripPrice() {
+        val ticket=JSONObject().put("road","A1").put("entryName","Pombal").put("exitName","Estarreja")
+            .put("pricing","exact").put("amount",4.25)
+        val input=route(true,600.0,10000.0,1).put("tollCurrency","EUR")
+            .put("tollPricing","estimate").put("tollAmount",8.0)
+            .put("confirmedTicketCurrency","EUR").put("confirmedTicketCharges",JSONArray().put(ticket))
+        assertEquals("Pombal → Estarreja",RouteChoices.confirmedTicketDetails(input).single().name)
+        assertEquals("€ 4,25",RouteChoices.confirmedSubtotal(input))
+        input.put("confirmedFixedTollCurrency","EUR").put("confirmedFixedTollCharges",JSONArray()
+            .put(JSONObject().put("road","A5").put("pricing","exact").put("amount",1.60)))
+        assertEquals("€ 5,85",RouteChoices.confirmedSubtotal(input))
+        assertEquals("≈ € 8,00",RouteChoices.previewPrice(input).value)
+        input.put("tollAmount",5.5).put("tollRoads",JSONArray().put(JSONObject()
+            .put("road","A1").put("amount",5.5).put("pricing","estimate")))
+        assertEquals("—",RouteChoices.previewPrice(input).value)
+        assertTrue(RouteChoices.tollDetails(input).isEmpty())
+        input.put("confirmedTicketCurrency","GBP")
+        assertNull(RouteChoices.confirmedSubtotal(input))
+        input.put("confirmedTicketCurrency","EUR").put("confirmedTicketFractionDigits",0)
+        assertNull(RouteChoices.confirmedSubtotal(input))
+        ticket.remove("exitName")
+        assertTrue(RouteChoices.confirmedTicketDetails(input).isEmpty())
+        ticket.put("exitName","Estarreja").put("pricing","estimate")
+        assertTrue(RouteChoices.confirmedTicketDetails(input).isEmpty())
     }
 
     @Test fun comparisonsNeverClaimSavingsFromEstimatedOrMissingPrices() {

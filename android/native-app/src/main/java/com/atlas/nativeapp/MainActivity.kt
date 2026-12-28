@@ -761,7 +761,7 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
                         },linear(7))
                     }
                     if(RouteChoices.showTollInfo(route) && !RouteChoices.verifiedFree(route)) {
-                        RouteChoices.fixedSubtotal(route)?.let { subtotal ->
+                        RouteChoices.confirmedSubtotal(route)?.let { subtotal ->
                             content.addView(ui.text("Confirmed crossings · $subtotal (partial)",13f,ui.ink,true),linear(8))
                         }
                         content.addView(ui.text("Toll details",12f,ui.blue).apply {
@@ -802,20 +802,22 @@ class MainActivity : ComponentActivity(), LocationListener, SensorEventListener 
                 route.optString("tollCountry"),route.optString("tollTariffYear"))
                 .filter { it.isNotBlank() }.joinToString(" · ")
             addView(ui.text(meta,12f,ui.muted),linear(8))
-            val confirmedCrossings=RouteChoices.confirmedFixedDetails(route)
+            val confirmedCrossings=RouteChoices.confirmedFixedDetails(route)+RouteChoices.confirmedTicketDetails(route)
             if(confirmedCrossings.isNotEmpty()) {
-                val heading=RouteChoices.fixedSubtotal(route)?.let { "Confirmed crossings · $it (partial)" } ?: "Confirmed crossings"
+                val heading=RouteChoices.confirmedSubtotal(route)?.let { "Confirmed crossings · $it (partial)" } ?: "Confirmed crossings"
                 addView(ui.text(heading,15f,bold=true),linear(16))
                 confirmedCrossings.forEach { detail ->
                     val label=listOf(detail.road,detail.name).filter { it.isNotBlank() }.joinToString(" · ")
                     addView(ui.text(label,14f),linear(9))
                     addView(ui.text(detail.price.value+" · "+detail.price.status,13f,ui.muted),linear(4))
                 }
-                addView(ui.text("These crossing charges are verified. The total is not confirmed; do not add these prices to the route estimate.",12f,ui.muted),linear(9))
-                val source=route.optString("confirmedFixedTollSource")
-                val version=route.optString("confirmedFixedTollVersion")
-                if(version.isNotBlank())addView(ui.text("Crossing tariff revision "+version,11f,ui.muted),linear(5))
-                if(source.isNotBlank())addView(ui.text(source,11f,ui.muted),linear(4))
+                addView(ui.text("Only these charges are confirmed. The trip total is still uncertain. Any estimate already covers the whole route.",12f,ui.muted),linear(9))
+                for ((prefix,label) in listOf("confirmedFixedToll" to "Crossing","confirmedTicket" to "Entry and exit")) {
+                    val source=route.optString(prefix+"Source")
+                    val version=route.optString(prefix+"Version")
+                    if(version.isNotBlank())addView(ui.text("$label tariff revision $version",11f,ui.muted),linear(5))
+                    if(source.isNotBlank())addView(ui.text(source,11f,ui.muted),linear(4))
+                }
                 if(RouteChoices.tollDetails(route).isNotEmpty())
                     addView(ui.text("Route estimate breakdown",15f,bold=true),linear(16))
             }

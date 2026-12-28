@@ -33,7 +33,8 @@ internal object RouteChoices {
         route.optDouble("tolledMeters", 0.0) > 0.0 ||
         route.optDouble("tollAmount", 0.0) > 0.0 ||
         (route.optJSONArray("tollRoads")?.length() ?: 0) > 0 ||
-        (route.optJSONArray("confirmedFixedTollCharges")?.length() ?: 0) > 0
+        (route.optJSONArray("confirmedFixedTollCharges")?.length() ?: 0) > 0 ||
+        (route.optJSONArray("confirmedTicketCharges")?.length() ?: 0) > 0
     /** Estimates and graph detection are never promoted into confirmed prices. */
     fun tollLabel(route:JSONObject):String = previewTollLabel(route)
     data class PreviewPrice(val value: String, val status: String)
@@ -47,7 +48,7 @@ internal object RouteChoices {
         if (route.isNull(field) || !amount.isFinite() || amount < 0) return unavailable
         return when (route.optString("tollPricing")) {
             "exact" -> PreviewPrice(money(amount, route), "confirmed")
-            "estimate" -> if (amount > 0) PreviewPrice("≈ " + money(amount, route), "estimated") else unavailable
+            "estimate" -> if (amount > 0 && !estimateBelowCharges(route)) PreviewPrice("≈ " + money(amount, route), "estimated") else unavailable
             else -> unavailable
         }
     }
@@ -68,6 +69,7 @@ internal object RouteChoices {
         val roads=tollRoadSummary(route)
         val notice=if(verifiedFree(route)) "No tolls verified for this route."
             else if(confirmed) "Published prices; special discounts are not included."
+            else if(estimateBelowCharges(route)) "The route estimate was lower than the confirmed charges, so the total is unavailable."
             else if(route.optString("tollPricing")=="estimate")
                 "${if(route.optString("tollPricingConfidence")=="low")"Low-confidence reference" else "Section-average"} estimate, not a confirmed trip price. Fixed fees and exemptions can change the total."
             else pricingReason(route)
@@ -138,34 +140,63 @@ internal object RouteChoices {
              else "\nSection-average estimates exclude special discounts and exemptions.")
     }
     data class TollDetail(val road:String,val name:String,val entry:String?,val exit:String?,
-        val price:PreviewPrice, val fixedAmount:Double?=null)
-    fun confirmedFixedDetails(route:JSONObject):List<TollDetail> {
-        val entries=route.optJSONArray("confirmedFixedTollCharges") ?: return emptyList()
-        val currency=route.optString("confirmedFixedTollCurrency")
-        if(currency.isBlank())return emptyList()
-        val metadata=JSONObject().put("tollCurrency",currency)
-            .put("tollFractionDigits",route.optInt("confirmedFixedTollFractionDigits",2))
+        val price:PreviewPrice, val confirmedAmount:Double?=null)
+    fun confirmedFixedDetails(route:JSONObject) = confirmedDetails(route, "confirmedFixedToll")
+    fun confirmedTicketDetails(route:JSONObject) = confirmedDetails(route, "confirmedTicket")
+
+    private fun confirmedDetails(route:JSONObject, prefix:String):List<TollDetail> {
+        if (verifiedFree(route) || route.optString("tollPricing")=="exact") return emptyList()
+        val entries=route.optJSONArray(prefix+"Charges") ?: return emptyList()
+        val currency=route.optString(prefix+"Currency")
+        val digits=route.optInt(prefix+"FractionDigits",2)
+        if(route.isNull(prefix+"Currency") || currency.isBlank() || digits !in 0..3) return emptyList()
+        val metadata=JSONObject().put("tollCurrency",currency).put("tollFractionDigits",digits)
         return (0 until entries.length()).mapNotNull { index ->
             val item=entries.optJSONObject(index) ?: return@mapNotNull null
             val ref=item.optString("road")
             val amount=item.optDouble("amount",Double.NaN)
-            if(ref.isBlank() || item.optString("pricing")!="exact" || !amount.isFinite() || amount<0)
+            if(item.isNull("road") || ref.isBlank() || item.optString("pricing")!="exact" || !amount.isFinite() || amount<0)
                 return@mapNotNull null
-            TollDetail(ref,item.optString("name"),null,null,PreviewPrice(money(amount,metadata),"Confirmed"),amount)
+            val price=PreviewPrice(money(amount,metadata),"Confirmed")
+            if(prefix=="confirmedTicket") {
+                val entry=item.optString("entryName")
+                val exit=item.optString("exitName")
+                if(item.isNull("entryName") || item.isNull("exitName") || entry.isBlank() || exit.isBlank())
+                    return@mapNotNull null
+                TollDetail(ref,"$entry → $exit",entry,exit,price,amount)
+            } else TollDetail(ref,item.optString("name"),null,null,price,amount)
         }
     }
 
-    fun fixedSubtotal(route:JSONObject):String? {
-        if (verifiedFree(route) || route.optString("tollPricing")=="exact") return null
-        val amounts=confirmedFixedDetails(route).mapNotNull { it.fixedAmount }
-        if (amounts.isEmpty()) return null
-        val total=amounts.sum()
+    private data class Subtotal(val amount:Double, val currency:String, val digits:Int)
+
+    private fun partialAmount(route:JSONObject):Subtotal? {
+        val fixed=confirmedFixedDetails(route)
+        val tickets=confirmedTicketDetails(route)
+        val prefix=if(fixed.isEmpty()) "confirmedTicket" else "confirmedFixedToll"
+        val currency=route.optString(prefix+"Currency")
+        val digits=route.optInt(prefix+"FractionDigits",2)
+        if(tickets.isNotEmpty() && (currency!=route.optString("confirmedTicketCurrency") ||
+                digits!=route.optInt("confirmedTicketFractionDigits",2))) return null
+        val total=(fixed+tickets).mapNotNull { it.confirmedAmount }.sum()
         if (!total.isFinite() || total<=0) return null
-        return money(total,JSONObject().put("tollCurrency",route.optString("confirmedFixedTollCurrency"))
-            .put("tollFractionDigits",route.optInt("confirmedFixedTollFractionDigits",2)))
+        return Subtotal(total,currency,digits)
+    }
+
+    fun confirmedSubtotal(route:JSONObject):String? = partialAmount(route)?.let {
+        money(it.amount,JSONObject().put("tollCurrency",it.currency).put("tollFractionDigits",it.digits))
+    }
+
+    private fun estimateBelowCharges(route:JSONObject):Boolean {
+        if (route.optString("tollPricing")!="estimate") return false
+        val partial=partialAmount(route) ?: return false
+        val amount=route.optDouble(if(route.has("tollAmount")) "tollAmount" else "tollEuros",Double.NaN)
+        return partial.currency==route.optString("tollCurrency") && amount.isFinite() &&
+            amount+1e-8 < partial.amount
     }
 
     fun tollDetails(route:JSONObject):List<TollDetail> {
+        if(estimateBelowCharges(route))return emptyList()
         val entries=route.optJSONArray("tollRoads") ?: return emptyList()
         return (0 until entries.length()).mapNotNull { index ->
             val road=entries.optJSONObject(index) ?: return@mapNotNull null

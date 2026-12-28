@@ -814,6 +814,46 @@ inline bool namedNeighbor(const Graph &graph,uint32_t node) {
   }
   return named;
 }
+// A name is not required for a two-way local street when the opposite
+// carriage uses the very same geometry in reverse. A matching pair of
+// endpoints alone would also accept unrelated parallel slip roads.
+inline bool localStreetCandidate(const Edge &edge,const Road &road,bool networkOpen) {
+  const auto cls=(edge.attributes>>24)&0x7fU;
+  return !networkOpen&&edge.allows(Profile::drive)&&cls>=3&&cls<=6&&
+    edge.distanceDm&&edge.distanceDm<=maxEdgeMeters*10&&road.flags<=1&&
+    road.ref.empty()&&road.destination.empty();
+}
+inline bool reverseOf(const Edge &edge,const Edge &back,uint32_t source) {
+  return back.target==source&&back.allows(Profile::drive)&&
+    (edge.geometry^back.geometry)==0x80000000u&&edge.road==back.road&&
+    edge.distanceDm==back.distanceDm&&((edge.attributes^back.attributes)&0x7f000000u)==0;
+}
+inline bool localTopology(const Graph &graph,uint32_t source,const Edge &edge,const Road &road) {
+  if(road.flags==0) {
+    for(auto j=graph.offset(edge.target);j<graph.offset(edge.target+1);++j)
+      if(reverseOf(edge,graph.edge(j),source))return true;
+    return false;
+  }
+  // An unnumbered roundabout must close through a single directed ring.
+  // Stop at forks, links, signed exits on the ring or unusually large circles.
+  uint32_t node=edge.target, length=edge.distanceDm;
+  for(unsigned steps=1;steps<=48&&length<=5000;++steps) {
+    if(node==source)return steps>=3;
+    std::optional<Edge> next;
+    for(auto j=graph.offset(node);j<graph.offset(node+1);++j) {
+      const auto e=graph.edge(j);
+      if(!e.allows(Profile::drive))continue;
+      const auto r=graph.road(e.road);
+      if(!(r.flags&1))continue;
+      if(next||!localStreetCandidate(e,r,false))return false;
+      next=e;
+    }
+    if(!next)return false;
+    length+=next->distanceDm;
+    node=next->target;
+  }
+  return false;
+}
 // A coarse disk can include an unrelated road behind the source. When it
 // fails, cover the actual polyline with smaller overlapping disks, each
 // still inflated by at least the full infrastructure clearance.

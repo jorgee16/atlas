@@ -36,8 +36,8 @@ def distance(a,b):
     return math.hypot((a[0]-b[0])*111.2,(a[1]-b[1])*111.2*math.cos(math.radians((a[0]+b[0])/2)))
 
 
-def sample(graph,expanded=False):
-    rng=random.Random(SEED)
+def sample(graph,expanded=False,seed=SEED):
+    rng=random.Random(seed)
     by_zone=defaultdict(list)
     with (graph/"nodes.bin").open("rb") as nf, (graph/"edges.bin").open("rb") as ef:
         with mmap.mmap(nf.fileno(),0,access=mmap.ACCESS_READ) as n, mmap.mmap(ef.fileno(),0,access=mmap.ACCESS_READ) as e:
@@ -100,6 +100,12 @@ def verify_published(route,fixed,fares):
     for charge in route.get("confirmedFixedTollCharges",[]):
         if charge["chargeId"] not in fixed or Decimal(str(charge["amount"]))!=Decimal(fixed[charge["chargeId"]][cls]):
             raise ValueError("Invalid individually confirmed fixed charge")
+    for charge in route.get("confirmedTicketCharges",[]):
+        key=tuple(charge["chargeId"].rsplit(":",2))
+        if (route["tollPricing"]=="exact" or route.get("tollFreeVerified") or
+                charge["pricing"]!="exact" or key not in fares or
+                Decimal(str(charge["amount"]))!=Decimal(fares[key][cls])):
+            raise ValueError("Invalid individually confirmed ticket")
     if route["tollPricing"]!="exact":return
     total=Decimal(0)
     for charge in route["tollRoads"]:
@@ -124,7 +130,7 @@ def status(route):
     return "verifiedFree" if route.get("tollFreeVerified") else route["tollPricing"]
 
 
-def audit(binary,graph,output,expanded=False):
+def audit(binary,graph,output,expanded=False,seed=SEED):
     output.mkdir(parents=True,exist_ok=True)
     bindings=ASSETS/"toll-bindings/Portugal/mainland.csv"
     digests={k:sha(graph/k) for k in FILES}
@@ -132,7 +138,7 @@ def audit(binary,graph,output,expanded=False):
     if digests!=expected:raise ValueError("Actual graph identity differs from bindings")
     digestfile=output/"graph-digests.csv"
     digestfile.write_text("".join(f"{k};{v}\n" for k,v in digests.items()))
-    cases,zones=sample(graph,expanded)
+    cases,zones=sample(graph,expanded,seed)
     print("Random sample:",len(cases),"cases across",len(zones),"zones",flush=True)
     strict=quote(binary,graph,bindings,digestfile,cases,True)
     automatic=quote(binary,graph,bindings,digestfile,cases,False)
@@ -159,6 +165,7 @@ def audit(binary,graph,output,expanded=False):
             raise ValueError("Previously confirmed price changed")
         before_counts[status(a)]+=1;after_counts[status(b)]+=1
         counts["routable"]+=1;counts["automaticallyClassifiedTraversals"]+=b["tollAutomaticLocalEdges"]
+        if b.get("confirmedTicketCharges"):counts["withPartialTicket"]+=1
         if status(a)!=status(b):counts["statusChanged"]+=1
         records.append(dict(id=ident,before=status(a),after=status(b),amount=b["tollAmount"],
             automaticLocalEdges=b["tollAutomaticLocalEdges"],remainingUnreviewedEdges=b["tollUnreviewedEdges"],
@@ -166,7 +173,7 @@ def audit(binary,graph,output,expanded=False):
     if counts["routable"]<len(cases)*.85 or counts["automaticallyClassifiedTraversals"]==0:
         raise ValueError("Insufficient real routes or no exercised local classification")
     report=dict(scope="Deterministic stratified real mainland graph sample; not an independent nationwide journey-price oracle",
-        seed=SEED,graphDigests=digests,zones=zones,total=len(cases),counts=dict(counts),
+        seed=seed,graphDigests=digests,zones=zones,total=len(cases),counts=dict(counts),
         strict=dict(before_counts),automatic=dict(after_counts),navigationUnchanged=True,cases=records)
     (output/"summary.json").write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps({k:v for k,v in report.items() if k!="cases"},ensure_ascii=False),flush=True)
@@ -176,4 +183,5 @@ if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--binary",required=True,type=Path);p.add_argument("--graph",required=True,type=Path);p.add_argument("--output",required=True,type=Path)
     p.add_argument("--expanded",action="store_true",help="Three local and regional trips per populated zone, plus 24 intercity trips")
-    a=p.parse_args();audit(a.binary,a.graph,a.output,a.expanded)
+    p.add_argument("--seed",type=int,default=SEED)
+    a=p.parse_args();audit(a.binary,a.graph,a.output,a.expanded,a.seed)

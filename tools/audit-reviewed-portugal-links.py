@@ -16,29 +16,43 @@ ASSETS = routes['ASSETS']
 def audit_links(graph, binding):
     # The reviewed lists in the SHA-pinned Android asset are independent of
     # the test cases. Never generate coverage from a route or an expected price.
-    inside, outside = set(), set()
+    inside, outside, access = set(), set(), set()
     group = None
     for line in binding.read_text().splitlines():
-        if line.startswith('# A1-A9, A10-A13'):
+        if line.startswith(('# A1-A9, A10-A13', '# A7 Ave exit approaches')):
             group = inside
         elif line.startswith('# Cascais, Estoril, A5-A9'):
             group = outside
         elif line.startswith('# A9 south to A16 west'):
             group = outside
+        elif line.startswith('# Access review '):
+            group = access
         elif line.startswith('#'):
             group = None
         elif group is not None and line.startswith('coverage;'):
             group.add(int(line.split(';')[1]))
-    if (len(inside), len(outside)) != (249, 306) or inside & outside:
+    if (len(inside), len(outside)) != (254, 306) or inside & outside:
         raise ValueError('Reviewed link set changed')
+    if len(access) != 2504 or access & (inside | outside):
+        raise ValueError('Changed or overlapping exterior access review')
     census = TOOLS / 'toll-binding-config/portugal-cascais-approaches.source.json'
     if routes['sha'](census) != '720c89ba17944888775d4da6ab9bbb88410fdeb03e0f11a1264b06ff0bc5585b':
         raise ValueError('Changed collection census')
     points = [(p['lat'], p['lon']) for p in json.loads(census.read_text())['chargeCandidates']]
-    links = inspect(graph, min(inside), binding, batch=inside | outside)
+    links = inspect(graph, min(inside), binding, batch=inside | outside | access)
     # Only these specific approaches have a motorway toll flag without a
     # charge. They are outside the plazas, or the A5 to A9 interchange.
     approaches = {23416, 4144819, 4144820, 175206, 76006, 28781, 28783, 2804206}
+    approaches.update({
+        962, 964,  # A5 to Queijas/Caxias
+        10365, 10368, 10369,  # Fátima, before entry 0122
+        440746, 440745, 440747, 440748,  # Évora, after exit 0614
+        21988, 351480, 550031, 550459,  # Pombal, before entry 0120
+        6998262, 6998263,  # Estarreja, after exit 0113
+        29666, 884632,  # Seide, after exit 0712
+    })
+    if not approaches <= outside | access:
+        raise ValueError('Missing reviewed ramp')
     nearest = {}
     for idx, edge in links.items():
         if not edge['drive'] or not edge['covered']:
@@ -56,10 +70,57 @@ def audit_links(graph, binding):
         shape = _project(edge['polyline'], origin)
         # Compare every polyline segment, including the interior of long arcs.
         nearest[idx] = min(_distance(p, shape) for p in _project(points, origin))
-        if nearest[idx] <= 35:
+        if nearest[idx] <= (50 if idx in access else 35):
             raise ValueError(f'Possible intervening collection {idx}')
-    return dict(ticketLinks=len(inside), accessLinks=len(outside),
+    return dict(ticketLinks=len(inside), accessLinks=len(outside | access),
+                newAccessMinimumMeters=min(nearest[i] for i in access),
                 minimumCensusDistanceMeters=min(nearest.values()))
+
+
+def audit_ave_prices():
+    """Rebuild the ten Ave prices independently from Ascendi and the shared Brisa endpoint."""
+    import csv
+    from decimal import Decimal
+    from ticket_connections import rows
+
+    config = json.loads((TOOLS/'toll-binding-config/portugal-north-station-pilot.json').read_text())
+    source = TOOLS.parent/'docs/data/toll-evidence/Portugal/2026-10-30/tarifas_portagens_2026.csv'
+    published = {}
+    with source.open(encoding='utf-8-sig', newline='') as stream:
+        for row in csv.DictReader(stream):
+            if (row['fonte_url'] == config['source'] and row['ano_tarifario'] == '2026'
+                    and row['via'] == 'A7' and row['concessionaria'] == 'Norte' and row['moeda'] == 'EUR'):
+                key = (row['origem_exata']+' - '+row['destino_exato'], int(row['classe']))
+                if key in published:
+                    raise ValueError(f'Ambiguous section {key}')
+                published[key] = Decimal(row['preco_eur'])*100
+    table = ASSETS/'toll-fares/Portugal.csv'
+    prices = {(a,b): [Decimal(v)*100 for v in amounts] for net,a,b,*amounts in rows(table)
+              if net == 'brisa-published'}
+    labels = dict(line[2:].split('=',1) for line in table.read_text().splitlines()
+                  if line.startswith('# networkSource.'))
+    corridor = next(c for c in config['corridors'] if c['road'] == 'A7')
+    anchor = config['commonPublishedDestination']
+    cumulative = {'0712': [0]*4}
+    last = '0712'
+    for section in corridor['sections']:
+        a,b = section['from'], section['to']
+        amounts = [sum(published[name,c] for name in section['names']) for c in range(1,5)]
+        if (a != last or b in cumulative or
+                amounts != [y-x for x,y in zip(prices[a,anchor], prices[b,anchor])]):
+            raise ValueError(f'A7 operator sections disagree with reference endpoint {a}-{b}')
+        cumulative[b] = [x+y for x,y in zip(cumulative[a],amounts)]
+        last = b
+    if set(cumulative) != {'0712','0713','0715','0716','0717','0719'}:
+        raise ValueError('Changed A7 corridor')
+    checked = {}
+    for station in sorted(cumulative.keys()-{'0713'}):
+        for a,b in [(station,'0713'),('0713',station)]:
+            expected = [abs(x-y) for x,y in zip(cumulative[a],cumulative[b])]
+            if prices[a,b] != expected or labels[f'networkSource.brisa-published.{a}.{b}'] != config['source']:
+                raise ValueError(f'Incorrect A7 fare or provenance {a}-{b}')
+            checked[a+'-'+b] = list(map(int,expected))
+    return checked
 
 
 def check_trips(graph, binary, binding):
@@ -169,6 +230,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     binding = ASSETS/'toll-bindings/Portugal/mainland.csv'
     report = audit_links(args.graph, binding)
+    report['aveClassCents'] = audit_ave_prices()
     report['classTotalsEUR'] = check_trips(args.graph, args.binary, binding)
     report['supplementalPairs'] = supplemental_pairs(args.graph, args.binary, binding)
     args.output.write_text(json.dumps(report, indent=2)+'\n')

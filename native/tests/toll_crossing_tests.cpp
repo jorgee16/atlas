@@ -22,6 +22,19 @@ int main(){try{
  auto unnamed=municipal;unnamed.name.clear();
  check(!portugal_local_policy::eligibleRoad(local,unnamed,false),"unnamed road excluded");
  {
+   auto back=local;back.target=1;back.geometry^=0x80000000u;
+   check(portugal_local_policy::localStreetCandidate(local,unnamed,false),"two-way candidate");
+   check(!portugal_local_policy::localStreetCandidate(local,unnamed,true),"open ticket");
+   for(unsigned flag:{2u,4u,8u}){
+     auto r=unnamed;r.flags=flag;
+     check(!portugal_local_policy::localStreetCandidate(local,r,false),"unsafe street flags");
+   }
+   check(portugal_local_policy::reverseOf(local,back,1),"same arc reversed");
+   check(!portugal_local_policy::reverseOf(local,back,3),"wrong reverse endpoint");
+   back.geometry^=1;
+   check(!portugal_local_policy::reverseOf(local,back,1),"parallel arc");
+   back.geometry^=1;back.distanceDm++;
+   check(!portugal_local_policy::reverseOf(local,back,1),"length mismatch");
    auto stub=local;stub.distanceDm=500;
    check(portugal_local_policy::shortStreet(stub,unnamed,false),"short stub candidate");
    check(!portugal_local_policy::shortStreet(stub,unnamed,true),"open ticket on stub");

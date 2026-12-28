@@ -78,7 +78,11 @@ std::optional<TollCrossingSequence> TollCrossingMatcher::match(const TollGraphDi
   auto closeTicket=[&](const std::string &name,std::string &id,uint32_t exitEdge) {
     if(!openNetwork)return false;
     if(returned)return !interrupted&&name==*openNetwork&&lastSpan==name;
-    if(name==*openNetwork)return lastSpan.empty()||lastSpan==*openNetwork;
+    if(name==*openNetwork) {
+      // Legacy event-only bindings can prove a fully reviewed route. Once
+      // intervals are supplied, every metre of an open ticket must match.
+      return networks_.empty()||(!interrupted&&firstSpan==name&&lastSpan==name);
+    }
     if(interrupted||firstSpan!=*openNetwork||lastSpan!=name)return false;
     auto &entry=result.fareTicketIds.back();
     const auto a=publishedStation(entryEdge,entry.substr(6));
@@ -104,23 +108,22 @@ std::optional<TollCrossingSequence> TollCrossingMatcher::match(const TollGraphDi
           leg.edge>=localGraph->offset(leg.from)&&leg.edge<localGraph->offset(leg.from+1)) {
         const auto edge=localGraph->edge(leg.edge);
         const auto road=localGraph->road(edge.road);
-        const bool stub=portugal_local_policy::shortStreet(edge,road,false);
-        if(edge.target==leg.to&&leg.endMeters<=edge.distanceDm/10.+.000001&&
-            (stub||portugal_local_policy::eligibleRoad(edge,road,false)||
-             portugal_local_policy::eligiblePublicRoad(edge,road,false))) {
+        if(edge.target==leg.to&&leg.endMeters<=edge.distanceDm/10.+.000001) {
+          using namespace portugal_local_policy;
           const auto from=localGraph->point(leg.from);
           const auto length=edge.distanceDm/10.;
-          if(portugal_local_policy::clearOfCollections(from,length,stub?1000.:portugal_local_policy::clearanceMeters)) {
-            try {
-              if(stub) {
-                local=!localGraph->nearPotentialTollInfrastructure(from,length+1000.)&&
-                  (portugal_local_policy::namedNeighbor(*localGraph,leg.from)||
-                   portugal_local_policy::namedNeighbor(*localGraph,leg.to));
-              } else local=portugal_local_policy::clearOfRisk(*localGraph,from,edge);
-            } catch(const std::exception&) {
-              // Risk index unavailable: fail closed, do not certify the edge.
-              local=false;
+          try {
+            if(eligibleRoad(edge,road,false)||eligiblePublicRoad(edge,road,false)) {
+              local=clearOfCollections(from,length)&&clearOfRisk(*localGraph,from,edge);
+            } else if(localStreetCandidate(edge,road,false)&&clearOfCollections(from,length,1000.)) {
+              local=(shortStreet(edge,road,false)&&
+                     !localGraph->nearPotentialTollInfrastructure(from,length+1000.)&&
+                     (namedNeighbor(*localGraph,leg.from)||namedNeighbor(*localGraph,leg.to)))||
+                    (localTopology(*localGraph,leg.from,edge,road)&&clearOfRisk(*localGraph,from,edge));
             }
+          } catch(const std::exception&) {
+            // An unavailable risk index or invalid topology cannot certify a street.
+            local=false;
           }
         }
       }
@@ -384,10 +387,26 @@ bool applyEntryExitTollCharges(const Graph &graph,Route &route,const TollTariffs
     const TollCrossingMatcher &matcher,const TollGraphDigests &actualGraph) {
   return applyTollCharges(graph,route,nullptr,&prices,matcher,actualGraph);
 }
-void invalidateTollQuote(Route &route,const std::string &reason,bool dropGraphEvidence) {
+static void clearPartialCharges(Route &route) {
   route.confirmedFixedTollCharges.clear();
   route.confirmedFixedTollCurrency.clear();route.confirmedFixedTollSource.clear();
   route.confirmedFixedTollVersion.clear();route.confirmedFixedTollFractionDigits=2;
+  route.confirmedTicketCharges.clear();
+  route.confirmedTicketCurrency.clear();route.confirmedTicketSource.clear();
+  route.confirmedTicketVersion.clear();route.confirmedTicketFractionDigits=2;
+}
+static TollRoadCharge ticketCharge(const TollTariffs &fares,const TollJourney &journey,double value) {
+  TollRoadCharge charge;
+  charge.road=fares.journeyName(journey);
+  charge.entryName=fares.stationName(journey.network,journey.entry);
+  charge.exitName=fares.stationName(journey.network,journey.exit);
+  charge.name=charge.entryName+" → "+charge.exitName;
+  charge.chargeId=journey.network+":"+journey.entry+":"+journey.exit;
+  charge.amount=value;charge.exact=true;
+  return charge;
+}
+void invalidateTollQuote(Route &route,const std::string &reason,bool dropGraphEvidence) {
+  clearPartialCharges(route);
   route.tollPricingReason=reason;route.tollPriceComplete=false;route.tollPriceExact=false;
   route.tollRoads.clear();route.pricedTollMeters=0;route.referenceTollMeters=0;
   if(dropGraphEvidence){
@@ -398,9 +417,7 @@ void invalidateTollQuote(Route &route,const std::string &reason,bool dropGraphEv
 }
 bool applyTollCharges(const Graph &graph,Route &route,const TollTariffs *fixed,
     const TollTariffs *fares,const TollCrossingMatcher &matcher,const TollGraphDigests &actualGraph,bool classifyLocal) {
-  route.confirmedFixedTollCharges.clear();
-  route.confirmedFixedTollCurrency.clear();route.confirmedFixedTollSource.clear();
-  route.confirmedFixedTollVersion.clear();route.confirmedFixedTollFractionDigits=2;
+  clearPartialCharges(route);
   if(!fixed&&!fares)return false;
   const auto *identity=fixed?fixed:fares;
   const bool wasExact=route.tollPriceExact;
@@ -427,8 +444,7 @@ bool applyTollCharges(const Graph &graph,Route &route,const TollTariffs *fixed,
   // Only collect standalone evidence after graph and catalogue validation.
   const auto retainFixed=[&] {
     // A verified directed fixed crossing remains useful evidence even if
-    // another edge is uncovered. Ticket journeys are deliberately excluded:
-    // an uncovered interval could contain a missing entry or exit.
+    // another edge is uncovered. Keep the two tariff sources separate.
     if(fixed) {
       for(const auto &id:proof->chargeIds) {
         if(id.rfind("entry:",0)==0||id.rfind("exit:",0)==0)continue;
@@ -465,6 +481,30 @@ bool applyTollCharges(const Graph &graph,Route &route,const TollTariffs *fixed,
       route.tollPriceComplete=false;route.tollPriceExact=false;
     }
     retainFixed();
+    // Only the trip exterior may be uncovered. A missing interval, unmatched
+    // gate or absent mandatory access charge invalidates the ticket subset.
+    if(fares&&proof->ticketCoverageComplete&&proof->accessCrossingsComplete&&
+       !proof->networks.empty()&&!proof->fareTicketIds.empty()) {
+      const auto journeys=entryExitJourneys(proof->fareTicketIds);
+      if(!journeys)return false;
+      std::vector<TollRoadCharge> charges;
+      std::string sources;
+      for(const auto &j:*journeys) {
+        const auto value=fares->entryExitFare(j,route.tollVehicleClass);
+        if(!value)return false;
+        charges.push_back(ticketCharge(*fares,j,*value));
+        const auto source=fares->journeySource(j);
+        if(sources.find(source)==std::string::npos) {
+          if(!sources.empty())sources+='\n';
+          sources+=source;
+        }
+      }
+      route.confirmedTicketCharges=std::move(charges);
+      route.confirmedTicketCurrency=fares->currency;
+      route.confirmedTicketFractionDigits=fares->fractionDigits;
+      route.confirmedTicketVersion=fares->version;
+      route.confirmedTicketSource=std::move(sources);
+    }
     return false;
   }
   const auto incompleteQuote=[&](const char *reason) {
@@ -501,11 +541,7 @@ bool applyTollCharges(const Graph &graph,Route &route,const TollTariffs *fixed,
   }
   for(const auto &j:journeys){auto value=fares->entryExitFare(j,route.tollVehicleClass);if(!value)return incompleteQuote("missing_fare");
     units+=std::llround(*value*scale);
-    TollRoadCharge charge;charge.road=fares->journeyName(j);
-    charge.entryName=fares->stationName(j.network,j.entry);
-    charge.exitName=fares->stationName(j.network,j.exit);
-    charge.name=charge.entryName+" → "+charge.exitName;
-    charge.chargeId=j.network+":"+j.entry+":"+j.exit;charge.amount=*value;charge.exact=true;breakdown.push_back(std::move(charge));
+    breakdown.push_back(ticketCharge(*fares,j,*value));
   }
   // Preserve the legacy none state for a fully reviewed genuinely free path.
   if(proof->chargeIds.empty()&&!needsTickets&&route.tolledMeters<=0){route.tollPricingReason.clear();return false;}

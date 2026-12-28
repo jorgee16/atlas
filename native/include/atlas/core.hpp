@@ -141,6 +141,10 @@ struct Route {
   std::vector<TollRoadCharge> confirmedFixedTollCharges;
   std::string confirmedFixedTollCurrency, confirmedFixedTollSource, confirmedFixedTollVersion;
   int confirmedFixedTollFractionDigits = 2;
+  // A continuous ticket may be priced independently of unknown exterior roads.
+  std::vector<TollRoadCharge> confirmedTicketCharges;
+  std::string confirmedTicketCurrency, confirmedTicketSource, confirmedTicketVersion;
+  int confirmedTicketFractionDigits = 2;
   std::vector<uint32_t> nodes, edges;
   std::vector<Point> points;
   std::vector<Leg> legs;

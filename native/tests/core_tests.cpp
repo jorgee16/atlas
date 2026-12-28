@@ -199,6 +199,27 @@ int main(int argc, char **argv) {
       {{first.edge,first.from,first.to,full/3,"entry:network:one",full},
        {last.edge,last.from,last.to,lastFull/2,"exit:network:two",lastFull}},true);
     ticketProof.validateGraph(toll);
+    {
+      const auto partialMatcher=[&](double gap){
+        return TollCrossingMatcher(identity,"Testland",{first.edge},
+          {{first.edge,first.from,first.to,full/4,"entry:network:one",full},
+           {first.edge,first.from,first.to,full/2,"exit:network:two",full}},true,
+          {{first.edge,first.from,first.to,full/4+gap,full/2,"network"}});
+      };
+      auto partial=*tolled;partial.tollCountry="Testland";
+      auto matcher=partialMatcher(0);matcher.validateGraph(toll);
+      check(!applyEntryExitTollCharges(toll,partial,ticketFixture,matcher,identity)&&
+            !partial.tollPriceExact&&partial.confirmedTicketCharges.size()==1&&
+            partial.confirmedTicketCharges.front().amount==125&&partial.confirmedTicketCurrency=="JPY"&&
+            routeJson(partial).find("confirmedTicketCharges")!=std::string::npos,
+            "known ticket on incomplete trip stays partial");
+      partial.tollVehicleClass=99;
+      check(!applyEntryExitTollCharges(toll,partial,ticketFixture,matcher,identity)&&
+            partial.confirmedTicketCharges.empty(),"unsupported class clears previous ticket");
+      partial.tollVehicleClass=1;
+      check(!applyEntryExitTollCharges(toll,partial,ticketFixture,partialMatcher(0.1),identity)&&
+            partial.confirmedTicketCharges.empty(),"gap inside ticket invalidates partial amount");
+    }
     auto ticketRoute=*tolled;ticketRoute.tollCountry="Testland";
     check(applyEntryExitTollCharges(toll,ticketRoute,ticketFixture,ticketProof,identity),"complete directed entry/exit proof enables a published pair");
     check(ticketRoute.tollPriceExact&&ticketRoute.tollEuros==125&&ticketRoute.tollCurrency=="JPY","ticket fares keep independent currency and class amounts");
