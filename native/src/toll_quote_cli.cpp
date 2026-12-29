@@ -9,12 +9,13 @@
 std::string read(const char*path){std::ifstream f(path);if(!f)throw std::runtime_error("Missing proof input");std::ostringstream s;s<<f.rdbuf();return s.str();}
 std::vector<std::string> fields(const std::string &line){std::vector<std::string> c;std::istringstream in(line);std::string s;while(std::getline(in,s,';'))c.push_back(s);return c;}
 int main(int argc,char**argv){try{
- if(argc<9||argc>11)throw std::runtime_error("graph country road-prices fixed-prices bindings actual-digests cases ticket-prices [--strict-local] [--sample] required");
- bool classifyLocal=true,sample=false,probe=false;
+ if(argc<9||argc>11)throw std::runtime_error("graph country road-prices fixed-prices bindings actual-digests cases ticket-prices [--strict-local] [--sample|--ticket-probe|--lane-probe] required");
+ bool classifyLocal=true,sample=false,probe=false,laneProbe=false;
  for(int i=9;i<argc;++i) {
    const std::string flag=argv[i];
    if(flag=="--strict-local")classifyLocal=false;
    else if(flag=="--sample")sample=true;
+   else if(flag=="--lane-probe")laneProbe=true;
    else if(flag=="--ticket-probe")probe=true;
    else throw std::runtime_error("Unknown audit flag");
  }
@@ -25,6 +26,38 @@ int main(int argc,char**argv){try{
  while(std::getline(hashes,line)){auto c=fields(line);if(c.size()!=2)throw std::runtime_error("Bad actual digest row");actual[c[0]]=c[1];}
  std::istringstream cases(read(argv[7]));std::getline(cases,line);bool comma=false;std::cout<<'[';
  while(std::getline(cases,line)){
+   // Exercise the same half-open interval used by JNI, independently of
+   // which parallel lane the router selected for a longer trip.
+   if(laneProbe){
+     const auto c=fields(line);
+     if(c.size()!=5)throw std::runtime_error("Invalid lane probe");
+     const auto id=std::stoul(c[0]),from=std::stoul(c[1]),to=std::stoul(c[2]);
+     const double at=std::stod(c[3]);
+     if(from>=graph.nodeCount()||to>=graph.nodeCount()||
+        id<graph.offset(from)||id>=graph.offset(from+1))
+       throw std::runtime_error("Wrong lane origin");
+     const auto edge=graph.edge(id);
+     const double length=edge.distanceDm/10.;
+     if(edge.target!=to||!edge.allows(atlas::Profile::drive)||!(at>=0 && at<length))
+       throw std::runtime_error("Wrong lane direction or offset");
+     const auto check=[&](double start,double end,bool crosses){
+       if(start>=end)return;
+       atlas::TollEdgeTraversal leg{uint32_t(id),uint32_t(from),uint32_t(to),start,end,"",false};
+       const auto result=matcher.match(actual,argv[2],{leg});
+       std::vector<std::string> expected;
+       if(crosses)expected.push_back(c[4]);
+       if(!result||!result->complete||result->chargeIds!=expected)
+         throw std::runtime_error("Unexpected station event on edge "+c[0]);
+     };
+     check(0,length,true);
+     check(0,at,false);
+     check(at,length,true);
+     check(std::nextafter(at,length),length,false);
+     if(comma)std::cout<<',';
+     comma=true;
+     std::cout<<id;
+     continue;
+   }
    // Separate host-only audit. Use actual graph endpoints, never guess a
    // junction from a coordinate or force the router onto a ticket network.
    if(probe){

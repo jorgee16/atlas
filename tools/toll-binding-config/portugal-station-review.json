@@ -1,0 +1,295 @@
+{
+  "sourceRun": 50139510863,
+  "sourceArtifact": 17156472231,
+  "sourceFiles": [
+    "native-geometry.jsonl",
+    "native-stations.jsonl",
+    "official-ddie-inventory.json",
+    "national-station-missing-roles.json"
+  ],
+  "scope": "Reviewed physical identities on the pinned mainland graph. Device chainages describe the corridor and are not lane offsets. A named plaza or junction can have multiple lanes. Missing device codes use the published tariff labels and physical road branches.",
+  "stations": {
+    "0124": {
+      "label": "Santarém",
+      "evidence": "A1 at EN114. Both sides of the Santarém ramps connect between Cartaxo and Torres Novas.",
+      "concession": "brisa",
+      "chainageMeters": 65950
+    },
+    "0126": {
+      "label": "Carregado",
+      "evidence": "EN3 signs for Carregado and Alenquer at the A1/A10 junction.",
+      "concession": "brisa",
+      "chainageMeters": 31068
+    },
+    "0130": {
+      "label": "Vila Franca de Xira II N–S",
+      "evidence": "Vila Franca II southbound branch. Entry towards Alverca and exit to Alhandra. Use the kilometre order and direction because the device coordinates are inconsistent.",
+      "concession": "brisa",
+      "chainageMeters": 21600
+    },
+    "0131": {
+      "label": "Vila Franca de Xira II S–N",
+      "evidence": "South of Vila Franca II at the northbound entrance towards Carregado. The DDIE lists entrances only.",
+      "concession": "brisa",
+      "chainageMeters": 20950
+    },
+    "0132": {
+      "label": "Vila Franca de Xira I",
+      "evidence": "Vila Franca I entrance towards Lisbon, north of both Vila Franca II groups. No inferred exit.",
+      "concession": "brisa",
+      "chainageMeters": 23616
+    },
+    "0133": {
+      "label": "IC24 Sul",
+      "evidence": "IC24 Sul interchange A41 to A1 and reverse, separate from Grijó PV.",
+      "concession": "brisa",
+      "chainageMeters": 284720
+    },
+    "0211": {
+      "label": "Coina PV",
+      "evidence": "A2 through lanes south of the IC21 junction. Exclude the IC21 ramps.",
+      "concession": "brisa",
+      "chainageMeters": 24180
+    },
+    "0215": {
+      "label": "Alcácer do Sal",
+      "evidence": "A2 at the signed EN5 Alcácer do Sal exit.",
+      "concession": "brisa",
+      "chainageMeters": 81970
+    },
+    "0216": {
+      "label": "Grândola Norte",
+      "evidence": "A2 between the Alcácer and Grândola Sul exits, Grândola Norte slip roads.",
+      "concession": "brisa",
+      "chainageMeters": 104500
+    },
+    "0217": {
+      "label": "Grândola Sul",
+      "evidence": "A2 surface-road ramps for Grândola and IC1, excluding the parallel A26 movement.",
+      "concession": "brisa",
+      "chainageMeters": 120000
+    },
+    "0219": {
+      "label": "Castro Verde",
+      "evidence": "A2 at IP2 and EN123, named Castro Verde. Use road order because the device coordinates are inconsistent.",
+      "concession": "brisa",
+      "chainageMeters": 178200
+    },
+    "0221": {
+      "label": "São Bartolomeu de Messines",
+      "evidence": "A2 at the Messines and Silves ramps before Paderne. Ignore inconsistent device coordinates.",
+      "concession": "brisa",
+      "chainageMeters": 228100
+    },
+    "0222": {
+      "label": "Paderne PV",
+      "evidence": "Southern A2 through plaza after Messines before A22. Ignore inconsistent device coordinates.",
+      "concession": "brisa",
+      "chainageMeters": 235000
+    },
+    "0223": {
+      "label": "Grândola A26",
+      "evidence": "Separate carriageways between A26 and A2 at Grândola, physically adjacent to 0217."
+    },
+    "0311": {
+      "label": "Maia PV",
+      "evidence": "Named Maia through lanes on A3 only. Ignore misplaced coordinates.",
+      "concession": "brisa",
+      "chainageMeters": 8800
+    },
+    "0312": {
+      "label": "Maia II",
+      "evidence": "Named Maia connecting lanes from and to A41 only, separate from the A3 through lanes."
+    },
+    "0316": {
+      "label": "Braga Sul",
+      "evidence": "Named Braga Sul, A3 interchange with the southern A11 link.",
+      "concession": "brisa",
+      "chainageMeters": 42425
+    },
+    "0317": {
+      "label": "Braga Oeste",
+      "evidence": "Named Braga Oeste, on the western A11 link north of Braga Sul.",
+      "concession": "brisa",
+      "chainageMeters": 46935
+    },
+    "0321": {
+      "label": "Ponte de Lima Norte",
+      "evidence": "Named Ponte de Lima Norte on the A27 interchange, north of the two southern ramp groups.",
+      "concession": "brisa",
+      "chainageMeters": 77675
+    },
+    "0323": {
+      "label": "Valença PV",
+      "evidence": "Northern A3 through plaza after EN303, signed Spain and Valença. Ignore misplaced coordinates.",
+      "concession": "brisa",
+      "chainageMeters": 105390
+    },
+    "0411": {
+      "label": "Ermesinde PV",
+      "evidence": "A4 Ermesinde through lanes only, beside the separate 0412 ramp booths.",
+      "concession": "brisa",
+      "chainageMeters": 11250
+    },
+    "0418": {
+      "label": "Penafiel",
+      "evidence": "Penafiel at EN106-1, east of Paredes.",
+      "concession": "brisa",
+      "chainageMeters": 37290
+    },
+    "0420": {
+      "label": "Amarante PV",
+      "evidence": "A4 through plaza on the Amarante side of Penafiel. Ignore misplaced coordinates.",
+      "concession": "brisa",
+      "chainageMeters": 52000
+    },
+    "0616": {
+      "label": "Estremoz",
+      "evidence": "Named Estremoz at IP2. Ignore misplaced coordinates.",
+      "concession": "brisa",
+      "chainageMeters": 105000
+    },
+    "0618": {
+      "label": "Elvas PV",
+      "evidence": "A6 through lanes towards the Spanish border after Borba, Elvas.",
+      "concession": "brisa",
+      "chainageMeters": 137550
+    },
+    "0708": {
+      "label": "EN 206 PV",
+      "evidence": "A7 through lanes by EN206, west of the 0709 interchange.",
+      "concession": "norte",
+      "chainageMeters": 2600
+    },
+    "0710": {
+      "label": "Famalicão",
+      "evidence": "Famalicão and Trofa ramps west of the A3 interchange and Seide.",
+      "concession": "norte",
+      "chainageMeters": 20195
+    },
+    "0714": {
+      "label": "Guimarães Oeste",
+      "evidence": "Guimarães Oeste on the EN206 branch via Selho, west of Guimarães Sul.",
+      "concession": "norte",
+      "chainageMeters": 43092
+    },
+    "0718": {
+      "label": "Ribeira de Pena PV",
+      "evidence": "A7 through lanes beside the Ribeira de Pena interchange, separate from 0719.",
+      "concession": "norte",
+      "chainageMeters": 90100
+    },
+    "0819": {
+      "label": "Bombarral PV",
+      "evidence": "A8 southern-system through plaza immediately north of Campelos, south of the open Bombarral section."
+    },
+    "0830": {
+      "label": "Tornada PV",
+      "evidence": "A8 northern-system through plaza at Tornada, separate from the 0831 ramp gates."
+    },
+    "0837": {
+      "label": "Leiria Sul",
+      "evidence": "A8 through plaza at the Leiria end after Marinha Grande Este and before A17."
+    },
+    "1101": {
+      "label": "EN 205 PV",
+      "evidence": "A11 through lanes west of the separate EN205 interchange.",
+      "concession": "norte",
+      "chainageMeters": 900
+    },
+    "1104": {
+      "label": "Ferreiros",
+      "evidence": "Named Ferreiros A11 through plaza east of the Braga Oeste interchange.",
+      "concession": "norte",
+      "chainageMeters": 25400
+    },
+    "1110": {
+      "label": "EN 15",
+      "evidence": "A11 at EN15 signed Caíde de Rei and Lixa, before Castelões.",
+      "concession": "norte",
+      "chainageMeters": 76060
+    },
+    "1211": {
+      "label": "Setúbal PV",
+      "evidence": "Named Setúbal through plaza at the southern end of A12. Ignore misplaced coordinates.",
+      "concession": "brisa",
+      "chainageMeters": 20500
+    },
+    "1213": {
+      "label": "Pinhal Novo PV",
+      "evidence": "Named Pinhal Novo through plaza on A12 towards Montijo, north of 1212. Ignore misplaced coordinates.",
+      "concession": "brisa",
+      "chainageMeters": 9000
+    },
+    "1314": {
+      "label": "Almeirim PV",
+      "evidence": "A13 through plaza on the Almeirim end beyond Salvaterra. Ignore misplaced coordinates.",
+      "concession": "brisa",
+      "chainageMeters": 76000
+    },
+    "1411": {
+      "label": "Santa Eulália PV",
+      "evidence": "A14 through plaza east of Figueira and west of the 1412 ramps. Ignore misplaced coordinates.",
+      "concession": "brisa",
+      "chainageMeters": 14599
+    },
+    "1511": {
+      "label": "A-dos-Negros PV",
+      "evidence": "A15 through lanes on the Caldas side of A-dos-Francos, separate from the EN115 ramps."
+    },
+    "1512": {
+      "label": "A-dos-Negros Nó",
+      "evidence": "EN115 local lanes at A-dos-Negros only, excluding the A15 through carriageways."
+    },
+    "1514": {
+      "label": "Rio Maior Oeste",
+      "evidence": "A15 western Rio Maior interchange between A-dos-Francos and Rio Maior Este."
+    },
+    "1715": {
+      "label": "Louriçal",
+      "evidence": "IC8 ramps between Guia and Marinha das Ondas, A17.",
+      "concession": "litoral-centro",
+      "chainageMeters": 32190
+    },
+    "1717": {
+      "label": "Figueira da Foz",
+      "evidence": "A14 connection between Marinha das Ondas and Quiaios on A17.",
+      "concession": "litoral-centro",
+      "chainageMeters": 55274
+    },
+    "1721": {
+      "label": "Mira PV",
+      "evidence": "A17 through booths north of Mira Nó before the separate electronic system.",
+      "concession": "litoral-centro",
+      "chainageMeters": 92013
+    },
+    "2101": {
+      "label": "Ericeira",
+      "evidence": "Named Ericeira at the western end of A21."
+    },
+    "3206": {
+      "label": "Olival PV",
+      "evidence": "A32 through plaza on the Olival side, separate from the EN222 ramps.",
+      "concession": "douro-litoral",
+      "chainageMeters": 26100
+    },
+    "4121": {
+      "label": "Gandra PV",
+      "evidence": "Named Gandra through plaza on the east side of the A41/A4 junction.",
+      "concession": "douro-litoral",
+      "chainageMeters": 26800
+    },
+    "4126": {
+      "label": "Argoncilhe PV",
+      "evidence": "Named Argoncilhe through plaza on the southern A41, west of the A32 connection.",
+      "concession": "douro-litoral",
+      "chainageMeters": 53600
+    },
+    "4301": {
+      "label": "Gens PV",
+      "evidence": "A43 through gates on the Gens branch joining the Douro Litoral system.",
+      "concession": "douro-litoral",
+      "chainageMeters": 13900
+    }
+  }
+}
