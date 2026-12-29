@@ -223,6 +223,47 @@ def supplemental_pairs(graph, binary, binding):
                  classCents=r['classCents']) for r in results]
 
 
+def belas_prices(local_results, binding, tariff):
+    """Match published Belas PV totals only for complete observed A16 to A9 trips.
+
+    Never set a runtime throughStation alias for 1603. The fare already includes
+    the fixed charge before the A9 entry. An alias would charge it twice.
+    """
+    from decimal import Decimal
+    from ticket_connections import rows
+
+    targets = {'estadio': '0911', 'queluz': '0912', 'pontinha': '0913',
+               'odivelas': '0914', 'zambujal': '0915', 'alverca': '0129'}
+    codes = {(a, b): [int(Decimal(value)*100) for value in values]
+             for net, a, b, *values in rows(tariff)
+             if net == 'brisa-published' and a == '1603'}
+    metadata = set(binding.read_text().splitlines())
+    if any(line.startswith(('# throughStation.', '# throughLane.')) and
+           line.endswith('brisa-published:1603') for line in metadata):
+        raise ValueError('Belas already includes the fixed A16 crossing')
+    matches = {}
+    for result in local_results:
+        if result['network'] != 'pt-a9-linear' or not result['id'].startswith('a16-'):
+            continue
+        _, target, first, last = result['id'].split('-')
+        if target not in targets:
+            continue
+        code = targets[target]
+        source = 'pt-a9-linear:' + target
+        published = 'brisa-published:' + code
+        alias = (f'# throughLane.{last}={source};{published}' if target == 'alverca'
+                 else f'# throughStation.{source}={published}')
+        events = ['ascendi:grande-lisboa:01', 'entry:pt-a9-linear:a16', 'exit:' + source]
+        if (first != '4220744' or alias not in metadata or code in matches or
+                result['events'] != events or result['classCents'] != codes['1603', code]):
+            raise ValueError(f'Unverified Belas sequence or amount for {target}')
+        matches[code] = dict(result, network='brisa-published',
+                             id=f'1603-{code}-{first}-{last}', localId=result['id'])
+    if set(matches) != set(targets.values()):
+        raise ValueError('Incomplete Belas ticket evidence')
+    return list(matches.values())
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('graph', 'binary', 'output'):
@@ -233,5 +274,7 @@ if __name__ == '__main__':
     report['aveClassCents'] = audit_ave_prices()
     report['classTotalsEUR'] = check_trips(args.graph, args.binary, binding)
     report['supplementalPairs'] = supplemental_pairs(args.graph, args.binary, binding)
+    report['compositePairs'] = belas_prices(report['supplementalPairs'], binding,
+                                             ASSETS/'toll-fares/Portugal.csv')
     args.output.write_text(json.dumps(report, indent=2)+'\n')
     print('Verified supplemental pairs', len(report['supplementalPairs']))

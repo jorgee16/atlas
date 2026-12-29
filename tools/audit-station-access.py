@@ -68,7 +68,7 @@ def audit(graph, binary):
     tariff = ASSETS/'toll-fares/Portugal.csv'
     data = binding.read_bytes()
     base, marker, extension = data.partition(MARK.encode())
-    if not marker or hashlib.sha256(base).hexdigest() != '3bf6f776007f3f573e0e14a13dd6b616891bd88bd61213ced9af2ef961ae95e5':
+    if not marker or hashlib.sha256(base).hexdigest() != 'a3d5cd3f7b51d88e99c8ade7b54c3c8efe45381e10467da5ffe56699f22cd9bc':
         raise ValueError('Unrecognised pre-review mainland network')
     fresh = {int(l.split(';')[1]) for l in extension.decode().splitlines() if l.startswith('coverage;')}
     census = CONFIG/'portugal-cascais-approaches.source.json'
@@ -80,7 +80,7 @@ def audit(graph, binary):
     by_edge = {int(l['edge']):l for l in lanes}
     nodes = {int(l['osmNode']) for l in lanes}
     stations = {l['station'] for l in lanes}
-    if (len(stations)!=50 or len(lanes)!=195 or len(nodes)!=len(lanes) or len(by_edge)!=len(lanes)
+    if (len(stations)!=59 or len(lanes)!=219 or len(nodes)!=len(lanes) or len(by_edge)!=len(lanes)
             or not nodes <= points.keys() or not (by_edge.keys() | EXTERIOR) <= fresh):
         raise ValueError('Lost or duplicated station evidence')
     reviewed = json.loads((CONFIG/'portugal-station-review.json').read_text())['stations']
@@ -98,8 +98,8 @@ def audit(graph, binary):
     links,gates,checks = {},{},[]
     # A connector must not bypass any candidate that is absent from both
     # the current review and the old, paired collection evidence.
-    old_sites = {12530222023:197630,12530222024:197631,692965679:6282392}
-    # Existing Ermesinde and Tornada ramp booths lie near the mainline.
+    old_sites = {12530222023:197630,12530222024:197631,692965679:6282392,8274044822:58189}
+    # Existing Coina, Ermesinde and Tornada ramp booths lie near the mainline.
     if not set(old_sites.values()) <= {int(i) for i in old_gates}:
         raise ValueError('Missing pre-existing adjacent plaza')
     excluded = nodes | old_sites.keys()
@@ -154,7 +154,9 @@ def audit(graph, binary):
     if sorted(observed)!=sorted(gates):
         raise ValueError('Missing native lane test')
     return dict(stations=sorted(stations),lanes=len(gates),ticketLinks=len(links),
-                exteriorLinks=len(EXTERIOR),entryOnly=sorted(stations-{r['station'] for r in lanes if r['role']=='exit'}))
+                exteriorLinks=len(EXTERIOR),
+                exitOnly=sorted(stations-{r['station'] for r in lanes if r['role']=='entry'}),
+                entryOnly=sorted(stations-{r['station'] for r in lanes if r['role']=='exit'}))
 
 
 if __name__=='__main__':

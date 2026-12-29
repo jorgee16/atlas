@@ -7,7 +7,7 @@
     "official-ddie-inventory.json",
     "national-station-missing-roles.json"
   ],
-  "scope": "Reviewed physical identities on the pinned mainland graph. Device chainages describe the corridor and are not lane offsets. A named plaza or junction can have multiple lanes. Missing device codes use the published tariff labels and physical road branches.",
+  "scope": "Reviewed physical identities on the pinned mainland graph. Device chainages describe the corridor and are not lane offsets. A named plaza or junction can have multiple lanes. Missing device codes use the published tariff labels and physical road branches. At Borba, empty way and version fields mean a census point projected directly onto the pinned graph. Vizela replaces the old Felgueiras label at the westernmost exit.",
   "stations": {
     "0124": {
       "label": "Santarém",
@@ -50,6 +50,12 @@
       "evidence": "A2 through lanes south of the IC21 junction. Exclude the IC21 ramps.",
       "concession": "brisa",
       "chainageMeters": 24180
+    },
+    "0212": {
+      "label": "Coina II",
+      "evidence": "Separate IC21 ramps connected to the A2 south of the Coina main plaza. Adjacent Lisbon lanes charge fixed 0201 and remain separate.",
+      "concession": "brisa",
+      "chainageMeters": 23940
     },
     "0215": {
       "label": "Alcácer do Sal",
@@ -113,6 +119,18 @@
       "concession": "brisa",
       "chainageMeters": 46935
     },
+    "0319": {
+      "label": "Ponte de Lima Sul Nascente",
+      "evidence": "Ponte de Lima Sul east plaza, exit from the south only. The entry points north but the published entry fares lead south. Leave those lanes unresolved.",
+      "concession": "brisa",
+      "chainageMeters": 76855
+    },
+    "0320": {
+      "label": "Ponte de Lima Sul Poente",
+      "evidence": "Ponte de Lima Sul west plaza, exit from the north only. The entry points south but the published entry fares lead north. Leave those lanes unresolved.",
+      "concession": "brisa",
+      "chainageMeters": 76855
+    },
     "0321": {
       "label": "Ponte de Lima Norte",
       "evidence": "Named Ponte de Lima Norte on the A27 interchange, north of the two southern ramp groups.",
@@ -148,6 +166,12 @@
       "evidence": "Named Estremoz at IP2. Ignore misplaced coordinates.",
       "concession": "brisa",
       "chainageMeters": 105000
+    },
+    "0617": {
+      "label": "Borba",
+      "evidence": "A6 Borba and Vila Viçosa interchange at EN4 and EN255 between Estremoz and Elvas. Four distinct lanes, including parallel Via Verde gates.",
+      "concession": "brisa",
+      "chainageMeters": 117100
     },
     "0618": {
       "label": "Elvas PV",
@@ -202,6 +226,36 @@
       "evidence": "Named Ferreiros A11 through plaza east of the Braga Oeste interchange.",
       "concession": "norte",
       "chainageMeters": 25400
+    },
+    "1105": {
+      "label": "Figueiredo PV",
+      "evidence": "Figueiredo A11 through lanes towards Guimarães and towards Braga/Barcelos. Keep the parallel A3 connectors separate.",
+      "concession": "norte",
+      "chainageMeters": 31000
+    },
+    "1106": {
+      "label": "Figueiredo Nó",
+      "evidence": "Figueiredo junction. Only the dedicated A3 connectors, eastbound from the interchange and westbound signed Porto/Valença.",
+      "concession": "norte",
+      "chainageMeters": 31000
+    },
+    "1107": {
+      "label": "Vizela",
+      "evidence": "A11 Felgueiras Oeste/Vizela exit. The first of three junctions before EN15, about 14.35 km of mainline to the EN15 slip road. DDIE difference 14.68 km.",
+      "concession": "norte",
+      "chainageMeters": 61380
+    },
+    "1108": {
+      "label": "Felgueiras",
+      "evidence": "Longra branch via A42 at the second interchange after Calvos. About 10.24 km of A11 to the EN15 slip road, versus 11.24 km between DDIE locations including junctions.",
+      "concession": "norte",
+      "chainageMeters": 64820
+    },
+    "1109": {
+      "label": "Lousada",
+      "evidence": "A42 branch towards Paços de Ferreira and Porto. Last interchange before EN15. About 5.86 km on A11 to the EN15 slip road, versus 5.944 km between DDIE locations.",
+      "concession": "norte",
+      "chainageMeters": 70116
     },
     "1110": {
       "label": "EN 15",

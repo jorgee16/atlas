@@ -2,7 +2,7 @@
 # country=Portugal
 # currency=EUR
 # year=2026
-# version=2026122901
+# version=2026122902
 # fractionDigits=2
 # scheme=entry-exit
 # status=active
@@ -51,7 +51,7 @@
 # stationName.brisa-published.4125=Sandim
 # stationName.brisa-published.0128=Alverca PV
 # stationName.brisa-published.0129=Alverca Nó
-# stationName.brisa-published.1108=Felgueiras
+# stationName.brisa-published.1107=Vizela
 # stationName.brisa-published.1111=Castelões
 # networkName.pt-a9-linear=A9 / CREL
 # stationName.pt-a9-linear.a16=A16 / A9
@@ -405,6 +405,15 @@
 # stationName.brisa-published.4121=Gandra PV
 # stationName.brisa-published.4126=Argoncilhe PV
 # stationName.brisa-published.4301=Gens PV
+# stationName.brisa-published.0212=Coina II
+# stationName.brisa-published.0319=Ponte de Lima Sul Nascente
+# stationName.brisa-published.0320=Ponte de Lima Sul Poente
+# stationName.brisa-published.0617=Borba
+# stationName.brisa-published.1105=Figueiredo PV
+# stationName.brisa-published.1106=Figueiredo Nó
+# stationName.brisa-published.1108=Felgueiras
+# stationName.brisa-published.1109=Lousada
+# stationName.brisa-published.1603=Belas PV
 network;entry;exit;class1;class2;class3;class4
 brisa-published;0112;0112;47.70;83.30;107.40;119.10
 brisa-published;0112;0113;1.45;2.50;3.25;3.60
