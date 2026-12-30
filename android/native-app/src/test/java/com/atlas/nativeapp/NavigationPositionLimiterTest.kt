@@ -82,4 +82,33 @@ class NavigationPositionLimiterTest {
         assertEquals(next,limiter.commit(next,100.04,8.0))
         assertFalse(limiter.active)
     }
+
+    @Test fun delayedFrameAndGpsUpdateShareOneRecoveryCap() {
+        val limiter=NavigationPositionLimiter()
+        limiter.commit(origin,394.187,8.0)
+        // The last frame completed 33 ms after sampling. A GPS update and
+        // render tick consumed 152 ms of motion in 119 ms of visible time.
+        limiter.framePresented(394.220)
+        limiter.commit(road,394.264,8.0,40.0)
+        val frame=limiter.commit(road,394.339,8.0,40.0)
+        assertTrue((frame.lat-origin.lat)*111320.0<=5.901)
+        assertTrue(limiter.active)
+        limiter.framePresented(394.340)
+        val next=limiter.commit(road,394.740,8.0,40.0)
+        assertEquals(11.9,(next.lat-frame.lat)*111320.0,.001)
+    }
+
+    @Test fun frameBudgetSurvivesAHandoffAndResetsOnResume() {
+        val limiter=NavigationPositionLimiter()
+        limiter.commit(origin,200.0,8.0)
+        limiter.framePresented(200.0)
+        limiter.commit(road,200.14,8.0,40.0)
+        val handoff=limiter.commit(road,200.18,8.0)
+        assertTrue((handoff.lat-origin.lat)*111320.0<=5.901)
+        limiter.reset()
+        assertEquals(road,limiter.commit(road,200.19,0.0))
+        limiter.framePresented(200.19)
+        val motorway=limiter.commit(origin,200.44,30.0,62.0)
+        assertTrue((road.lat-motorway.lat)*111320.0>=7.5)
+    }
 }

@@ -10,9 +10,27 @@ import kotlin.math.hypot
 internal class NavigationPositionLimiter {
     private var position:Coordinate?=null
     private var lastTime=Double.NaN
+    private var sampledAt=Double.NaN
+    private var frameAt=Double.NaN
+    private var spent=0.0
+    private var recovering=false
     var active=false
         private set
-    fun reset() { position=null;lastTime=Double.NaN;active=false }
+    fun reset() {
+        position=null
+        lastTime=Double.NaN
+        active=false
+        framePresented(Double.NaN)
+    }
+
+    // GPS, guidance and the frame callback may all write a position before
+    // MapLibre presents the next frame. Share one correction cap across them.
+    fun framePresented(now:Double) {
+        sampledAt=lastTime
+        frameAt=now
+        spent=0.0
+        recovering=false
+    }
     fun commit(target:Coordinate,now:Double,speed:Double,correctionSpeed:Double=0.0):Coordinate {
         val previous=position
         if(previous==null) {position=target;lastTime=now;active=false;return target}
@@ -32,7 +50,18 @@ internal class NavigationPositionLimiter {
         }
         val distance=hypot((target.lat-previous.lat)*111320.0,
             (target.lon-previous.lon)*111320.0*cos(Math.toRadians(target.lat)))
-        val budget=NavigationRecoveryBudget.metres(speed,correctionSpeed,dt)
+        var budget=NavigationRecoveryBudget.metres(speed,correctionSpeed,dt)
+        if(frameAt.isFinite()) {
+            recovering=recovering || NavigationRecoveryBudget.correcting(correctionSpeed)
+            if(recovering) {
+                // Preserve genuine travel during rendering. Allow extra
+                // correction only when the visible frame itself was slow.
+                val cap=NavigationRecoveryBudget.frameCap(speed,
+                    (now-sampledAt).coerceIn(0.0,.5),(now-frameAt).coerceIn(0.0,.5))
+                budget=minOf(budget,(cap-spent).coerceAtLeast(0.0))
+            }
+            spent+=minOf(distance,budget)
+        }
         val fraction=if(distance>budget && distance>0.0)budget/distance else 1.0
         val next=Coordinate(previous.lat+(target.lat-previous.lat)*fraction,
             previous.lon+(target.lon-previous.lon)*fraction)

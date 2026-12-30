@@ -14,12 +14,15 @@ internal object NavigationRecoveryBudget {
         val ordinary=max(4.0,physical*1.7+3.0)
         if(!correcting(rate))return ordinary*dt
         val ceiling=physical+32.0
+        return min(frameCap(physical,dt,dt),min(ceiling,max(ordinary,rate))*dt)
+    }
+
+    fun frameCap(physical:Double,dt:Double,visibleDt:Double):Double {
         // Preserve the <6m fast-frame bound at the replay's 8m/s. Permit
         // only the additional elapsed time above 250ms on slower frames.
         // A cap must also never make the cursor slower than real highway motion.
         // 10cm margin below the existing 6m gate. Long-frame correction is
         // capped separately; genuine highway travel must still be possible.
-        val cap=max(physical*dt*1.2,min(15.5,5.9+ceiling*max(0.0,dt-.25)))
-        return min(cap,min(ceiling,max(ordinary,rate))*dt)
+        return max(physical*dt*1.2,min(15.5,5.9+(physical+32.0)*max(0.0,visibleDt-.25)))
     }
 }

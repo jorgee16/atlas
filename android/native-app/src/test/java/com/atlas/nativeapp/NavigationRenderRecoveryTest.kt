@@ -53,6 +53,7 @@ class NavigationRenderRecoveryTest {
         r.acceptGps(280.0,at(280.0),8.0,5.0,135.0,false,5.0)
         val limiter=NavigationPositionLimiter()
         var visible=limiter.commit(r.sample(135.0)!!.position,135.0,8.0)
+        limiter.framePresented(135.0)
         var now=135.0;var frame=0;var lastGps=135
         val cadence=listOf(.10,.22,.70,.18,.30)
         while(now<142.0) {
@@ -65,6 +66,7 @@ class NavigationRenderRecoveryTest {
             val next=limiter.commit(r.sample(now)!!.position,now,8.0,r.correctionSpeed)
             if(dt<.15)assertTrue("Fast-frame safety gate stays unchanged",abs(metres(next)-metres(visible))<6.0)
             assertTrue("Even slow recovery frames stay bounded",abs(metres(next)-metres(visible))<=15.501)
+            limiter.framePresented(now)
             visible=next
         }
         assertTrue("Irregular cadence cannot replay old travel: ${336.0-metres(visible)} m",abs(336.0-metres(visible))<15.0)

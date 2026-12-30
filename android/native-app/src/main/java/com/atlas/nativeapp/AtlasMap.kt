@@ -315,6 +315,7 @@ class AtlasMap(private val context: Context, private val regions: RegionStore, v
         } ?: Double.POSITIVE_INFINITY
         val expected=desiredHeading
         val framing = visualFraming(s,roundaboutActive)
+        presentedPosition.framePresented(SystemClock.elapsedRealtimeNanos()/1e9)
         debugFrameCount++
         onDebugFrame?.invoke(debugSnapshot())
         if (NavigationCameraBehavior.shouldContinueFrame(follow,markerActive,
