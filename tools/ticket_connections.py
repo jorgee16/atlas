@@ -140,13 +140,18 @@ def corridor(binding, probes, results):
         if result.get('unroutable'):
             continue
         p = probes[result['id']]
-        if result['events'] != p['expected']:
+        expected = p['expected']
+        if result['events'] != expected:
             continue
+        if 'access' in p:
+            if len(expected)!=3 or result['edges'][0][0]!=p['access']:
+                raise ValueError('Missing fixed access on composite ticket')
+            expected = expected[1:]
         # Parallel lanes can share the same plaza. Require unique events
         # on the route itself, never transfer a selected lane's offset.
         path = result['edges']
         positions = [[i for i,(edge,_) in enumerate(path) if (edge,event) in offsets]
-                     for event in p['expected']]
+                     for event in expected]
         if any(len(sites)!=1 for sites in positions) or positions[0][0]>=positions[1][0]:
             result['continuous'] = False
             result['ambiguousEndpoints'] = True
@@ -154,11 +159,11 @@ def corridor(binding, probes, results):
         path = path[positions[0][0]:positions[1][0]+1]
         first, last = path[0][0],path[-1][0]
         result['actualEndpoints'] = [first,last]
-        networks = [event.split(':')[1] for event in p['expected']]
+        networks = [event.split(':')[1] for event in expected]
         sequence, missing, foreign = [], [], []
         for i,(edge,dm) in enumerate(path):
-            start = offsets[first,p['expected'][0]] if i==0 else Decimal(0)
-            end = offsets[last,p['expected'][1]] if i==len(path)-1 else Decimal(dm)/10
+            start = offsets[first,expected[0]] if i==0 else Decimal(0)
+            end = offsets[last,expected[1]] if i==len(path)-1 else Decimal(dm)/10
             # The exit at offset zero contributes no ticket distance.
             if i==len(path)-1 and end==0:
                 continue
@@ -243,7 +248,7 @@ def analyse(probes, results):
     return dict(counts=counts, sharedBlockers=gaps.most_common(), gapGroups=ranked, results=results)
 
 
-def probe(plan, graph, binary, assets, binding, tariff):
+def probe(plan, graph, binary, assets, binding, tariff, *, corridor_search=False):
     expected = dict(line[8:].strip().split('=',1) for line in binding.read_text().splitlines()
                     if line.startswith('# graph.'))
     files = {'nodes.bin','edges.bin','geometry.bin','roads.bin','strings.bin',
@@ -262,9 +267,12 @@ def probe(plan, graph, binary, assets, binding, tariff):
         with cases.open('w') as stream:
             print('id;start;goal',file=stream)
             for p in plan['probes']:
-                print(p['id'],p['start'],p['goal'],sep=';',file=stream)
+                line = [p['id'],p['start'],p['goal']]
+                if corridor_search and 'access' in p:
+                    line.append(p['access'])
+                print(*line,sep=';',file=stream)
         result = subprocess.run([binary,graph,'Portugal',assets/'tolls/Portugal.csv',
-            assets/'toll-charges/Portugal.csv',binding,hashes,cases,tariff,'--ticket-probe'],
+            assets/'toll-charges/Portugal.csv',binding,hashes,cases,tariff,'--corridor-probe' if corridor_search else '--ticket-probe'],
             check=True,stdout=subprocess.PIPE)
         results = json.loads(result.stdout)
         corridor(binding,{p['id']:p for p in plan['probes']},results)

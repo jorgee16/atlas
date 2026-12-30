@@ -80,7 +80,7 @@ def audit(graph, binary):
     by_edge = {int(l['edge']):l for l in lanes}
     nodes = {int(l['osmNode']) for l in lanes}
     stations = {l['station'] for l in lanes}
-    if (len(stations)!=59 or len(lanes)!=219 or len(nodes)!=len(lanes) or len(by_edge)!=len(lanes)
+    if (len(stations)!=59 or len(lanes)!=223 or len(nodes)!=len(lanes) or len(by_edge)!=len(lanes)
             or not nodes <= points.keys() or not (by_edge.keys() | EXTERIOR) <= fresh):
         raise ValueError('Lost or duplicated station evidence')
     reviewed = json.loads((CONFIG/'portugal-station-review.json').read_text())['stations']

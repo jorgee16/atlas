@@ -116,6 +116,54 @@ int main(){try{
    rejects([&]{through(lane+alias,span);});
    rejects([&]{through("# throughLane.2=local:west;matrix:03\n",span);});
    rejects([&]{through("# throughLane.1=local:other;matrix:03\n",span);});
+   const std::string access="# entryFixedCharge.local.west=external:gate\n";
+   const std::string included="# inclusiveEntry.1=local:west;matrix:03;4\n";
+   const std::string prior="coverage;4;;;;;\ncrossing;4;5;10;3;10;external:gate\n"
+                           "coverage;5;;;;;\ncrossing;5;5;10;3;10;external:gate\n";
+   const auto matcher=TollCrossingMatcher::parse(header+access+included+rows+span+prior);
+   auto approach=path;
+   approach.insert(approach.begin(),{4,5,10,0,10,"",true});
+   auto combined=matcher.match(graph,"Testland",approach);
+   check(combined&&combined->complete&&combined->ticketCoverageComplete&&
+         combined->accessCrossingsComplete&&combined->chargeIds.size()==3&&
+         combined->billableEvents()==ticket->chargeIds&&
+         combined->fareTicketIds.front()=="entry:matrix:03","fixed payment included exactly once");
+   auto clipped=approach;
+   clipped.front().beginMeters=4;
+   auto missing=matcher.match(graph,"Testland",clipped);
+   check(!missing->accessCrossingsComplete&&!missing->ticketCoverageComplete&&
+         missing->includedAccess.empty(),"start beyond mandatory charge");
+   auto parallel=approach;
+   parallel.front().edge=5;
+   check(!matcher.match(graph,"Testland",parallel)->ticketCoverageComplete,"different fixed lane");
+   rejects([&]{TollCrossingMatcher::parse(header+included+rows+span+prior);});
+   rejects([&]{TollCrossingMatcher::parse(header+access+included+lane+rows+span+prior);});
+   TollCrossingSequence repeat;
+   repeat.chargeIds={"fixed","entry","exit","fixed"};
+   repeat.includedAccess.insert(0);
+   check(repeat.billableEvents()==std::vector<std::string>{"entry","exit","fixed"},
+         "a later repeat is still charged");
+   // Same local station labels do not imply a return fare. The reviewed
+   // turn must be present in order on this particular ticket.
+   const std::string turnTable=header+alias+"# throughStation.local:east=matrix:02\n"
+      "# returnDomain.0=local;west,east;2,6\n"
+      "kind;edge;from;to;offsetMeters;edgeLengthMeters;chargeId\n"
+      "coverage;1;;;;;\ncoverage;2;;;;;\ncoverage;3;;;;;\ncoverage;6;;;;;\ncoverage;7;;;;;\n"
+      "crossing;1;10;20;5;10;entry:local:west\n"
+      "crossing;3;30;40;0;10;exit:local:east\n"
+      "network;1;10;20;5;10;local\nnetwork;2;20;25;0;10;local\n"
+      "network;6;25;30;0;10;local\nnetwork;7;25;30;0;10;local\n";
+   auto turnMatcher=TollCrossingMatcher::parse(turnTable);
+   std::vector<TollEdgeTraversal> loop={path.front(),{2,20,25,0,10,"",true},
+                                       {6,25,30,0,10,"",true},path.back()};
+   const auto returned=turnMatcher.match(graph,"Testland",loop);
+   check(returned&&returned->ticketCoverageComplete&&
+         returned->fareTicketIds==ticket->fareTicketIds,"both return lanes mapped after turnaround");
+   loop[2].edge=7;
+   check(!turnMatcher.match(graph,"Testland",loop)->ticketCoverageComplete,
+         "parallel ramp cannot prove the reviewed return");
+   rejects([&]{TollCrossingMatcher::parse(turnTable+"# returnDomain.1=local;west;2,7\n");});
+   rejects([&]{TollCrossingMatcher::parse(turnTable+"# returnDomain.1=local;north;6,2\n");});
    auto transit=rows+span+"network;3;30;40;0;4;local\n";
    transit.replace(transit.find("0;10;exit:matrix:02"),19,"4;10;exit:local:east");
    const std::string permission="# throughCorridor.1=local;matrix;2\n";

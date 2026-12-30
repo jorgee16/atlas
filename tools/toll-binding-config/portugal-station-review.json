@@ -121,13 +121,13 @@
     },
     "0319": {
       "label": "Ponte de Lima Sul Nascente",
-      "evidence": "Ponte de Lima Sul east plaza, exit from the south only. The entry points north but the published entry fares lead south. Leave those lanes unresolved.",
+      "evidence": "Ponte de Lima Sul. Entry towards Porto/Braga, exit from the south. The published destinations are exclusively south of the junction (Anais and beyond). DDIE entries 0319109, 0319110, 0319210. Use the directed A3 carriageway and tariff domain, not the side of the interchange or inconsistent DDIE coordinates.",
       "concession": "brisa",
       "chainageMeters": 76855
     },
     "0320": {
       "label": "Ponte de Lima Sul Poente",
-      "evidence": "Ponte de Lima Sul west plaza, exit from the north only. The entry points south but the published entry fares lead north. Leave those lanes unresolved.",
+      "evidence": "Ponte de Lima Sul. Entry towards Valença, exit from the north. The only published destinations are Ponte de Lima Norte, EN303 and Valença. DDIE entries 0320104, 0320105, 0320205. Use the directed A3 carriageway and tariff domain, not the side of the interchange or inconsistent DDIE coordinates.",
       "concession": "brisa",
       "chainageMeters": 76855
     },

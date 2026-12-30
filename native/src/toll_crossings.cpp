@@ -53,6 +53,12 @@ TollCrossingMatcher::TollCrossingMatcher(TollGraphDigests graph,std::string coun
       throw std::invalid_argument("Invalid graph-bound access requirement");
   }
 }
+std::vector<std::string> TollCrossingSequence::billableEvents() const {
+  std::vector<std::string> events;
+  for(std::size_t i=0;i<chargeIds.size();++i)
+    if(!includedAccess.count(i))events.push_back(chargeIds[i]);
+  return events;
+}
 std::optional<TollCrossingSequence> TollCrossingMatcher::match(const TollGraphDigests &loaded,
     const std::string &country,const std::vector<TollEdgeTraversal> &traversals,std::string *reason,const Graph *localGraph) const {
   const auto reject=[&](const char *why)->std::optional<TollCrossingSequence>{if(reason)*reason=why;return std::nullopt;};
@@ -65,6 +71,8 @@ std::optional<TollCrossingSequence> TollCrossingMatcher::match(const TollGraphDi
   std::optional<std::string> openNetwork;
   std::string firstSpan, lastSpan;
   uint32_t entryEdge=0;
+  std::vector<uint32_t> eventEdges;
+  std::optional<std::size_t> accessIndex;
   auto publishedStation=[&](uint32_t edge,const std::string &station)->std::string {
     const auto lane=throughLanes_.find(edge);
     if(lane!=throughLanes_.end())return lane->second;
@@ -73,18 +81,48 @@ std::optional<TollCrossingSequence> TollCrossingMatcher::match(const TollGraphDi
   };
   bool interrupted=false, returned=false;
   std::vector<uint32_t> foreignEdges;
+  std::size_t entryPosition=0, position=0;
   // A through ticket has exactly two consecutive, fully covered networks.
-  // Never substitute aliases for local journeys, or across a gap/third network.
+  // Only an explicit, continuous return domain can translate both endpoints.
   auto closeTicket=[&](const std::string &name,std::string &id,uint32_t exitEdge) {
     if(!openNetwork)return false;
-    if(returned)return !interrupted&&name==*openNetwork&&lastSpan==name;
+    if(returned&&(interrupted||name!=*openNetwork||lastSpan!=name))return false;
     if(name==*openNetwork) {
+      // Two physical labels can share a published return domain. Require
+      // both lane identities and a reviewed sequence of directed ramps.
+      if(!interrupted&&firstSpan==name&&lastSpan==name) {
+        auto &entry=result.fareTicketIds.back();
+        const auto start=entry.substr(6),finish=id.substr(5);
+        for(const auto &domain:returnDomains_) {
+          if(!domain.stations.count(start)||!domain.stations.count(finish))continue;
+          const auto end=traversals.begin()+position;
+          if(std::search(traversals.begin()+entryPosition,end,
+               domain.turnaround.begin(),domain.turnaround.end(),
+               [](const auto &leg,uint32_t edge){return leg.edge==edge;})==end)return false;
+          const auto a=publishedStation(entryEdge,start),b=publishedStation(exitEdge,finish);
+          if(a.empty()||b.empty()||a.substr(0,a.find(':'))!=b.substr(0,b.find(':')))return false;
+          entry="entry:"+a;
+          id="exit:"+b;
+          break;
+        }
+      }
       // Legacy event-only bindings can prove a fully reviewed route. Once
       // intervals are supplied, every metre of an open ticket must match.
       return networks_.empty()||(!interrupted&&firstSpan==name&&lastSpan==name);
     }
     if(interrupted||firstSpan!=*openNetwork||lastSpan!=name)return false;
     auto &entry=result.fareTicketIds.back();
+    // A composite entry is valid only on its reviewed lane and only when
+    // the immediately preceding physical event is the required fixed gate.
+    // Local trips returned above keep their normal separate access charge.
+    const auto composite=inclusiveEntries_.find(entryEdge);
+    if(composite!=inclusiveEntries_.end()) {
+      if(!accessIndex || eventEdges.at(*accessIndex)!=composite->second.fixedEdge ||
+         composite->second.published.rfind(name+":",0)!=0)return false;
+      entry="entry:"+composite->second.published;
+      result.includedAccess.insert(*accessIndex);
+      return true;
+    }
     const auto a=publishedStation(entryEdge,entry.substr(6));
     const auto b=publishedStation(exitEdge,id.substr(5));
     const bool mapEntry=a.rfind(name+":",0)==0;
@@ -94,7 +132,8 @@ std::optional<TollCrossingSequence> TollCrossingMatcher::match(const TollGraphDi
     else id="exit:"+b;
     return true;
   };
-  for(const auto &leg:traversals) {
+  for(;position<traversals.size();++position) {
+    const auto &leg=traversals[position];
     if(previous && *previous!=leg.from)return reject("direction");
     previous=leg.to;
     if(!std::isfinite(leg.beginMeters)||!std::isfinite(leg.endMeters)||leg.beginMeters<0||leg.endMeters<leg.beginMeters||leg.from==leg.to)return reject("interval");
@@ -143,7 +182,7 @@ std::optional<TollCrossingSequence> TollCrossingMatcher::match(const TollGraphDi
       // Traversal intervals are [begin,end). A fix after the gate cannot charge
       // it again; a real later repeat of this directed edge remains chargeable.
       if(binding.offsetMeters>=leg.beginMeters&&binding.offsetMeters<leg.endMeters)
-        {result.chargeIds.push_back(binding.chargeId);
+        {result.chargeIds.push_back(binding.chargeId);eventEdges.push_back(leg.edge);
          if(binding.chargeId.rfind("entry:",0)==0||binding.chargeId.rfind("exit:",0)==0)
            ticketEvents.emplace_back(binding.offsetMeters,binding.chargeId);}
 
@@ -165,7 +204,10 @@ std::optional<TollCrossingSequence> TollCrossingMatcher::match(const TollGraphDi
         const auto name=id.substr(a+1,b-a-1);
         if(id.rfind("entry:",0)==0) {
           if(openNetwork)result.ticketCoverageComplete=false;
-          openNetwork=name;entryEdge=leg.edge;
+          openNetwork=name;entryEdge=leg.edge;entryPosition=position;
+          accessIndex.reset();
+          if(inclusiveEntries_.count(entryEdge)&&eventEdges.size()>=2)
+            accessIndex=eventEdges.size()-2;
           result.fareTicketIds.push_back(id);
           firstSpan.clear();lastSpan.clear();foreignEdges.clear();
           interrupted=false;returned=false;
@@ -323,6 +365,24 @@ TollCrossingMatcher TollCrossingMatcher::parse(std::string_view csv) {
        !matcher.throughLanes_.emplace(edge,ids[1]).second)
       throw std::invalid_argument("Invalid through-ticket lane");
   }
+  for(const auto &[key,value]:metadata)if(key.rfind("inclusiveEntry.",0)==0) {
+    const auto edge=indexNumber(key.substr(15));
+    const auto ids=cells(value);
+    if(ids.size()!=3||!validStation(ids[0])||!validStation(ids[1])||
+       ids[0].substr(0,ids[0].find(':'))==ids[1].substr(0,ids[1].find(':'))||
+       matcher.throughStations_.count(ids[0])||matcher.throughLanes_.count(edge)||
+       !targets.insert(ids[1]).second)
+      throw std::invalid_argument("Ambiguous inclusive entry");
+    const auto fixedEdge=indexNumber(ids[2]);
+    const auto gate=matcher.bindings_.find(edge),access=matcher.bindings_.find(fixedEdge);
+    const auto rule=matcher.accessRequirements_.find("entry:"+ids[0]);
+    if(gate==matcher.bindings_.end()||gate->second.size()!=1||
+       gate->second.front().chargeId!="entry:"+ids[0]||
+       access==matcher.bindings_.end()||access->second.size()!=1||
+       rule==matcher.accessRequirements_.end()||rule->second!=access->second.front().chargeId||
+       !matcher.inclusiveEntries_.emplace(edge,InclusiveEntry{fixedEdge,ids[1]}).second)
+      throw std::invalid_argument("Missing required fixed access");
+  }
   for(const auto &[key,value]:metadata)if(key.rfind("throughCorridor.",0)==0) {
     auto fields=cells(value);
     if(fields.size()!=3||fields[0].empty()||fields[1].empty()||fields[0]==fields[1]||
@@ -343,6 +403,36 @@ TollCrossingMatcher TollCrossingMatcher::parse(std::string_view csv) {
       corridor.edges.push_back(edge);
     }
     matcher.throughCorridors_.push_back(std::move(corridor));
+  }
+  std::unordered_set<std::string> returnStations;
+  for(const auto &[key,value]:metadata)if(key.rfind("returnDomain.",0)==0) {
+    auto fields=cells(value);
+    if(fields.size()!=3||fields[1].empty()||fields[2].empty()||
+       fields[1].back()==','||fields[2].back()==',')
+      throw std::invalid_argument("Invalid return domain");
+    ReturnDomain domain;
+    std::istringstream labels(fields[1]),ramp(fields[2]);
+    std::string token;
+    while(std::getline(labels,token,',')) {
+      const auto station=fields[0]+":"+token;
+      if(!validStation(station)||!returnStations.insert(station).second)
+        throw std::invalid_argument("Invalid or ambiguous return station");
+      domain.stations.insert(station);
+    }
+    std::optional<uint32_t> previous;
+    while(std::getline(ramp,token,',')) {
+      const auto edge=indexNumber(token);
+      const auto spans=matcher.networks_.find(edge);
+      if(spans==matcher.networks_.end()||spans->second.size()!=1||matcher.bindings_.count(edge))
+        throw std::invalid_argument("Unreviewed turnaround");
+      const auto &span=spans->second.front();
+      if(span.beginMeters!=0||(previous&&span.from!=*previous))
+        throw std::invalid_argument("Disconnected turnaround");
+      previous=span.to;
+      domain.turnaround.push_back(edge);
+    }
+    if(domain.turnaround.size()<2)throw std::invalid_argument("Incomplete turnaround");
+    matcher.returnDomains_.push_back(std::move(domain));
   }
   return matcher;
 }
@@ -442,11 +532,13 @@ bool applyTollCharges(const Graph &graph,Route &route,const TollTariffs *fixed,
   route.tollAutomaticLocalEdges=uint32_t(proof->automaticLocalEdges.size());
   route.firstUnreviewedTollEdge=proof->unreviewedEdges.empty()?-1:int64_t(proof->unreviewedEdges.front());
   // Only collect standalone evidence after graph and catalogue validation.
-  const auto retainFixed=[&] {
+  const auto retainFixed=[&](bool excludeIncluded=false) {
     // A verified directed fixed crossing remains useful evidence even if
     // another edge is uncovered. Keep the two tariff sources separate.
     if(fixed) {
-      for(const auto &id:proof->chargeIds) {
+      for(std::size_t i=0;i<proof->chargeIds.size();++i) {
+        if(excludeIncluded&&proof->includedAccess.count(i))continue;
+        const auto &id=proof->chargeIds[i];
         if(id.rfind("entry:",0)==0||id.rfind("exit:",0)==0)continue;
         const auto value=fixed->fixedCharge(id,route.tollVehicleClass);
         const auto info=fixed->fixedChargeInfo(id);
@@ -499,6 +591,10 @@ bool applyTollCharges(const Graph &graph,Route &route,const TollTariffs *fixed,
           sources+=source;
         }
       }
+      if(!proof->includedAccess.empty()) {
+        clearPartialCharges(route);
+        retainFixed(true);
+      }
       route.confirmedTicketCharges=std::move(charges);
       route.confirmedTicketCurrency=fares->currency;
       route.confirmedTicketFractionDigits=fares->fractionDigits;
@@ -513,7 +609,8 @@ bool applyTollCharges(const Graph &graph,Route &route,const TollTariffs *fixed,
     return false;
   };
   std::vector<std::string> tickets,fixedIds;
-  for(const auto &id:proof->chargeIds)
+  const auto billable=proof->billableEvents();
+  for(const auto &id:billable)
     (id.rfind("entry:",0)==0||id.rfind("exit:",0)==0?tickets:fixedIds).push_back(id);
   const bool needsTickets=!tickets.empty()||route.tollNetworkTraversal;
   if(needsTickets&&!fares)return incompleteQuote("missing_fare_provider");
@@ -553,7 +650,7 @@ bool applyTollCharges(const Graph &graph,Route &route,const TollTariffs *fixed,
   std::vector<TollRoadCharge> ordered;
   ordered.reserve(breakdown.size());
   std::size_t nextFixed=0,nextTicket=fixedIds.size();
-  for(const auto &event:proof->chargeIds) {
+  for(const auto &event:billable) {
     if(event.rfind("entry:",0)==0)ordered.push_back(std::move(breakdown.at(nextTicket++)));
     else if(event.rfind("exit:",0)!=0)ordered.push_back(std::move(breakdown.at(nextFixed++)));
   }

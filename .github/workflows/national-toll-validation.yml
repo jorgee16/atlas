@@ -17,7 +17,11 @@ on:
       - 'native/include/atlas/toll_crossings.hpp'
       - 'native/src/portugal_local_toll_policy.hpp'
       - 'tools/audit-station-access.py'
+      - 'native/src/ticket_corridor.hpp'
+      - 'tools/verify-ticket-corridors.py'
       - 'tools/toll-binding-config/portugal-station-*'
+      - 'tools/ticket_connections.py'
+      - 'native/src/toll_quote_cli.cpp'
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
@@ -32,6 +36,8 @@ on:
       - 'tools/toll-binding-config/**'
       - 'tools/audit-national-toll-identity.py'
       - 'tools/audit-station-access.py'
+      - 'native/src/ticket_corridor.hpp'
+      - 'tools/verify-ticket-corridors.py'
       - 'tools/verify-national-toll-random.py'
       - 'tools/verify-real-toll-matrix.py'
       - 'tools/ticket_connections.py'
@@ -74,7 +80,7 @@ jobs:
           # Mainland station evidence from 50139510863, extended with
           # verified through corridors from the directed routing audit.
           sha256sum -c <<'DIGESTS'
-          7a6a879e96744795b2303c2c636cc2c4386dfc4df41273d13aa577d6b5601158  toll-stations/Portugal/66ed741a4319b15b6882fab7c95024dfef3801fa21346762e38d57c67ee1911e.csv
+          a4e1e6ef0484a8b42f68bce572eac8ad092535046cef524a1bc02e369a01d639  toll-stations/Portugal/66ed741a4319b15b6882fab7c95024dfef3801fa21346762e38d57c67ee1911e.csv
           ea3af7992b3fe10aaa33e2e03d26ba58b89e249a5af34764d7f895b749864ccc  toll-stations/Portugal/f459c3bb22edd942b457df4cfb3dc3b69b7db607b2b10315bf30f9212a154449.csv
           DIGESTS
           for base in toll-bindings/Portugal/mainland.csv toll-fares/Portugal.csv; do
@@ -88,6 +94,11 @@ jobs:
         run: python3 tools/audit-station-access.py --binary /tmp/atlas-national-toll/atlas_toll_quote --graph .native-gps-routing --output national-toll/station-access.json
       - name: Check reviewed access geometry and both directions of Cascais to Coimbra
         run: python3 tools/audit-reviewed-portugal-links.py --binary /tmp/atlas-national-toll/atlas_toll_quote --graph .native-gps-routing --output national-toll/links.json
+      - name: Verify continuous paths independently from default routing
+        run: |
+          python3 tools/verify-ticket-corridors.py --graph .native-gps-routing \
+            --assets android/native-app/src/main/assets --binary /tmp/atlas-national-toll/atlas_toll_quote \
+            --output national-toll/corridors.json
       - name: Run existing independent published fare matrix
         run: python3 tools/verify-real-toll-matrix.py --binary /tmp/atlas-national-toll/atlas_toll_quote --graph .native-gps-routing --output national-toll/matrix
       - name: Compare national random routes with strict manual policy
@@ -151,7 +162,19 @@ jobs:
                   keys.update(composite)
               if any(('brisa-published', *pair.split('-')) not in keys for pair in links['aveClassCents']):
                   raise ValueError('Lost A7 Ave four-class coverage')
+              previous_method = len(keys)
+              print('Default routes plus reviewed supplemental probes', previous_method, file=summary)
+              with open('national-toll/corridors.json') as f:
+                  independent = json.load(f)
+              corridors = {('brisa-published', *r['id'].split('-')[:2])
+                           for r in independent['results'] if r['status']=='verified_four_classes'}
+              print('Additional keys with a continuous alternative', len(corridors - keys), file=summary)
+              print('Same-station returns in independent search',
+                    sum(a == b for _,a,b in corridors), file=summary)
+              keys.update(corridors)
               verified = len(keys)
+              if verified != identity['publishedDirectedFarePairs']:
+                  raise ValueError(f'Incomplete directed catalogue coverage: {verified}')
               with open('national-toll/station-access.json') as f:
                   review = json.load(f)
               seen = {s for net,a,b in keys if net == 'brisa-published' for s in (a,b)}
@@ -161,10 +184,10 @@ jobs:
               print('Reviewed direct codes with a four-class journey (includes corrected 1108)',
                     len(review['stations']), file=summary)
               print('Composite Belas labels verified', len(composite), file=summary)
-              print('Codes without a direct or through mapping', identity['missingIdentitiesAfterThrough'], file=summary)
+              print('Codes requiring a composite entry', identity['missingIdentitiesAfterThrough'], file=summary)
               print('Exit-only codes', review['exitOnly'], file=summary)
               print('Entry-only codes', review['entryOnly'], file=summary)
-              if verified - len(composite) < 2846:
+              if previous_method - len(composite) < 3006:
                   raise ValueError('Lost distinct directed four-class coverage')
               print('Directed pairs verified for all four classes', verified, file=summary)
               print('Directed pairs in the catalogue', identity['publishedDirectedFarePairs'], file=summary)

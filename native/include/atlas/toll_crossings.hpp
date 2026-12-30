@@ -37,6 +37,9 @@ struct TollCrossingSequence {
   // Physical IDs remain intact for access checks. Only the fare lookup may
   // use a published station alias after a continuous network transition.
   std::vector<std::string> fareTicketIds;
+  // Indices into chargeIds, never an exemption for all occurrences of an ID.
+  std::unordered_set<std::size_t> includedAccess;
+  std::vector<std::string> billableEvents() const;
   std::vector<uint32_t> unreviewedEdges;
   std::vector<uint32_t> automaticLocalEdges;
   std::unordered_set<std::string> networks, transitNetworks;
@@ -69,6 +72,13 @@ private:
   std::unordered_map<std::string,std::string> accessRequirements_;
   std::unordered_map<std::string,std::string> throughStations_;
   std::unordered_map<uint32_t,std::string> throughLanes_;
+  struct InclusiveEntry { uint32_t fixedEdge; std::string published; };
+  std::unordered_map<uint32_t,InclusiveEntry> inclusiveEntries_;
+  struct ReturnDomain {
+    std::unordered_set<std::string> stations;
+    std::vector<uint32_t> turnaround;
+  };
+  std::vector<ReturnDomain> returnDomains_;
   struct ThroughCorridor {
     std::string outer, inner;
     std::vector<uint32_t> edges;
