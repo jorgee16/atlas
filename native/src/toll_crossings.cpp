@@ -1,6 +1,6 @@
 #include "atlas/toll_crossings.hpp"
 #include "atlas/core.hpp"
-#include "portugal_local_toll_policy.hpp"
+#include "portugal_surface_roads.hpp"
 #include <sstream>
 #include <limits>
 #include <algorithm>
@@ -67,6 +67,9 @@ std::optional<TollCrossingSequence> TollCrossingMatcher::match(const TollGraphDi
   if(loaded!=graph_)return reject("graph_hash");
   if(country!=country_)return reject("country");
   TollCrossingSequence result;result.complete=true;
+  using portugal_local_policy::Evidence;
+  const bool mainland=localGraph&&country=="Portugal"&&loaded==portugal_local_policy::graphIdentity;
+  std::vector<Evidence> evidence(mainland?traversals.size():0,Evidence::reviewed);
   std::optional<uint32_t> previous;
   std::optional<std::string> openNetwork;
   std::string firstSpan, lastSpan;
@@ -142,7 +145,8 @@ std::optional<TollCrossingSequence> TollCrossingMatcher::match(const TollGraphDi
       // Do not infer free roads from a missing toll flag alone. The local
       // policy is scoped to the seven exact mainland hashes and independent
       // collection census. Explicit bindings always take precedence.
-      if(localGraph&&country=="Portugal"&&loaded==portugal_local_policy::graphIdentity&&
+      if(mainland)evidence[position]=Evidence::unknown;
+      if(mainland&&
           !leg.tolled&&!openNetwork&&leg.from<localGraph->nodeCount()&&
           leg.edge>=localGraph->offset(leg.from)&&leg.edge<localGraph->offset(leg.from+1)) {
         const auto edge=localGraph->edge(leg.edge);
@@ -160,14 +164,17 @@ std::optional<TollCrossingSequence> TollCrossingMatcher::match(const TollGraphDi
                      (namedNeighbor(*localGraph,leg.from)||namedNeighbor(*localGraph,leg.to)))||
                     (localTopology(*localGraph,leg.from,edge,road)&&clearOfRisk(*localGraph,from,edge));
             }
+            if(local&&!outsideDisk(deviceExclusions,from,length+clearanceMeters+10.))local=false;
+            if(!local)local=verifiedStreet(*localGraph,leg.from,edge,road)||
+                            verifiedTrunk(*localGraph,leg.from,edge,road);
+            evidence[position]=local?Evidence::surface:Evidence::candidate;
           } catch(const std::exception&) {
             // An unavailable risk index or invalid topology cannot certify a street.
-            local=false;
+            evidence[position]=Evidence::unknown;
           }
         }
       }
-      if(local)result.automaticLocalEdges.push_back(leg.edge);
-      else {result.complete=false;result.unreviewedEdges.push_back(leg.edge);}
+      if(!mainland) {result.complete=false;result.unreviewedEdges.push_back(leg.edge);}
     }
     const auto network=networks_.find(leg.edge);
     if(network!=networks_.end())for(const auto &v:network->second){
@@ -187,6 +194,8 @@ std::optional<TollCrossingSequence> TollCrossingMatcher::match(const TollGraphDi
            ticketEvents.emplace_back(binding.offsetMeters,binding.chargeId);}
 
     }
+    if(mainland&&ticketEvents.size()==1&&it->second.size()==1)
+      evidence[position]=ticketEvents.front().second.rfind("entry:",0)==0?Evidence::entry:Evidence::exit;
     // Sweep the actual clipped path. A previous valid journey on this same
     // network must not certify a later unobserved entry or post-exit segment.
     std::vector<double> boundaries={leg.beginMeters,leg.endMeters};
@@ -252,6 +261,17 @@ std::optional<TollCrossingSequence> TollCrossingMatcher::match(const TollGraphDi
     if(event.rfind("entry:",0)==0) {
       if(i==0||result.chargeIds[i-1]!=rule->second)result.accessCrossingsComplete=false;
     } else if(i+1==result.chargeIds.size()||result.chargeIds[i+1]!=rule->second)result.accessCrossingsComplete=false;
+  }
+  if(mainland) {
+    portugal_local_policy::closeExteriorGaps(*localGraph,bindings_,traversals,evidence,
+        result.ticketCoverageComplete&&result.accessCrossingsComplete);
+    for(std::size_t i=0;i<evidence.size();++i) {
+      if(evidence[i]==Evidence::candidate||evidence[i]==Evidence::unknown)
+        result.unreviewedEdges.push_back(traversals[i].edge);
+      else if(evidence[i]==Evidence::surface||evidence[i]==Evidence::connector)
+        result.automaticLocalEdges.push_back(traversals[i].edge);
+    }
+    result.complete=result.unreviewedEdges.empty();
   }
   if(reason&&!result.complete)*reason="unreviewed_edge";
   else if(reason&&!result.accessCrossingsComplete)*reason="missing_access_crossing";

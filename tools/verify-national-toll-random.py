@@ -130,6 +130,32 @@ def status(route):
     return "verifiedFree" if route.get("tollFreeVerified") else route["tollPricing"]
 
 
+def check_promotions(graph, bindings, strict, automatic):
+    """Independently veto new totals that cross uncovered toll/electronic flags."""
+    covered = set()
+    for line in bindings.read_text().splitlines():
+        if line.startswith("coverage;"):
+            covered.add(int(line.split(";")[1]))
+    with (graph/"edges.bin").open("rb") as ef, (graph/"roads.bin").open("rb") as rf:
+        with mmap.mmap(ef.fileno(),0,access=mmap.ACCESS_READ) as edges, mmap.mmap(rf.fileno(),0,access=mmap.ACCESS_READ) as roads:
+            base = 20 + 4*(1 + struct.unpack_from("<I",edges,8)[0])
+            for ident, record in automatic.items():
+                if record.get("unroutable"):
+                    continue
+                route = record["after"]
+                if status(route) not in ("verifiedFree","exact") or status(route)==status(strict[ident]["after"]):
+                    continue
+                if route["tollUnreviewedEdges"] or not route["tollGeometryVerified"]:
+                    raise ValueError("Incomplete automatic promotion: "+ident)
+                for edge in route["edgeIndexes"]:
+                    if edge in covered:
+                        continue
+                    road = struct.unpack_from("<I",edges,base+20*edge+16)[0]
+                    flags = struct.unpack_from("<I",roads,16+36*road+32)[0]
+                    if flags & 12:
+                        raise ValueError(f"Unreviewed charging flag on {ident} edge {edge}")
+
+
 def audit(binary,graph,output,expanded=False,seed=SEED):
     output.mkdir(parents=True,exist_ok=True)
     bindings=ASSETS/"toll-bindings/Portugal/mainland.csv"
@@ -144,6 +170,7 @@ def audit(binary,graph,output,expanded=False,seed=SEED):
     automatic=quote(binary,graph,bindings,digestfile,cases,False)
     (output/"strict-routes.json").write_text(json.dumps(strict)+"\n")
     (output/"automatic-routes.json").write_text(json.dumps(automatic)+"\n")
+    check_promotions(graph,bindings,strict,automatic)
     fixed={r["charge"]:r for r in rows(ASSETS/"toll-charges/Portugal.csv")}
     fares={(r["network"],r["entry"],r["exit"]):r for r in rows(ASSETS/"toll-fares/Portugal.csv")}
     counts=Counter();before_counts=Counter();after_counts=Counter();records=[]

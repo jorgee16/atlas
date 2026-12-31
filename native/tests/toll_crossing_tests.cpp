@@ -1,11 +1,100 @@
 #include "atlas/toll_crossings.hpp"
-#include "../src/portugal_local_toll_policy.hpp"
+#include "../src/portugal_surface_roads.hpp"
+#include <fstream>
 #include <iostream>
 #include <stdexcept>
 using namespace atlas;
 void check(bool b,const char*m){if(!b)throw std::runtime_error(m);}
 template<class F>void rejects(F f){bool fail=false;try{f();}catch(const std::exception&){fail=true;}check(fail,"ambiguous evidence accepted");}
-int main(){try{
+static void surfacePolicyTests() {
+  using namespace portugal_local_policy;
+  check(publicReferences("EN 120;ER 120")&&publicReferences("CM1166;EM 2-1"),"public references");
+  for(auto ref:{"EN 1;","EN 1;A 1","EN 1;IP 1","EN 2/IC2","EN 2;ZA-921","EM 2--1","EN 0","IC 2"})
+    check(!publicReferences(ref),"ambiguous local reference");
+  check(publicReferences("IC 1;EN 5",true)&&!publicReferences("IC 1;A 2",true),"trunk identity");
+  Edge road{2,500,100,3u<<24,0x60000000u,0};
+  Road r;
+  r.ref="EN 119";
+  check(surfaceCandidate(road,r),"surface street");
+  for(unsigned flag:{2u,4u,6u,8u,12u}) {
+    r.flags=flag;
+    check(!surfaceCandidate(road,r),"link or collection flag on a street");
+    if(flag&12)check(!connectorPiece(road,r,true),"toll flag not cleared by a nearby gate");
+  }
+  road.attributes=2u<<24;r.flags=0;r.ref="IC 1;EN 5";
+  check(trunkCandidate(road,r),"itinerary with national road");
+  r.name="Ponte";check(!trunkCandidate(road,r),"bridge");
+  r.name.clear();road.attributes=1u<<24;
+  check(!trunkCandidate(road,r)&&!connectorPiece(road,r,true),"motorway with stale reference");
+  r.ref.clear();r.flags=2;r.destination="Lisboa / A 2";
+  check(!connectorPiece(road,r,false)&&connectorPiece(road,r,true),"signed approach requires a gate");
+  r.destination.clear();check(!connectorPiece(road,r,true),"unsigned motorway ramp");
+  road.attributes=4u<<24;r.destination="A25";
+  check(!connectorPiece(road,r,false),"motorway-bound surface link");
+  check(accessPattern(Evidence::surface,Evidence::entry,true)&&
+        accessPattern(Evidence::exit,Evidence::surface,true),"exterior of ticket");
+  check(!accessPattern(Evidence::entry,Evidence::surface,true)&&
+        !accessPattern(Evidence::surface,Evidence::exit,true)&&
+        !accessPattern(Evidence::surface,Evidence::entry,false)&&
+        !accessPattern(Evidence::connector,Evidence::surface,true),"wrong side, incomplete or recursive");
+  for(auto p:deviceExclusions)check(!outsideDevices(p,1.),"IMT veto");
+  for(auto p:collectionCandidates)check(!outsideDevices(p,1.),"OSM veto");
+  check(!clearApproach(collectionCandidates.front(),0.,45.,collectionCandidates.front()),
+        "own plaza does not exempt a second crossing");
+}
+
+// Optional integration test against the pinned mainland and Android tables.
+// No fixture identifiers or destination coordinates enter the classifier.
+static void realAccessTests(const char *path,const std::string &assets) {
+  using namespace portugal_local_policy;
+  const auto read=[&](const std::string &name) {
+    std::ifstream f(assets+"/"+name);
+    if(!f)throw std::runtime_error("Missing native mainland fixture");
+    return std::string(std::istreambuf_iterator<char>(f),{});
+  };
+  Graph graph(path);
+  const auto matcher=TollCrossingMatcher::parse(read("toll-bindings/Portugal/mainland.csv"));
+  matcher.validateGraph(graph);
+  const auto fares=TollTariffs::parse(read("toll-fares/Portugal.csv"),"Portugal");
+  const auto fixed=TollTariffs::parse(read("toll-charges/Portugal.csv"),"Portugal");
+  auto trip=routeFromPosition(graph,{38.96554183959961,-8.475564002990723},
+                              {38.36159896850586,-8.515812873840332},RouteOptions{},std::nullopt);
+  check(trip.has_value(),"Santo Estevao to Alcacer exterior route");
+  trip->tollCountry="Portugal";
+  const double prices[]={5.90,10.35,13.30,14.75};
+  for(int vehicle=1;vehicle<=4;++vehicle) {
+    auto quote=*trip;
+    quote.tollVehicleClass=vehicle;
+    check(applyTollCharges(graph,quote,&fixed,&fares,matcher,graphIdentity)&&
+          quote.tollCoverageVerified&&quote.tollPriceExact&&quote.tollRoads.size()==1&&
+          quote.tollRoads[0].chargeId=="brisa-published:1312:0215"&&
+          std::abs(quote.tollEuros-prices[vehicle-1])<.001,"four-class exterior proof");
+  }
+  auto strict=*trip;
+  check(!applyTollCharges(graph,strict,&fixed,&fares,matcher,graphIdentity,false)&&
+        strict.tollUnreviewedEdges>0,"strict policy remains independent");
+  std::vector<TollEdgeTraversal> legs;
+  for(const auto &leg:trip->legs)
+    legs.push_back({leg.edge,leg.from,leg.to,0,graph.edge(leg.edge).distanceDm/10.,
+                    leg.road.ref,(leg.road.flags&4)!=0});
+  auto rejectsAccess=[&](uint32_t edge,bool flag) {
+    auto seq=legs;
+    auto it=std::find_if(seq.begin(),seq.end(),[&](const auto &leg){return leg.edge==edge;});
+    check(it!=seq.end(),"missing reviewed approach");
+    if(flag)it->tolled=true;
+    else it->endMeters=0;
+    auto proof=matcher.match(graphIdentity,"Portugal",seq,nullptr,&graph);
+    check(proof&&!proof->complete&&!proof->unreviewedEdges.empty(),"invalid approach or clipped gate accepted");
+  };
+  rejectsAccess(5035114,false);
+  rejectsAccess(5670047,false);
+  rejectsAccess(550305,true);
+  rejectsAccess(5670044,false);
+}
+
+int main(int argc,char **argv){try{
+ surfacePolicyTests();
+ if(argc==3)realAccessTests(argv[1],argv[2]);
  // Automatic local policy cannot turn a missing toll flag alone into proof.
  Edge local{2,559,100,6u<<24,0x20000000u,0};
  Road municipal;municipal.name="Residential street";

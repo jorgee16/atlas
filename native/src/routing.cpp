@@ -328,29 +328,45 @@ void Graph::appendGeometry(const Edge &e, std::vector<Point> &out) const {
   }
   out.push_back(point(e.target));
 }
-bool Graph::nearPotentialTollInfrastructure(Point source,double radius) const {
-  if(!valid(source)||!std::isfinite(radius)||radius<0||radius>2000.)return true;
+namespace {
+constexpr double cell=.001;
+uint64_t riskKey(int x,int y){return (uint64_t(uint32_t(x))<<32)|uint32_t(y);}
+}
+void Graph::prepareTollRiskIndex() const {
   // Bounding cells are deliberately overinclusive. Cover the full directed
   // polyline, not just endpoint nodes; a long ramp cannot disappear between cells.
   // Keep the entire query radius and every polyline bounding box. Smaller
   // cells reduce false positives from distant roads sharing a 550 m tile.
-  constexpr double cell=.001;
-  const auto key=[](int x,int y){return (uint64_t(uint32_t(x))<<32)|uint32_t(y);};
   std::call_once(tollRiskOnce_,[&]{
-    std::unordered_set<uint64_t> cells;
+    std::unordered_map<uint64_t,uint8_t> cells;
+    std::vector<bool> contacts(nodeCount());
     std::vector<uint8_t> riskRoad(roads_.u32(8));
     for(uint32_t r=0;r<riskRoad.size();++r) {
       const auto at=16+std::size_t(r)*36;
       const auto ref=stringAt(roads_.u32(at+4));
       // Also exclude motorway/expressway references when the road-class tag is stale.
-      riskRoad[r]=(roads_.u32(at+32)&14u)!=0 ||
-        (!ref.empty()&&(ref[0]=='A'||ref[0]=='I'||ref[0]=='V'));
+      const auto flags=roads_.u32(at+32);
+      // Distinguish general trunk/link risks from motorways and from
+      // roads with an explicit toll or electronic collection flag.
+      // An ordinary road sharing a cell must never erase the higher risk.
+      if(flags&12u)riskRoad[r]=3;
+      else if((!ref.empty()&&(ref[0]=='A'||ref[0]=='V'))||
+         ref.find(";A")!=std::string::npos||ref.find("; A")!=std::string::npos||
+         ref.rfind("PVG",0)==0)riskRoad[r]=2;
+      else if((flags&2u)||(!ref.empty()&&ref[0]=='I'))riskRoad[r]=1;
     }
     for(uint32_t n=0;n<nodeCount();++n) {
       for(uint32_t i=offset(n);i<offset(n+1);++i) {
         const auto e=edge(i);
         const auto cls=(e.attributes>>24)&0x7fU;
-        if(!e.allows(Profile::drive)||(!riskRoad[e.road]&&cls!=1&&cls!=2))continue;
+        if(!e.allows(Profile::drive))continue;
+        const auto risk=riskRoad.at(e.road);
+        if(!risk&&cls!=1&&cls!=2)continue;
+        const uint8_t level=std::max<uint8_t>(cls==1?2:1,risk);
+        if(level>=2||(roadFlags(e.road)&2u)) {
+          contacts.at(e.target)=true;
+          contacts[n]=true;
+        }
         std::vector<Point> line{point(n)};
         appendGeometry(e,line);
         for(std::size_t j=1;j<line.size();++j) {
@@ -361,18 +377,33 @@ bool Graph::nearPotentialTollInfrastructure(Point source,double radius) const {
             y1=int(std::floor(std::max(a.lon,b.lon)/cell));
           if(int64_t(x1-x0+1)*int64_t(y1-y0+1)>1000000)
             throw std::runtime_error("Invalid toll risk geometry");
-          for(int x=x0;x<=x1;++x)for(int y=y0;y<=y1;++y)cells.insert(key(x,y));
+          for(int x=x0;x<=x1;++x)for(int y=y0;y<=y1;++y) {
+            auto &cellRisk=cells[riskKey(x,y)];
+            cellRisk=std::max(cellRisk,level);
+          }
         }
       }
     }
     tollRiskCells_.swap(cells);
+    motorwayNodes_.swap(contacts);
   });
+}
+bool Graph::touchesMotorway(uint32_t from,uint32_t to) const {
+  prepareTollRiskIndex();
+  return motorwayNodes_.at(from)||motorwayNodes_.at(to);
+}
+bool Graph::nearPotentialTollInfrastructure(Point source,double radius,TollRisk scope) const {
+  if(!valid(source)||!std::isfinite(radius)||radius<0||radius>2000.)return true;
+  prepareTollRiskIndex();
+  const auto minimum=scope==TollRisk::all?1:scope==TollRisk::flagged?3:2;
   const double dy=radius/110000.;
   const double dx=radius/(110000.*std::max(.01,std::cos((std::abs(source.lat)+dy)*3.141592653589793/180.)));
   const int x0=int(std::floor((source.lat-dy)/cell)),x1=int(std::floor((source.lat+dy)/cell)),
     y0=int(std::floor((source.lon-dx)/cell)),y1=int(std::floor((source.lon+dx)/cell));
-  for(int x=x0;x<=x1;++x)for(int y=y0;y<=y1;++y)
-    if(tollRiskCells_.count(key(x,y)))return true;
+  for(int x=x0;x<=x1;++x)for(int y=y0;y<=y1;++y) {
+    const auto hit=tollRiskCells_.find(riskKey(x,y));
+    if(hit!=tollRiskCells_.end()&&hit->second>=minimum)return true;
+  }
   return false;
 }
 std::optional<Route> route(const Graph &g, uint32_t start, uint32_t goal,

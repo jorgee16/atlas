@@ -15,7 +15,14 @@ on:
       - 'android/native-app/src/main/assets/toll-stations/**'
       - 'native/src/toll_crossings.cpp'
       - 'native/include/atlas/toll_crossings.hpp'
+      - 'native/include/atlas/core.hpp'
+      - 'native/src/routing.cpp'
+      - 'tools/verify-national-toll-random.py'
       - 'native/src/portugal_local_toll_policy.hpp'
+      - 'native/src/portugal_surface_roads.hpp'
+      - 'native/src/portugal_device_exclusions.hpp'
+      - 'native/tests/toll_crossing_tests.cpp'
+      - 'tools/generate-pt-device-exclusions.py'
       - 'tools/audit-station-access.py'
       - 'native/src/ticket_corridor.hpp'
       - 'tools/verify-ticket-corridors.py'
@@ -26,6 +33,10 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'native/src/portugal_local_toll_policy.hpp'
+      - 'native/src/portugal_surface_roads.hpp'
+      - 'native/src/portugal_device_exclusions.hpp'
+      - 'native/tests/toll_crossing_tests.cpp'
+      - 'tools/generate-pt-device-exclusions.py'
       - 'native/src/toll_crossings.cpp'
       - 'native/src/routing.cpp'
       - 'native/include/atlas/**'
@@ -68,7 +79,7 @@ jobs:
       - name: Build native pricing audit
         run: |
           cmake -S native -B /tmp/atlas-national-toll -DCMAKE_BUILD_TYPE=Release
-          cmake --build /tmp/atlas-national-toll --target atlas_toll_quote -j2
+          cmake --build /tmp/atlas-national-toll --target atlas_toll_quote atlas_toll_crossing_tests -j2
       - name: Reproduce reviewed geometry and exact graph identity
         run: |
           python3 tools/audit-national-toll-identity.py --graph .native-gps-routing --output national-toll/identity.json
@@ -90,6 +101,8 @@ jobs:
           done
           cd "$GITHUB_WORKSPACE"
           python3 tools/audit-national-toll-identity.py --graph .native-gps-routing --output national-toll/android-identity.json
+      - name: Verify street, device and directed plaza access safeguards
+        run: /tmp/atlas-national-toll/atlas_toll_crossing_tests .native-gps-routing android/native-app/src/main/assets
       - name: Verify station geometry, directed approaches and clipped lane events
         run: python3 tools/audit-station-access.py --binary /tmp/atlas-national-toll/atlas_toll_quote --graph .native-gps-routing --output national-toll/station-access.json
       - name: Check reviewed access geometry and both directions of Cascais to Coimbra
@@ -191,13 +204,17 @@ jobs:
                   raise ValueError('Lost distinct directed four-class coverage')
               print('Directed pairs verified for all four classes', verified, file=summary)
               print('Directed pairs in the catalogue', identity['publishedDirectedFarePairs'], file=summary)
-              for folder in ('random', 'second-sample'):
+              for folder, paid_floor in (('random', 6), ('second-sample', 1)):
                   with open(f'national-toll/{folder}/summary.json') as f:
                       sample = json.load(f)
                   print('Door-to-door sample', sample['seed'], sample['automatic'],
                         'Partial tickets', sample['counts'].get('withPartialTicket', 0), file=summary)
-                  if folder == 'random' and sample['automatic'].get('exact', 0) < 6:
+                  gaps = sum(row.get('remainingUnreviewedEdges', 0) for row in sample['cases'])
+                  print('Unreviewed edge traversals', gaps, file=summary)
+                  if sample['automatic'].get('exact', 0) < paid_floor:
                       raise ValueError('Lost end-to-end paid access coverage')
+                  if sample['automatic'].get('verifiedFree', 0) < 36:
+                      raise ValueError('Lost graph-verified free access coverage')
               print('Published pairs:', direct, file=summary)
               print(len(audit['probes']), 'probes,', len(audit['ambiguousPairs']), 'ambiguous pairs deferred.', file=summary)
               print('No automatic promotion of fares.', file=summary)
